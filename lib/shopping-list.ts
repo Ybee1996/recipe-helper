@@ -5,7 +5,13 @@ export interface ShoppingItem {
   recipeId?: string;
   recipeTitle?: string;
   checked: boolean;
+  /** Server-assigned ISO timestamp; drives list order. Sent back on undo so a
+   * restored item returns to its original position. */
+  createdAt?: string;
 }
+
+/** A removed item and where it sat, so undo can put it back. */
+export type RemovedShoppingItem = { item: ShoppingItem; index: number };
 
 export type ShoppingQtyUpdate = { id: string; qty: string };
 
@@ -64,7 +70,9 @@ export function isShoppingItem(value: unknown): value is ShoppingItem {
     typeof item.qty === "string" &&
     typeof item.checked === "boolean" &&
     (item.recipeId === undefined || typeof item.recipeId === "string") &&
-    (item.recipeTitle === undefined || typeof item.recipeTitle === "string")
+    (item.recipeTitle === undefined || typeof item.recipeTitle === "string") &&
+    (item.createdAt === undefined ||
+      (typeof item.createdAt === "string" && item.createdAt.length <= 40))
   );
 }
 

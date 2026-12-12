@@ -1,20 +1,32 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useShoppingList } from "@/components/ShoppingListProvider";
 import {
   matchShoppingHistory,
   type ShoppingHistoryEntry,
 } from "@/lib/shopping-history";
-import type { ShoppingItem } from "@/lib/shopping-list";
+import type { RemovedShoppingItem, ShoppingItem } from "@/lib/shopping-list";
 
 export const SHOPPING_LIST_TITLE_ID = "shopping-list-title";
 const SUGGEST_LIST_ID = "shopping-suggest-list";
+const TICKED_TITLE_ID = "shopping-ticked-title";
+const UNDO_MS = 5000;
+
+type UndoState = { key: number; message: string; removed: RemovedShoppingItem[] };
 
 const DISPLAY_FONT = "var(--font-display), Georgia, serif";
 
 export function ShoppingListPanel({ onNavigate }: { onNavigate?: () => void }) {
-  const { items, addItem, removeItem, clearAll } = useShoppingList();
+  const {
+    items,
+    addItem,
+    removeItem,
+    setChecked,
+    clearChecked,
+    restoreItems,
+    clearAll,
+  } = useShoppingList();
   const [name, setName] = useState("");
   const [qty, setQty] = useState("");
   const [highlight, setHighlight] = useState(-1);
@@ -22,7 +34,37 @@ export function ShoppingListPanel({ onNavigate }: { onNavigate?: () => void }) {
   const nameRef = useRef<HTMLInputElement>(null);
   const blurTimer = useRef<number>(0);
 
+  const [undo, setUndo] = useState<UndoState | null>(null);
+
   const total = items.length;
+  const toBuy = useMemo(() => items.filter((item) => !item.checked), [items]);
+  const ticked = useMemo(() => items.filter((item) => item.checked), [items]);
+
+  function offerUndo(message: string, removed: RemovedShoppingItem[]) {
+    if (!removed.length) return;
+    setUndo({ key: Date.now(), message, removed });
+  }
+
+  function handleRemove(item: ShoppingItem) {
+    offerUndo(`Removed ${item.name}`, removeItem(item.id));
+  }
+
+  function handleClearChecked() {
+    const removed = clearChecked();
+    offerUndo(`Cleared ${removed.length} ticked item${removed.length === 1 ? "" : "s"}`, removed);
+  }
+
+  function handleClearAll() {
+    const removed = clearAll();
+    offerUndo(`Cleared ${removed.length} item${removed.length === 1 ? "" : "s"}`, removed);
+  }
+
+  function handleUndo() {
+    if (undo) restoreItems(undo.removed);
+    setUndo(null);
+  }
+
+  const dismissUndo = useCallback(() => setUndo(null), []);
 
   const excludeLower = useMemo(
     () =>
@@ -128,7 +170,7 @@ export function ShoppingListPanel({ onNavigate }: { onNavigate?: () => void }) {
         {total > 0 ? (
           <button
             type="button"
-            onClick={clearAll}
+            onClick={handleClearAll}
             className="mt-1 shrink-0 whitespace-nowrap rounded-md px-1 py-1 text-[0.78rem] font-medium text-[var(--ink-faint)] outline-none transition-colors focus-visible:ring-2 focus-visible:ring-[var(--accent)] lg:hover:text-[var(--danger)]"
           >
             Clear all
@@ -138,7 +180,7 @@ export function ShoppingListPanel({ onNavigate }: { onNavigate?: () => void }) {
 
       {total > 0 ? (
         <p data-sheet-chrome className="px-5 pb-3 text-base italic text-[var(--ink-faint)]">
-          Swipe right to remove an item
+          Tap to tick off · swipe right to remove
         </p>
       ) : null}
 
@@ -252,29 +294,126 @@ export function ShoppingListPanel({ onNavigate }: { onNavigate?: () => void }) {
         </div>
       ) : null}
 
-      <div data-sheet-scroll className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 pb-1 pt-2">
-        {total === 0 ? (
-          <p className="px-5 py-9 text-center text-lg leading-relaxed text-[var(--muted)]">
-            No items yet.
-            <br />
-            Add one above, or from a recipe.
-          </p>
-        ) : (
-          <ul>
-            {items.map((item) => (
-              <ShoppingRow
-                key={item.id}
-                item={item}
-                onRemove={() => removeItem(item.id)}
-              />
-            ))}
-          </ul>
-        )}
+      <div className="relative flex min-h-0 flex-1 flex-col">
+        <div
+          data-sheet-scroll
+          className={`min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 pt-2 ${undo ? "pb-20" : "pb-1"}`}
+        >
+          {total === 0 ? (
+            <p className="px-5 py-9 text-center text-lg leading-relaxed text-[var(--muted)]">
+              No items yet.
+              <br />
+              Add one above, or from a recipe.
+            </p>
+          ) : (
+            <>
+              {toBuy.length > 0 ? (
+                <ul aria-label="To buy">
+                  {toBuy.map((item) => (
+                    <ShoppingRow
+                      key={item.id}
+                      item={item}
+                      onToggle={() => setChecked(item.id, true)}
+                      onRemove={() => handleRemove(item)}
+                    />
+                  ))}
+                </ul>
+              ) : (
+                <p className="px-2.5 py-3 text-lg italic text-[var(--muted)]">
+                  Everything&rsquo;s ticked off.
+                </p>
+              )}
+
+              {ticked.length > 0 ? (
+                <section aria-labelledby={TICKED_TITLE_ID} className="mt-2">
+                  <div className="flex items-center justify-between gap-3 border-t border-[var(--line)] pl-2.5 pt-1">
+                    <h3
+                      id={TICKED_TITLE_ID}
+                      className="text-[0.84rem] font-medium text-[var(--muted)]"
+                    >
+                      Ticked off ({ticked.length})
+                    </h3>
+                    <button
+                      type="button"
+                      onClick={handleClearChecked}
+                      className="min-h-11 shrink-0 whitespace-nowrap rounded-md px-2 text-[0.84rem] font-semibold text-[var(--accent)] outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] lg:hover:text-[var(--accent-dark)]"
+                    >
+                      Clear ticked
+                    </button>
+                  </div>
+                  <ul aria-labelledby={TICKED_TITLE_ID}>
+                    {ticked.map((item) => (
+                      <ShoppingRow
+                        key={item.id}
+                        item={item}
+                        onToggle={() => setChecked(item.id, false)}
+                        onRemove={() => handleRemove(item)}
+                      />
+                    ))}
+                  </ul>
+                </section>
+              ) : null}
+            </>
+          )}
+        </div>
+
+        {/* Always mounted so screen readers announce the message when it appears. */}
+        <div
+          role="status"
+          className="pointer-events-none absolute inset-x-3 bottom-3 z-10"
+        >
+          {undo ? (
+            <UndoToast
+              key={undo.key}
+              message={undo.message}
+              onUndo={handleUndo}
+              onExpire={dismissUndo}
+            />
+          ) : null}
+        </div>
       </div>
 
       <p className="hidden shrink-0 px-5 pb-4 pt-2.5 text-center text-base text-[var(--ink-faint)] lg:block">
         Synced across devices
       </p>
+    </div>
+  );
+}
+
+function UndoToast({
+  message,
+  onUndo,
+  onExpire,
+}: {
+  message: string;
+  onUndo: () => void;
+  onExpire: () => void;
+}) {
+  // Pause while the pointer or focus is on it so there's time to react.
+  const [paused, setPaused] = useState(false);
+
+  useEffect(() => {
+    if (paused) return;
+    const timer = window.setTimeout(onExpire, UNDO_MS);
+    return () => window.clearTimeout(timer);
+  }, [paused, onExpire]);
+
+  return (
+    <div
+      onPointerEnter={() => setPaused(true)}
+      onPointerLeave={() => setPaused(false)}
+      onFocus={() => setPaused(true)}
+      onBlur={() => setPaused(false)}
+      className="pointer-events-auto flex items-center gap-3 rounded-xl bg-[var(--ink)] py-1 pl-4 pr-1 text-white shadow-lg"
+    >
+      <p className="min-w-0 flex-1 truncate text-[0.95rem]">{message}</p>
+      <button
+        type="button"
+        onClick={onUndo}
+        className="min-h-11 shrink-0 rounded-lg px-3.5 text-[0.95rem] font-semibold text-[var(--accent-soft)] outline-none focus-visible:ring-2 focus-visible:ring-white"
+      >
+        Undo
+      </button>
     </div>
   );
 }
@@ -300,9 +439,11 @@ type SwipeState = {
 
 function ShoppingRow({
   item,
+  onToggle,
   onRemove,
 }: {
   item: ShoppingItem;
+  onToggle: () => void;
   onRemove: () => void;
 }) {
   const qty = item.qty.trim();
@@ -311,6 +452,8 @@ function ShoppingRow({
   const rowRef = useRef<HTMLLIElement>(null);
   const dxRef = useRef(0);
   const exitingRef = useRef(false);
+  // A swipe ends with mouseup/touchend over the row; don't let it count as a tap.
+  const suppressClick = useRef(false);
   const onRemoveRef = useRef(onRemove);
   onRemoveRef.current = onRemove;
   const [dx, setDx] = useState(0);
@@ -338,6 +481,7 @@ function ShoppingRow({
   // setters are touched, so the native listeners below can call these safely.
   function beginSwipe(id: number, x: number, y: number) {
     if (exitingRef.current) return;
+    suppressClick.current = false;
     swipe.current = { id, startX: x, startY: y, locked: null };
   }
 
@@ -355,6 +499,7 @@ function ShoppingRow({
         return false;
       }
       state.locked = "x";
+      suppressClick.current = true;
       setDragging(true);
     }
     updateDx(Math.max(0, moveX));
@@ -366,6 +511,11 @@ function ShoppingRow({
     if (!state || state.id !== id) return;
     swipe.current = null;
     setDragging(false);
+    if (state.locked === "x") {
+      window.setTimeout(() => {
+        suppressClick.current = false;
+      }, 400);
+    }
     if (!cancelled && state.locked === "x" && dxRef.current >= SWIPE_REMOVE_PX) {
       commitRemove();
       return;
@@ -447,8 +597,17 @@ function ShoppingRow({
     }
   }
 
-  function onKeyDown(e: React.KeyboardEvent<HTMLLIElement>) {
-    if (e.key === "Delete" || e.key === "Backspace" || e.key === "ArrowRight") {
+  function onClick() {
+    if (suppressClick.current) {
+      suppressClick.current = false;
+      return;
+    }
+    if (exitingRef.current) return;
+    onToggle();
+  }
+
+  function onKeyDown(e: React.KeyboardEvent<HTMLButtonElement>) {
+    if (e.key === "Delete" || e.key === "Backspace") {
       e.preventDefault();
       commitRemove();
     }
@@ -457,8 +616,6 @@ function ShoppingRow({
   return (
     <li
       ref={rowRef}
-      tabIndex={0}
-      aria-label={qty ? `${qty} ${item.name}` : item.name}
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}
       onPointerUp={(e) => {
@@ -467,12 +624,11 @@ function ShoppingRow({
       onPointerCancel={(e) => {
         if (e.pointerType !== "touch") endSwipe(e.pointerId, true);
       }}
-      onKeyDown={onKeyDown}
       style={{
         height: height ?? undefined,
         transition: `height ${COLLAPSE_MS}ms ease-in-out`,
       }}
-      className="relative touch-pan-y select-none overflow-hidden rounded-[10px] outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)]"
+      className="relative touch-pan-y select-none overflow-hidden rounded-[10px]"
     >
       <div
         aria-hidden
@@ -501,8 +657,16 @@ function ShoppingRow({
         </svg>
       </div>
 
-      <div
-        className="relative flex items-center gap-2.5 bg-[var(--card)] px-2.5 py-3 lg:hover:bg-[var(--tint)]"
+      <button
+        type="button"
+        role="checkbox"
+        aria-checked={item.checked}
+        aria-keyshortcuts="Delete"
+        data-sheet-drag
+        data-shopping-row
+        onClick={onClick}
+        onKeyDown={onKeyDown}
+        className="relative flex w-full items-center gap-3 rounded-[10px] bg-[var(--card)] px-2.5 py-3 text-left outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--accent)] active:bg-[var(--tint)] lg:hover:bg-[var(--tint)]"
         style={{
           transform: dx ? `translateX(${dx}px)` : undefined,
           transition: dragging
@@ -511,18 +675,48 @@ function ShoppingRow({
         }}
       >
         <span
-          className="min-w-0 flex-1 break-words text-xl leading-snug"
+          aria-hidden
+          className={`grid h-6 w-6 shrink-0 place-items-center rounded-full border-2 transition-colors ${
+            item.checked
+              ? "border-[var(--accent)] bg-[var(--accent)] text-white"
+              : "border-[var(--muted)]"
+          }`}
+        >
+          {item.checked ? (
+            <svg
+              viewBox="0 0 24 24"
+              width="14"
+              height="14"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="3"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            >
+              <path d="M5 12.5l4.5 4.5L19 7.5" />
+            </svg>
+          ) : null}
+        </span>
+
+        <span
+          className={`min-w-0 flex-1 break-words text-xl leading-snug ${
+            item.checked ? "text-[var(--muted)] line-through" : ""
+          }`}
           style={{ fontFamily: DISPLAY_FONT }}
         >
           {item.name}
         </span>
 
         {qtyLabel ? (
-          <span className="shrink-0 text-right text-[1.03rem] tabular-nums text-[var(--ink-faint)]">
+          <span
+            className={`shrink-0 text-right text-[1.03rem] tabular-nums ${
+              item.checked ? "text-[var(--muted)] line-through" : "text-[var(--ink-faint)]"
+            }`}
+          >
             {qtyLabel}
           </span>
         ) : null}
-      </div>
+      </button>
     </li>
   );
 }

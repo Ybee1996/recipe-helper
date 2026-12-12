@@ -79,6 +79,11 @@ a:active,
   opacity: 1;
 }
 
+/* Swipeable list rows: dimming would show the delete layer underneath. */
+[data-shopping-row]:not(:disabled):active {
+  opacity: 1;
+}
+
 ::selection {
   background: #f3c9b4;
 }

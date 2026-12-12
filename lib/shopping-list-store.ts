@@ -8,6 +8,7 @@ type ShoppingRow = {
   recipe_id: string | null;
   recipe_title: string | null;
   checked: boolean;
+  created_at: Date | string;
 };
 
 let tableReady = false;
@@ -38,6 +39,8 @@ function rowToItem(row: ShoppingRow): ShoppingItem {
   };
   if (row.recipe_id) item.recipeId = row.recipe_id;
   if (row.recipe_title) item.recipeTitle = row.recipe_title;
+  const createdAt = new Date(row.created_at);
+  if (!Number.isNaN(createdAt.getTime())) item.createdAt = createdAt.toISOString();
   return item;
 }
 
@@ -45,11 +48,17 @@ export async function loadShoppingItemsFromDb(): Promise<ShoppingItem[]> {
   await ensureShoppingItemsTable();
   const sql = getSql();
   const rows = (await sql`
-    SELECT id, name, qty, recipe_id, recipe_title, checked
+    SELECT id, name, qty, recipe_id, recipe_title, checked, created_at
     FROM shopping_items
     ORDER BY created_at ASC, id ASC
   `) as ShoppingRow[];
   return rows.map(rowToItem).filter(isShoppingItem);
+}
+
+function validTimestamp(value: string | undefined): string | null {
+  if (!value) return null;
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? null : date.toISOString();
 }
 
 function addPayload(items: ShoppingItem[]) {
@@ -61,7 +70,8 @@ function addPayload(items: ShoppingItem[]) {
     recipe_id: item.recipeId?.slice(0, 120) || null,
     recipe_title: item.recipeTitle?.trim().slice(0, 200) || null,
     checked: item.checked,
-    created_at: new Date(now + i).toISOString(),
+    // Restored (undone) items keep their original slot; new ones go last.
+    created_at: validTimestamp(item.createdAt) ?? new Date(now + i).toISOString(),
   }));
 }
 

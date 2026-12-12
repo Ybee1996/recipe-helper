@@ -148,7 +148,11 @@ export function useSheetDismiss<T extends HTMLElement>(
 
     const fromHandle = !!target.closest("[data-sheet-handle]");
     const fromChrome = !!target.closest("[data-sheet-chrome]");
-    if (target.closest("a, button") && !fromHandle) return;
+    // Buttons opt in with data-sheet-drag (e.g. list rows) so a pull-down
+    // that starts on them still dismisses the sheet.
+    if (target.closest("a, button") && !fromHandle && !target.closest("[data-sheet-drag]")) {
+      return;
+    }
 
     const scroller = dialogRef.current?.querySelector<HTMLElement>(
       "[data-sheet-scroll]",
