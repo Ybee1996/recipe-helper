@@ -1,5 +1,6 @@
 import type { Ingredient, Protein, Step, UserRecipeOverlay } from "./types";
 import { isProtein } from "./types";
+import { parseImageFocus } from "./image-focus";
 import { getSql } from "./db";
 
 export type OverlayMap = Record<string, UserRecipeOverlay>;
@@ -50,6 +51,9 @@ export function parseOverlay(value: unknown): UserRecipeOverlay | null {
   ) {
     overlay.originalImageUrl = raw.originalImageUrl;
   }
+
+  const focus = parseImageFocus(raw.imageFocus);
+  if (focus) overlay.imageFocus = focus;
 
   if (Array.isArray(raw.ingredients) && raw.ingredients.every(isIngredient)) {
     overlay.ingredients = raw.ingredients;
@@ -162,6 +166,10 @@ export async function patchOverlay(
     if (patch.originalImageUrl === null || patch.originalImageUrl === "") {
       delete next.originalImageUrl;
     } else next.originalImageUrl = patch.originalImageUrl;
+  }
+  if ("imageFocus" in patch) {
+    if (patch.imageFocus) next.imageFocus = patch.imageFocus;
+    else delete next.imageFocus;
   }
   if ("ingredients" in patch) next.ingredients = patch.ingredients;
   if ("pantry" in patch) next.pantry = patch.pantry;

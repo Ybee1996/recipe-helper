@@ -8,7 +8,7 @@ import { splitPantry, type ListedIngredient } from "@/components/EditableIngredi
 import { CategoryPicker } from "@/components/CategoryPicker";
 import { useNavigationProgress } from "@/components/NavigationProgress";
 import { compressImage } from "@/lib/compress-image";
-import { type Protein, type Recipe, type Step } from "@/lib/types";
+import { type ImageFocus, type Protein, type Recipe, type Step } from "@/lib/types";
 
 type Mode = "url" | "photo" | "blank";
 
@@ -198,7 +198,7 @@ export function AddRecipeForm() {
     items: ListedIngredient[];
     steps: Step[];
     servings: number;
-    photo?: { cropBlob: Blob; originalBlob: Blob } | null;
+    photo?: { display: Blob; master: Blob; focus: ImageFocus | null } | null;
   }) {
     if (!preview || saving) return;
     setError(null);
@@ -230,20 +230,15 @@ export function AddRecipeForm() {
         setSaving(false);
         return;
       }
-      if (payload.photo?.cropBlob) {
+      if (payload.photo) {
         try {
+          const { display, master, focus } = payload.photo;
           const form = new FormData();
-          form.append(
-            "file",
-            new File([payload.photo.cropBlob], "photo.jpg", { type: "image/jpeg" }),
-          );
-          if (payload.photo.originalBlob) {
-            form.append(
-              "original",
-              new File([payload.photo.originalBlob], "original.jpg", {
-                type: "image/jpeg",
-              }),
-            );
+          form.append("file", new File([display], "photo.jpg", { type: "image/jpeg" }));
+          form.append("original", new File([master], "original.jpg", { type: "image/jpeg" }));
+          if (focus) {
+            form.append("focusX", String(focus.x));
+            form.append("focusY", String(focus.y));
           }
           await fetch(`/api/recipes/${data.id}/image`, {
             method: "POST",

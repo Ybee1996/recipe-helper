@@ -35,13 +35,20 @@ export function toStoredData(
   recipe: Recipe,
 ): Omit<
   Recipe,
-  "rating" | "note" | "imageUrl" | "originalImageUrl" | "favourite" | "pinned"
+  | "rating"
+  | "note"
+  | "imageUrl"
+  | "originalImageUrl"
+  | "imageFocus"
+  | "favourite"
+  | "pinned"
 > {
   const {
     rating: _rating,
     note: _note,
     imageUrl: _imageUrl,
     originalImageUrl: _originalImageUrl,
+    imageFocus: _imageFocus,
     favourite: _favourite,
     pinned: _pinned,
     ...data
@@ -58,6 +65,7 @@ export function applyOverlay(recipe: Recipe, overlay?: UserRecipeOverlay): Recip
     note: overlay.note ?? null,
     imageUrl: overlay.imageUrl ?? null,
     originalImageUrl: overlay.originalImageUrl ?? null,
+    imageFocus: overlay.imageFocus ?? null,
     favourite: overlay.favourite === true,
     pinned: overlay.pinned === true,
     protein: overlay.protein ?? recipe.protein,

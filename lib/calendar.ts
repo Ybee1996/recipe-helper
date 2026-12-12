@@ -1,15 +1,24 @@
+import { parseImageFocus } from "./image-focus";
+import type { ImageFocus } from "./types";
+
 export interface CalendarEntry {
   id: string;
   recipeId: string;
   cookDate: string;
   title: string;
   imageUrl?: string | null;
+  imageFocus?: ImageFocus | null;
 }
 
 export interface CalendarRecipeOption {
   id: string;
   title: string;
   imageUrl?: string | null;
+  imageFocus?: ImageFocus | null;
+}
+
+function isOptionalFocus(value: unknown): boolean {
+  return value === undefined || value === null || parseImageFocus(value) !== null;
 }
 
 export type CalendarOp =
@@ -68,7 +77,8 @@ export function isCalendarEntry(value: unknown): value is CalendarEntry {
     typeof entry.title === "string" &&
     (entry.imageUrl === undefined ||
       entry.imageUrl === null ||
-      typeof entry.imageUrl === "string")
+      typeof entry.imageUrl === "string") &&
+    isOptionalFocus(entry.imageFocus)
   );
 }
 
@@ -83,7 +93,8 @@ export function isCalendarRecipeOption(
     typeof recipe.title === "string" &&
     (recipe.imageUrl === undefined ||
       recipe.imageUrl === null ||
-      typeof recipe.imageUrl === "string")
+      typeof recipe.imageUrl === "string") &&
+    isOptionalFocus(recipe.imageFocus)
   );
 }
 
@@ -280,6 +291,7 @@ export function newCalendarEntry(
     cookDate: input.cookDate,
     title: input.title,
     imageUrl: input.imageUrl ?? null,
+    imageFocus: input.imageFocus ?? null,
   };
 }
 

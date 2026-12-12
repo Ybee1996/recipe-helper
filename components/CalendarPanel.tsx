@@ -22,6 +22,7 @@ import {
   weekdayLabels,
 } from "@/lib/calendar";
 import type { CalendarEntry } from "@/lib/calendar";
+import { focusPosition } from "@/lib/image-focus";
 
 export const CALENDAR_TITLE_ID = "cook-calendar-title";
 
@@ -88,6 +89,7 @@ function CalendarRecipeRow({
           // eslint-disable-next-line @next/next/no-img-element
           <img
             src={entry.imageUrl}
+            style={{ objectPosition: focusPosition(entry.imageFocus) }}
             alt=""
             className="h-10 w-10 shrink-0 rounded-lg object-cover [image-orientation:none]"
           />

@@ -76,6 +76,15 @@ export interface Nutrition {
   salt_g?: number;
 }
 
+/**
+ * The part of a photo that must stay in view, as percentages from the
+ * top-left corner. Every display slot fills its own shape around it.
+ */
+export interface ImageFocus {
+  x: number;
+  y: number;
+}
+
 export interface Recipe {
   id: string;
   title: string;
@@ -97,6 +106,8 @@ export interface Recipe {
   note?: string | null;
   imageUrl?: string | null;
   originalImageUrl?: string | null;
+  /** Set for photos added with a focal point. Absent on older, pre-cropped photos. */
+  imageFocus?: ImageFocus | null;
   favourite?: boolean;
   pinned?: boolean;
 }
@@ -108,6 +119,7 @@ export interface UserRecipeOverlay {
   note?: string | null;
   imageUrl?: string | null;
   originalImageUrl?: string | null;
+  imageFocus?: ImageFocus | null;
   favourite?: boolean;
   pinned?: boolean;
   protein?: Protein;

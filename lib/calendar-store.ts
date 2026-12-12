@@ -7,6 +7,8 @@ import {
   type CalendarRecipeOption,
 } from "./calendar";
 import { parseOverlay } from "./user-store";
+import { recipePhoto } from "./recipe-photo";
+import type { ImageFocus } from "./types";
 
 type CalendarRow = {
   id: string;
@@ -42,16 +44,21 @@ async function ensureCalendarTable() {
   tableReady = true;
 }
 
-function imageFromRecipe(overlay: unknown, data: unknown): string | null {
+function imageFromRecipe(
+  overlay: unknown,
+  data: unknown,
+): { imageUrl: string | null; imageFocus: ImageFocus | null } {
   const parsed = parseOverlay(overlay);
-  if (parsed?.originalImageUrl) return parsed.originalImageUrl;
-  if (parsed?.imageUrl) return parsed.imageUrl;
+  const photo = parsed ? recipePhoto(parsed, "thumb") : null;
+  if (photo) return { imageUrl: photo.src, imageFocus: parsed?.imageFocus ?? null };
   if (data && typeof data === "object") {
     const raw = data as { originalImageUrl?: unknown; imageUrl?: unknown };
-    if (typeof raw.originalImageUrl === "string") return raw.originalImageUrl;
-    if (typeof raw.imageUrl === "string") return raw.imageUrl;
+    if (typeof raw.originalImageUrl === "string") {
+      return { imageUrl: raw.originalImageUrl, imageFocus: null };
+    }
+    if (typeof raw.imageUrl === "string") return { imageUrl: raw.imageUrl, imageFocus: null };
   }
-  return null;
+  return { imageUrl: null, imageFocus: null };
 }
 
 function rowToEntry(row: CalendarRow): CalendarEntry | null {
@@ -62,7 +69,7 @@ function rowToEntry(row: CalendarRow): CalendarEntry | null {
     recipeId: row.recipe_id,
     cookDate,
     title: row.title,
-    imageUrl: imageFromRecipe(row.overlay, row.data),
+    ...imageFromRecipe(row.overlay, row.data),
   };
 }
 
@@ -70,7 +77,7 @@ function rowToRecipe(row: RecipeRow): CalendarRecipeOption {
   return {
     id: row.id,
     title: row.title,
-    imageUrl: imageFromRecipe(row.overlay, row.data),
+    ...imageFromRecipe(row.overlay, row.data),
   };
 }
 

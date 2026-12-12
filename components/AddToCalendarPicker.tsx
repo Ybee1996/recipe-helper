@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import { useCalendar } from "@/components/CalendarProvider";
 import { formatDayHeading } from "@/lib/calendar";
 import type { CalendarRecipeOption } from "@/lib/calendar";
+import { focusPosition } from "@/lib/image-focus";
 
 export function AddToCalendarPicker({
   date,
@@ -35,6 +36,7 @@ export function AddToCalendarPicker({
       cookDate: date,
       title: recipe.title,
       imageUrl: recipe.imageUrl,
+      imageFocus: recipe.imageFocus,
     });
     onClose();
   }
@@ -83,6 +85,7 @@ export function AddToCalendarPicker({
                       // eslint-disable-next-line @next/next/no-img-element
                       <img
                         src={recipe.imageUrl}
+                        style={{ objectPosition: focusPosition(recipe.imageFocus) }}
                         alt=""
                         className="h-10 w-10 shrink-0 rounded-lg object-cover [image-orientation:none]"
                       />

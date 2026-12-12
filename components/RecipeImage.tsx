@@ -2,8 +2,10 @@
 
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { PhotoCropper } from "@/components/PhotoCropper";
-import { canvasToJpeg, loadImageFromUrl, loadOrientedImage } from "@/lib/compress-image";
+import { FocusPicker } from "@/components/FocusPicker";
+import { preparePhoto, type PreparedPhoto } from "@/lib/compress-image";
+import { recipePhoto } from "@/lib/recipe-photo";
+import type { ImageFocus } from "@/lib/types";
 
 function CameraIcon() {
   return (
@@ -56,10 +58,20 @@ function EditIcon() {
   );
 }
 
+export type RecipeImageValue = {
+  imageUrl: string | null;
+  originalImageUrl: string | null;
+  imageFocus: ImageFocus | null;
+};
+
+/** A photo picked before the recipe exists (import preview). */
+export type LocalPhoto = { display: Blob; master: Blob };
+
 export function RecipeImage({
   recipeId,
   imageUrl,
   originalImageUrl = null,
+  imageFocus = null,
   editing = false,
   disabled = false,
   onChange,
@@ -69,13 +81,11 @@ export function RecipeImage({
   recipeId?: string;
   imageUrl: string | null;
   originalImageUrl?: string | null;
+  imageFocus?: ImageFocus | null;
   editing?: boolean;
   disabled?: boolean;
-  onChange: (next: {
-    imageUrl: string | null;
-    originalImageUrl: string | null;
-  }) => void;
-  onLocalPhoto?: (photo: { cropBlob: Blob; originalBlob: Blob } | null) => void;
+  onChange: (next: RecipeImageValue) => void;
+  onLocalPhoto?: (photo: LocalPhoto | null) => void;
   onError: (message: string | null) => void;
 }) {
   const inputRef = useRef<HTMLInputElement>(null);
@@ -84,10 +94,12 @@ export function RecipeImage({
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [portraitPhoto, setPortraitPhoto] = useState(false);
   const [menuMounted, setMenuMounted] = useState(false);
-  const [crop, setCrop] = useState<{
-    source: HTMLCanvasElement;
-    previewUrl: string;
-    originalBlob: Blob | null;
+  // `prepared` is set for a newly picked photo; null when re-focusing the
+  // current one. `ownsUrl` means `src` is an object URL we must revoke.
+  const [picker, setPicker] = useState<{
+    src: string;
+    ownsUrl: boolean;
+    prepared: PreparedPhoto | null;
   } | null>(null);
 
   useEffect(() => {
@@ -104,13 +116,24 @@ export function RecipeImage({
     setPortraitPhoto(false);
   }, [imageUrl]);
 
+  const pickerRef = useRef(picker);
+  pickerRef.current = picker;
   useEffect(() => {
     return () => {
-      if (crop?.previewUrl) URL.revokeObjectURL(crop.previewUrl);
+      const current = pickerRef.current;
+      if (current?.ownsUrl) URL.revokeObjectURL(current.src);
     };
-  }, [crop?.previewUrl]);
+  }, []);
 
   const blocked = busy || disabled;
+  const photo = recipePhoto({ imageUrl, originalImageUrl, imageFocus }, "hero");
+
+  function closePicker(revoke: boolean) {
+    setPicker((prev) => {
+      if (revoke && prev?.ownsUrl) URL.revokeObjectURL(prev.src);
+      return null;
+    });
+  }
 
   function openPicker() {
     if (blocked) return;
@@ -126,16 +149,6 @@ export function RecipeImage({
     setMenuOpen((open) => !open);
   }
 
-  async function beginCrop(source: HTMLCanvasElement, originalBlob: Blob | null) {
-    const previewUrl = URL.createObjectURL(
-      originalBlob ?? (await canvasToJpeg(source)),
-    );
-    setCrop((prev) => {
-      if (prev?.previewUrl) URL.revokeObjectURL(prev.previewUrl);
-      return { source, previewUrl, originalBlob };
-    });
-  }
-
   async function onPick(file: File | undefined) {
     if (!file || blocked) return;
     setConfirmDelete(false);
@@ -143,9 +156,13 @@ export function RecipeImage({
     setBusy(true);
     onError(null);
     try {
-      const source = await loadOrientedImage(file);
-      const originalBlob = await canvasToJpeg(source);
-      await beginCrop(source, originalBlob);
+      const prepared = await preparePhoto(file);
+      closePicker(true);
+      setPicker({
+        src: URL.createObjectURL(prepared.master),
+        ownsUrl: true,
+        prepared,
+      });
     } catch (err) {
       onError(err instanceof Error ? err.message : "Could not open photo");
     } finally {
@@ -154,95 +171,83 @@ export function RecipeImage({
     }
   }
 
-  async function cropExisting() {
-    const sourceUrl = originalImageUrl || imageUrl;
-    if (!sourceUrl || blocked) return;
+  function adjustFocus() {
+    const src = originalImageUrl || imageUrl;
+    if (!src || blocked) return;
     setConfirmDelete(false);
     setMenuOpen(false);
-    setBusy(true);
     onError(null);
-    try {
-      const source = await loadImageFromUrl(sourceUrl);
-      let originalBlob: Blob | null = null;
-      if (!recipeId) {
-        const res = await fetch(sourceUrl);
-        if (res.ok) originalBlob = await res.blob();
-      }
-      await beginCrop(source, originalBlob);
-    } catch (err) {
-      onError(err instanceof Error ? err.message : "Could not open photo");
-    } finally {
-      setBusy(false);
-    }
+    setPicker({ src, ownsUrl: false, prepared: null });
   }
 
-  const cropRef = useRef(crop);
-  cropRef.current = crop;
+  async function readPhotoResponse(res: Response): Promise<RecipeImageValue> {
+    const data = (await res.json().catch(() => null)) as
+      | (Partial<RecipeImageValue> & { error?: string })
+      | null;
+    if (!res.ok || !data?.imageUrl) {
+      throw new Error(data?.error || "Could not save photo");
+    }
+    return {
+      imageUrl: data.imageUrl,
+      originalImageUrl: data.originalImageUrl ?? data.imageUrl,
+      imageFocus: data.imageFocus ?? null,
+    };
+  }
 
-  async function saveCropped(blob: Blob) {
+  async function saveFocus(focus: ImageFocus) {
+    const current = pickerRef.current;
+    if (!current) return;
     setBusy(true);
     onError(null);
     try {
-      const originalBlob = cropRef.current?.originalBlob ?? blob;
+      const { prepared } = current;
+
       if (!recipeId) {
-        const nextImageUrl = URL.createObjectURL(blob);
-        const nextOriginalUrl =
-          originalBlob === blob
-            ? nextImageUrl
-            : URL.createObjectURL(originalBlob);
-        setCrop((prev) => {
-          if (prev?.previewUrl) URL.revokeObjectURL(prev.previewUrl);
-          return null;
-        });
-        onChange({
-          imageUrl: nextImageUrl,
-          originalImageUrl: nextOriginalUrl,
-        });
-        onLocalPhoto?.({ cropBlob: blob, originalBlob });
+        // Import preview: keep everything local until the recipe is saved.
+        if (prepared) {
+          onChange({
+            imageUrl: URL.createObjectURL(prepared.display),
+            originalImageUrl: current.src,
+            imageFocus: focus,
+          });
+          onLocalPhoto?.({ display: prepared.display, master: prepared.master });
+          closePicker(false); // the parent now owns current.src
+        } else {
+          onChange({ imageUrl, originalImageUrl, imageFocus: focus });
+          closePicker(false);
+        }
         return;
       }
 
-      const form = new FormData();
-      form.append("file", new File([blob], "photo.jpg", { type: "image/jpeg" }));
-      if (cropRef.current?.originalBlob) {
+      let next: RecipeImageValue;
+      if (prepared) {
+        const form = new FormData();
+        form.append("file", new File([prepared.display], "photo.jpg", { type: "image/jpeg" }));
         form.append(
           "original",
-          new File([cropRef.current.originalBlob], "original.jpg", {
-            type: "image/jpeg",
+          new File([prepared.master], "original.jpg", { type: "image/jpeg" }),
+        );
+        form.append("focusX", String(focus.x));
+        form.append("focusY", String(focus.y));
+        next = await readPhotoResponse(
+          await fetch(`/api/recipes/${recipeId}/image`, { method: "POST", body: form }),
+        );
+      } else {
+        next = await readPhotoResponse(
+          await fetch(`/api/recipes/${recipeId}/image`, {
+            method: "PUT",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ focus }),
           }),
         );
       }
-      const res = await fetch(`/api/recipes/${recipeId}/image`, {
-        method: "POST",
-        body: form,
-      });
-      const data = (await res.json().catch(() => null)) as
-        | { imageUrl?: string; originalImageUrl?: string; error?: string }
-        | null;
-      if (!res.ok || !data?.imageUrl) {
-        throw new Error(data?.error || "Could not save photo");
-      }
-      setCrop((prev) => {
-        if (prev?.previewUrl) URL.revokeObjectURL(prev.previewUrl);
-        return null;
-      });
-      onChange({
-        imageUrl: data.imageUrl,
-        originalImageUrl: data.originalImageUrl ?? data.imageUrl,
-      });
+      closePicker(true);
+      onChange(next);
     } catch (err) {
-      throw err instanceof Error ? err : new Error("Could not save photo");
+      onError(err instanceof Error ? err.message : "Could not save photo");
     } finally {
       setBusy(false);
     }
-  }
-
-  function cancelCrop() {
-    if (busy) return;
-    setCrop((prev) => {
-      if (prev?.previewUrl) URL.revokeObjectURL(prev.previewUrl);
-      return null;
-    });
   }
 
   async function remove() {
@@ -251,7 +256,7 @@ export function RecipeImage({
     onError(null);
     try {
       if (!recipeId) {
-        onChange({ imageUrl: null, originalImageUrl: null });
+        onChange({ imageUrl: null, originalImageUrl: null, imageFocus: null });
         onLocalPhoto?.(null);
         setConfirmDelete(false);
         setMenuOpen(false);
@@ -264,7 +269,7 @@ export function RecipeImage({
       if (!res.ok) {
         throw new Error(data?.error || "Could not remove photo");
       }
-      onChange({ imageUrl: null, originalImageUrl: null });
+      onChange({ imageUrl: null, originalImageUrl: null, imageFocus: null });
       setConfirmDelete(false);
       setMenuOpen(false);
     } catch (err) {
@@ -284,17 +289,20 @@ export function RecipeImage({
         onChange={(e) => void onPick(e.target.files?.[0])}
       />
 
-      {imageUrl ? (
+      {photo ? (
         <section className="mt-4">
           <div className="relative rounded-2xl border border-[var(--line)] bg-[var(--card)]">
             <div className="aspect-[16/9] overflow-hidden rounded-2xl bg-[var(--chip)]">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
-                src={imageUrl}
+                src={photo.src}
                 alt=""
                 className={`h-full w-full [image-orientation:none] ${
-                  portraitPhoto ? "object-contain" : "object-cover"
+                  // Older baked crops of portrait photos were letterboxed;
+                  // focused photos always fill around their focus.
+                  !photo.focused && portraitPhoto ? "object-contain" : "object-cover"
                 }`}
+                style={{ objectPosition: photo.objectPosition }}
                 onLoad={(e) => {
                   const { naturalWidth, naturalHeight } = e.currentTarget;
                   setPortraitPhoto(naturalHeight > naturalWidth);
@@ -352,10 +360,10 @@ export function RecipeImage({
                   type="button"
                   role="menuitem"
                   disabled={blocked}
-                  onClick={() => void cropExisting()}
+                  onClick={adjustFocus}
                   className="block min-h-12 w-full rounded-xl px-3 py-3 text-left text-[var(--ink)] disabled:opacity-50"
                 >
-                  {busy ? "Opening…" : "Crop"}
+                  Adjust focus
                 </button>
                 <button
                   type="button"
@@ -403,14 +411,16 @@ export function RecipeImage({
           )
         : null}
 
-      {crop ? (
-        <PhotoCropper
-          source={crop.source}
-          previewUrl={crop.previewUrl}
+      {picker ? (
+        <FocusPicker
+          key={picker.src}
+          src={picker.src}
+          initial={picker.prepared ? null : imageFocus}
           busy={busy}
-          onCancel={cancelCrop}
-          onConfirm={saveCropped}
-          onError={onError}
+          onCancel={() => {
+            if (!busy) closePicker(true);
+          }}
+          onSave={saveFocus}
         />
       ) : null}
     </>
