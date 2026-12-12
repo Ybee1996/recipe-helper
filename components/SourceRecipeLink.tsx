@@ -1,3 +1,11 @@
+export function sourceHost(url: string): string {
+  try {
+    return new URL(url).hostname.replace(/^www\./, "");
+  } catch {
+    return url;
+  }
+}
+
 export function SourceRecipeLink({
   url,
   className = "",
@@ -5,12 +13,7 @@ export function SourceRecipeLink({
   url: string;
   className?: string;
 }) {
-  let host = url;
-  try {
-    host = new URL(url).hostname.replace(/^www\./, "");
-  } catch {
-    // keep raw url for title fallback
-  }
+  const host = sourceHost(url);
 
   return (
     <a
