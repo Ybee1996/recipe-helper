@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useShoppingList } from "@/components/ShoppingListProvider";
 import {
   matchShoppingHistory,
@@ -291,7 +291,8 @@ const EXIT_MS = 180;
 const COLLAPSE_MS = 160;
 
 type SwipeState = {
-  pointerId: number;
+  /** Touch identifier for touch input, pointerId for mouse/pen. */
+  id: number;
   startX: number;
   startY: number;
   locked: "x" | "y" | null;
@@ -308,61 +309,142 @@ function ShoppingRow({
   const qtyLabel = qty ? (/^\d+(\.\d+)?$/.test(qty) ? `${qty}×` : qty) : "";
   const swipe = useRef<SwipeState | null>(null);
   const rowRef = useRef<HTMLLIElement>(null);
+  const dxRef = useRef(0);
+  const exitingRef = useRef(false);
+  const onRemoveRef = useRef(onRemove);
+  onRemoveRef.current = onRemove;
   const [dx, setDx] = useState(0);
   const [dragging, setDragging] = useState(false);
-  const [exiting, setExiting] = useState(false);
   const [height, setHeight] = useState<number | null>(null);
 
   const armed = dx >= SWIPE_REMOVE_PX;
 
+  function updateDx(value: number) {
+    dxRef.current = value;
+    setDx(value);
+  }
+
   function commitRemove() {
-    if (exiting) return;
+    if (exitingRef.current) return;
+    exitingRef.current = true;
     const row = rowRef.current;
-    setExiting(true);
     setHeight(row?.offsetHeight ?? null);
-    setDx(row?.offsetWidth ?? 400);
+    updateDx(row?.offsetWidth ?? 400);
     window.setTimeout(() => setHeight(0), EXIT_MS);
-    window.setTimeout(onRemove, EXIT_MS + COLLAPSE_MS);
+    window.setTimeout(() => onRemoveRef.current(), EXIT_MS + COLLAPSE_MS);
   }
 
-  function onPointerDown(e: React.PointerEvent<HTMLLIElement>) {
-    if (exiting || (e.pointerType === "mouse" && e.button !== 0)) return;
-    swipe.current = {
-      pointerId: e.pointerId,
-      startX: e.clientX,
-      startY: e.clientY,
-      locked: null,
-    };
+  // Gesture logic shared by touch and mouse/pen input. Only refs and state
+  // setters are touched, so the native listeners below can call these safely.
+  function beginSwipe(id: number, x: number, y: number) {
+    if (exitingRef.current) return;
+    swipe.current = { id, startX: x, startY: y, locked: null };
   }
 
-  function onPointerMove(e: React.PointerEvent<HTMLLIElement>) {
+  /** Returns true once the gesture is ours (horizontal), so callers block scrolling. */
+  function moveSwipe(id: number, x: number, y: number): boolean {
     const state = swipe.current;
-    if (!state || state.pointerId !== e.pointerId || state.locked === "y") return;
-    const moveX = e.clientX - state.startX;
-    const moveY = e.clientY - state.startY;
+    if (!state || state.id !== id || state.locked === "y") return false;
+    const moveX = x - state.startX;
+    const moveY = y - state.startY;
     if (!state.locked) {
-      if (Math.max(Math.abs(moveX), Math.abs(moveY)) < SWIPE_LOCK_PX) return;
+      if (Math.max(Math.abs(moveX), Math.abs(moveY)) < SWIPE_LOCK_PX) return false;
+      // Same rule as the sheet's pull-to-dismiss, so exactly one of them wins.
       if (Math.abs(moveY) > Math.abs(moveX)) {
         state.locked = "y";
-        return;
+        return false;
       }
       state.locked = "x";
-      e.currentTarget.setPointerCapture(e.pointerId);
       setDragging(true);
     }
-    setDx(Math.max(0, moveX));
+    updateDx(Math.max(0, moveX));
+    return true;
   }
 
-  function endSwipe(e: React.PointerEvent<HTMLLIElement>, cancelled: boolean) {
+  function endSwipe(id: number, cancelled: boolean) {
     const state = swipe.current;
-    if (!state || state.pointerId !== e.pointerId) return;
+    if (!state || state.id !== id) return;
     swipe.current = null;
     setDragging(false);
-    if (!cancelled && state.locked === "x" && armed) {
+    if (!cancelled && state.locked === "x" && dxRef.current >= SWIPE_REMOVE_PX) {
       commitRemove();
       return;
     }
-    setDx(0);
+    if (dxRef.current !== 0) updateDx(0);
+  }
+
+  const gesture = useRef({ beginSwipe, moveSwipe, endSwipe });
+  gesture.current = { beginSwipe, moveSwipe, endSwipe };
+
+  // Touch goes through native listeners: React's are passive, and only a
+  // non-passive touchmove can stop the list scrolling once we've locked to a
+  // horizontal swipe. Pointer events can't: the browser cancels them as soon
+  // as it decides to pan, which made diagonal swipes scroll instead.
+  useEffect(() => {
+    const el = rowRef.current;
+    if (!el) return;
+
+    const findTouch = (list: TouchList, id: number) => {
+      for (let i = 0; i < list.length; i++) {
+        if (list[i].identifier === id) return list[i];
+      }
+      return undefined;
+    };
+
+    const onTouchStart = (e: TouchEvent) => {
+      const active = swipe.current;
+      if (active) {
+        // A second finger means pinch/scroll, not a swipe.
+        gesture.current.endSwipe(active.id, true);
+        return;
+      }
+      if (e.touches.length !== 1) return;
+      const t = e.changedTouches[0];
+      gesture.current.beginSwipe(t.identifier, t.clientX, t.clientY);
+    };
+
+    const onTouchMove = (e: TouchEvent) => {
+      const state = swipe.current;
+      if (!state) return;
+      const t = findTouch(e.changedTouches, state.id);
+      if (!t) return;
+      const ours = gesture.current.moveSwipe(state.id, t.clientX, t.clientY);
+      if (ours && e.cancelable) e.preventDefault();
+    };
+
+    const onTouchEnd = (e: TouchEvent, cancelled: boolean) => {
+      const state = swipe.current;
+      if (!state || !findTouch(e.changedTouches, state.id)) return;
+      gesture.current.endSwipe(state.id, cancelled);
+    };
+    const onEnd = (e: TouchEvent) => onTouchEnd(e, false);
+    const onCancel = (e: TouchEvent) => onTouchEnd(e, true);
+
+    el.addEventListener("touchstart", onTouchStart, { passive: true });
+    el.addEventListener("touchmove", onTouchMove, { passive: false });
+    el.addEventListener("touchend", onEnd);
+    el.addEventListener("touchcancel", onCancel);
+    return () => {
+      el.removeEventListener("touchstart", onTouchStart);
+      el.removeEventListener("touchmove", onTouchMove);
+      el.removeEventListener("touchend", onEnd);
+      el.removeEventListener("touchcancel", onCancel);
+    };
+  }, []);
+
+  // Mouse/pen only; touch is handled above.
+  function onPointerDown(e: React.PointerEvent<HTMLLIElement>) {
+    if (e.pointerType === "touch") return;
+    if (e.pointerType === "mouse" && e.button !== 0) return;
+    beginSwipe(e.pointerId, e.clientX, e.clientY);
+  }
+
+  function onPointerMove(e: React.PointerEvent<HTMLLIElement>) {
+    if (e.pointerType === "touch") return;
+    const wasLocked = swipe.current?.locked === "x";
+    if (moveSwipe(e.pointerId, e.clientX, e.clientY) && !wasLocked) {
+      e.currentTarget.setPointerCapture(e.pointerId);
+    }
   }
 
   function onKeyDown(e: React.KeyboardEvent<HTMLLIElement>) {
@@ -379,8 +461,12 @@ function ShoppingRow({
       aria-label={qty ? `${qty} ${item.name}` : item.name}
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}
-      onPointerUp={(e) => endSwipe(e, false)}
-      onPointerCancel={(e) => endSwipe(e, true)}
+      onPointerUp={(e) => {
+        if (e.pointerType !== "touch") endSwipe(e.pointerId, false);
+      }}
+      onPointerCancel={(e) => {
+        if (e.pointerType !== "touch") endSwipe(e.pointerId, true);
+      }}
       onKeyDown={onKeyDown}
       style={{
         height: height ?? undefined,
