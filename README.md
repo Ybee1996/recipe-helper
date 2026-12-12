@@ -30,7 +30,7 @@ Search and handwritten recipes work without an API key. **Paste URL** and **Phot
 
 ## Add recipes
 
-Use the **Add** tab in the app: paste a recipe URL, photograph a recipe card or book page, or type title / ingredients / steps. Photo import reads the recipe text only — add a dish photo on the review screen before you save. After save, the detail page can still edit ingredients, steps, ratings, and notes.
+Use the **Add** tab in the app: paste a recipe URL, photograph a recipe card or book page, or type title / ingredients / steps. URL import also picks the dish photo from the page (the AI chooses among the page's recipe, share and article images) and shows it on the review screen, where you can change, refocus or remove it. Photo import reads the recipe text only — add a dish photo on the review screen before you save. After save, the detail page can still edit ingredients, steps, ratings, and notes.
 
 ## Add more HelloFresh PDFs
 

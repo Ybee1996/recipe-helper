@@ -57,6 +57,8 @@ export function AddRecipeForm() {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [preview, setPreview] = useState<Recipe | null>(null);
+  /** Photos the URL import found on the page, best first. */
+  const [previewImageUrls, setPreviewImageUrls] = useState<string[]>([]);
 
   useEffect(() => {
     if (!photoFile) {
@@ -98,7 +100,11 @@ export function AddRecipeForm() {
         body: JSON.stringify({ url: url.trim() }),
         signal: controller.signal,
       });
-      const data = (await res.json()) as { recipe?: Recipe; error?: string };
+      const data = (await res.json()) as {
+        recipe?: Recipe;
+        imageUrls?: string[];
+        error?: string;
+      };
       if (!res.ok) {
         setError(data.error || "Could not extract recipe");
         return;
@@ -107,6 +113,7 @@ export function AddRecipeForm() {
         setError("Could not extract recipe");
         return;
       }
+      setPreviewImageUrls(Array.isArray(data.imageUrls) ? data.imageUrls : []);
       setPreview(data.recipe);
     } catch (err) {
       if (isAbortError(err)) return;
@@ -144,6 +151,7 @@ export function AddRecipeForm() {
         setError("Could not extract recipe");
         return;
       }
+      setPreviewImageUrls([]);
       setPreview(data.recipe);
     } catch (err) {
       if (isAbortError(err)) return;
@@ -262,10 +270,12 @@ export function AddRecipeForm() {
       <>
         <ImportRecipePreview
           recipe={preview}
+          suggestedImageUrls={previewImageUrls}
           saving={saving}
           error={error}
           onCancel={() => {
             setPreview(null);
+            setPreviewImageUrls([]);
             setError(null);
           }}
           onSave={savePreview}
