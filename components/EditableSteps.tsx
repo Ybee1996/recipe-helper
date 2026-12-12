@@ -38,7 +38,7 @@ export function EditableSteps({
   return (
     <section className={`mt-8 ${className}`}>
       <div className="flex items-center justify-between">
-        <h2 className="text-lg font-semibold">Steps</h2>
+        <h2 className="text-lg font-semibold max-lg:text-[1.375rem] max-lg:[font-family:var(--font-display),Georgia,serif]">Steps</h2>
         {onToggleEdit ? (
           <button
             type="button"

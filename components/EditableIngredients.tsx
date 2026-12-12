@@ -174,7 +174,7 @@ export function EditableIngredients({
   return (
     <section className={`mt-6 ${className}`}>
       <div className="flex items-center justify-between gap-3">
-        <h2 className="min-w-0 shrink text-lg font-semibold">Ingredients</h2>
+        <h2 className="min-w-0 shrink text-lg font-semibold max-lg:text-[1.375rem] max-lg:[font-family:var(--font-display),Georgia,serif]">Ingredients</h2>
         <div className="flex shrink-0 items-center gap-2">
           <ServingsControl
             servings={servings}

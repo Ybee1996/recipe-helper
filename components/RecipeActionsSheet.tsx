@@ -139,9 +139,22 @@ export function RecipeActionsSheet({
         aria-expanded={open ? "true" : "false"}
         aria-controls={dialogId}
         onClick={() => setOpen(true)}
-        className="inline-flex min-h-11 items-center text-sm font-semibold text-[var(--muted)] outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] lg:hover:text-[var(--accent)]"
+        aria-label="Recipe actions"
+        className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-full text-sm font-semibold text-[var(--muted)] outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] lg:min-w-0 lg:rounded-none lg:hover:text-[var(--accent)]"
       >
-        Actions
+        <svg
+          width="22"
+          height="22"
+          viewBox="0 0 24 24"
+          fill="currentColor"
+          aria-hidden="true"
+          className="lg:hidden"
+        >
+          <circle cx="5" cy="12" r="1.8" />
+          <circle cx="12" cy="12" r="1.8" />
+          <circle cx="19" cy="12" r="1.8" />
+        </svg>
+        <span className="hidden lg:inline">Actions</span>
       </button>
       {mounted && open
         ? createPortal(

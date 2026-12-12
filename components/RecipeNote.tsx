@@ -27,11 +27,11 @@ function NoteIcon() {
   );
 }
 
-function PencilIcon() {
+function PencilIcon({ size = 16 }: { size?: number }) {
   return (
     <svg
-      width="16"
-      height="16"
+      width={size}
+      height={size}
       viewBox="0 0 18 18"
       fill="none"
       aria-hidden="true"
@@ -94,6 +94,8 @@ export const RecipeNote = forwardRef<
     onClose?: () => void;
     onChange: (text: string | null) => void;
     onSave: (text: string | null) => Promise<boolean>;
+    /** "card": always-visible note inside the phone "Your take" card. */
+    variant?: "default" | "card";
   }
 >(function RecipeNote(
   {
@@ -104,9 +106,11 @@ export const RecipeNote = forwardRef<
     onClose,
     onChange,
     onSave,
+    variant = "default",
   },
   ref,
 ) {
+  const card = variant === "card";
   const existing = (note ?? "").trim();
   const [draft, setDraft] = useState(note ?? "");
   const [saving, setSaving] = useState(false);
@@ -148,9 +152,21 @@ export const RecipeNote = forwardRef<
 
   if (editingNote) {
     return (
-      <section ref={ref} className="mt-4 scroll-mt-24 outline-none lg:scroll-mt-8" tabIndex={-1}>
+      <section
+        ref={ref}
+        className={`${card ? "" : "mt-4 "}scroll-mt-24 outline-none lg:scroll-mt-8`}
+        tabIndex={-1}
+      >
         <div className="flex items-center justify-between gap-2">
-          <h2 className="text-sm font-semibold">Note</h2>
+          <h2
+            className={
+              card
+                ? "text-[0.8125rem] font-semibold text-[var(--muted)]"
+                : "text-sm font-semibold"
+            }
+          >
+            Note
+          </h2>
           <div className="flex items-center gap-2">
             <button
               type="button"
@@ -178,6 +194,42 @@ export const RecipeNote = forwardRef<
           placeholder="Swaps, leftovers, what you'd change next time…"
           className="mt-2 w-full rounded-2xl border border-[var(--line)] bg-[var(--card)] px-3 py-3 text-[0.95rem] leading-relaxed outline-none ring-[var(--accent)] focus:ring-2"
         />
+      </section>
+    );
+  }
+
+  if (card) {
+    if (!existing) {
+      return (
+        <button
+          type="button"
+          onClick={() => onEditingNoteChange(true)}
+          className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-dashed border-[#d9ccb6] text-sm font-semibold text-[var(--muted)] outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)]"
+        >
+          <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+            <path d="M8 3v10M3 8h10" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
+          </svg>
+          Add a note
+        </button>
+      );
+    }
+    return (
+      <section ref={ref} className="outline-none" tabIndex={-1}>
+        <div className="flex items-center justify-between gap-2">
+          <h3 className="text-[0.8125rem] font-semibold text-[var(--muted)]">Note</h3>
+          <button
+            type="button"
+            onClick={() => onEditingNoteChange(true)}
+            aria-label="Edit note"
+            className="-mr-2 inline-flex min-h-11 items-center gap-1.5 rounded-full px-2 text-[0.8125rem] font-bold text-[var(--accent-dark)] outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)]"
+          >
+            <PencilIcon size={14} />
+            Edit
+          </button>
+        </div>
+        <p className="-mt-1 whitespace-pre-wrap text-[0.95rem] leading-relaxed text-[var(--ink)]">
+          {existing}
+        </p>
       </section>
     );
   }

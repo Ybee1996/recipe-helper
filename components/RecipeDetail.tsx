@@ -32,6 +32,13 @@ import { useCategories } from "@/components/CategoriesProvider";
 import { Spinner } from "@/components/Spinner";
 import { CookingView } from "@/components/CookingView";
 import { TimerChipStrip } from "@/components/RecipeTimers";
+import {
+  MobileHeroImage,
+  RecipeEyebrow,
+  RecipeFacts,
+  StartCookingButton,
+} from "@/components/RecipeGlance";
+import { DESKTOP_QUERY, useMediaQuery } from "@/lib/use-media-query";
 
 function listedFrom(recipe: Recipe): ListedIngredient[] {
   return [
@@ -95,6 +102,9 @@ export function RecipeDetail({ recipe }: { recipe: Recipe }) {
   const [calendarOpen, setCalendarOpen] = useState(false);
   const [cookOpen, setCookOpen] = useState(false);
   const noteSectionRef = useRef<HTMLElement | null>(null);
+  // Phones show the note inside the "Your take" card; desktop keeps the
+  // toggled note under the rating. Only one RecipeNote is mounted at a time.
+  const isDesktop = useMediaQuery(DESKTOP_QUERY);
 
   const storedServings = scalable ? recipe.servings || 2 : 2;
   const [yieldServings, setYieldServings] = useState(storedServings);
@@ -262,7 +272,7 @@ export function RecipeDetail({ recipe }: { recipe: Recipe }) {
   const baseServings = scalable ? yieldServings : undefined;
   const hasNote = Boolean((note ?? "").trim());
   const showNoteButton = !editing;
-  const showNote = noteOpen || (editing && hasNote);
+  const showNote = (noteOpen && isDesktop) || (editing && hasNote);
   const noteSection = showNote ? (
     <RecipeNote
       ref={noteSectionRef}
@@ -280,7 +290,7 @@ export function RecipeDetail({ recipe }: { recipe: Recipe }) {
   ) : null;
 
   useEffect(() => {
-    if (!noteOpen) return;
+    if (!noteOpen || !isDesktop) return;
     const id = window.setTimeout(() => {
       const el = noteSectionRef.current;
       if (!el) return;
@@ -288,7 +298,7 @@ export function RecipeDetail({ recipe }: { recipe: Recipe }) {
       el.focus({ preventScroll: true });
     }, 50);
     return () => window.clearTimeout(id);
-  }, [noteOpen]);
+  }, [noteOpen, isDesktop]);
 
   const shoppingNamesFromRecipe = useMemo(() => {
     const names = new Set<string>();
@@ -368,6 +378,15 @@ export function RecipeDetail({ recipe }: { recipe: Recipe }) {
     ? ""
     : "lg:sticky lg:top-8 lg:col-start-2 lg:row-start-1 lg:row-end-3 lg:self-start lg:max-h-[calc(100dvh-4rem)] lg:overflow-y-auto lg:rounded-2xl lg:border lg:border-[var(--line)] lg:bg-[var(--card)] lg:p-5";
   const stepsClass = editing ? "" : "lg:col-start-1 lg:row-start-2";
+  // In view mode, phones get the eyebrow / facts / "Your take" layout and
+  // desktop keeps the chips + cook time / rating strip. Edit mode is shared.
+  const desktopOnly = editing ? "" : "max-lg:hidden";
+  const allergenLabels = recipe.allergens.map((a) => ALLERGEN_LABELS[a]);
+
+  function rate(next: number) {
+    setRating(next);
+    void persist({ rating: next });
+  }
 
   return (
     <>
@@ -379,7 +398,7 @@ export function RecipeDetail({ recipe }: { recipe: Recipe }) {
         >
           <BackToRecipesLabel />
         </Link>
-        <div className={`flex items-center ${editing ? "gap-2" : "gap-3"}`}>
+        <div className={`flex items-center ${editing ? "gap-2" : "-mr-2 lg:mr-0 lg:gap-3"}`}>
           {editing ? (
             <>
               <button
@@ -404,10 +423,17 @@ export function RecipeDetail({ recipe }: { recipe: Recipe }) {
               <button
                 type="button"
                 onClick={openCook}
-                className="inline-flex min-h-11 items-center text-sm font-semibold text-[var(--accent)] outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] lg:hover:underline"
+                className="hidden min-h-11 items-center text-sm font-semibold text-[var(--accent)] outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] lg:inline-flex lg:hover:underline"
               >
                 Cook
               </button>
+              <FavouriteButton
+                recipeId={recipe.id}
+                recipeTitle={title}
+                favourited={Boolean(recipe.favourite)}
+                iconSize={22}
+                className="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-full text-[var(--muted)] lg:hidden"
+              />
               <RecipeActionsSheet
                 planned={planned}
                 onCalendar={() => setCalendarOpen(true)}
@@ -420,8 +446,20 @@ export function RecipeDetail({ recipe }: { recipe: Recipe }) {
 
       {editing ? null : <TimerChipStrip sticky />}
 
-      <div className="mt-3 flex items-start gap-1">
+      {!editing && imageUrl ? (
+        <MobileHeroImage imageUrl={imageUrl} className="mt-2 lg:hidden" />
+      ) : null}
+
+      <div className="mt-3 flex items-start gap-1 max-lg:mt-4">
         <div className="min-w-0 flex-1">
+          {editing ? null : (
+            <RecipeEyebrow
+              category={labelFor(protein)}
+              highProtein={recipe.highProtein}
+              sourceUrl={recipe.sourceUrl}
+              className="mb-2 lg:hidden"
+            />
+          )}
           {editing ? (
             <input
               type="text"
@@ -433,20 +471,21 @@ export function RecipeDetail({ recipe }: { recipe: Recipe }) {
             />
           ) : (
             <h1
-              className="text-[1.75rem] font-medium leading-tight lg:text-4xl"
+              className="text-[2rem] font-medium leading-[1.12] tracking-[-0.01em] lg:text-4xl lg:leading-tight lg:tracking-normal"
               style={{ fontFamily: "var(--font-display), Georgia, serif" }}
             >
               {title}
               {recipe.sourceUrl ? (
                 <SourceRecipeLink
                   url={recipe.sourceUrl}
-                  className="ml-1 align-middle"
+                  className="ml-1 align-middle max-lg:hidden"
                 />
               ) : null}
             </h1>
           )}
         </div>
         {showNoteButton ? (
+          <div className="hidden lg:block">
           <NoteEditButton
             label={
               noteOpen
@@ -467,6 +506,7 @@ export function RecipeDetail({ recipe }: { recipe: Recipe }) {
               setNoteEditing(false);
             }}
           />
+          </div>
         ) : null}
         {!editing ? (
           <FavouriteButton
@@ -474,14 +514,14 @@ export function RecipeDetail({ recipe }: { recipe: Recipe }) {
             recipeTitle={title}
             favourited={Boolean(recipe.favourite)}
             iconSize={26}
-            className="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-full p-1.5 text-[var(--muted)] transition-colors hover:bg-[var(--chip)] hover:text-[var(--accent)]"
+            className="hidden min-h-11 min-w-11 shrink-0 items-center lg:inline-flex justify-center rounded-full p-1.5 text-[var(--muted)] transition-colors hover:bg-[var(--chip)] hover:text-[var(--accent)]"
           />
         ) : null}
       </div>
 
       <div className={gridClass}>
         <div className={overviewClass}>
-          <div className="mt-3">
+          <div className={`mt-3 ${desktopOnly}`}>
             {editing ? (
               <fieldset>
                 <legend className="mb-2 text-sm font-semibold">Category</legend>
@@ -498,7 +538,7 @@ export function RecipeDetail({ recipe }: { recipe: Recipe }) {
                 </div>
               </fieldset>
             ) : (
-              <div className="flex flex-wrap items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2 max-lg:hidden">
                 <span className="rounded-full bg-[var(--chip)] px-3 py-1 text-xs font-semibold uppercase tracking-wide">
                   {labelFor(protein)}
                 </span>
@@ -518,12 +558,50 @@ export function RecipeDetail({ recipe }: { recipe: Recipe }) {
           </div>
 
           {recipe.allergens.length > 0 && (
-            <p className="mt-2 text-sm text-[var(--muted)]">
-              Contains {recipe.allergens.map((a) => ALLERGEN_LABELS[a]).join(", ")}
+            <p className={`mt-2 text-sm text-[var(--muted)] ${desktopOnly}`}>
+              Contains {allergenLabels.join(", ")}
             </p>
           )}
 
-          <div className="mt-3 flex flex-col gap-3 border-y border-[var(--line)] py-3 sm:flex-row sm:flex-wrap sm:items-center sm:gap-x-6 sm:gap-y-2">
+          {editing ? null : (
+            <div className="mt-5 flex flex-col gap-5 lg:hidden">
+              <RecipeFacts
+                cookTimeMin={cookTimeMin}
+                nutrition={recipe.nutrition}
+                allergens={allergenLabels}
+              />
+              <StartCookingButton onClick={openCook} />
+              <section
+                aria-labelledby={`take-${recipe.id}`}
+                className="flex flex-col gap-3 rounded-2xl border border-[var(--line)] bg-[var(--card)] px-4 pb-4 pt-3.5"
+              >
+                <h2
+                  id={`take-${recipe.id}`}
+                  className="text-lg font-semibold"
+                  style={{ fontFamily: "var(--font-display), Georgia, serif" }}
+                >
+                  Your take
+                </h2>
+                <StarRating value={rating} onChange={rate} variant="card" />
+                <div className="border-t border-[var(--line)] pt-3">
+                  {isDesktop ? null : (
+                    <RecipeNote
+                      variant="card"
+                      note={note}
+                      recipeEditing={false}
+                      editingNote={noteEditing}
+                      onEditingNoteChange={setNoteEditing}
+                      onClose={() => setNoteEditing(false)}
+                      onChange={setNote}
+                      onSave={(text) => persist({ note: text })}
+                    />
+                  )}
+                </div>
+              </section>
+            </div>
+          )}
+
+          <div className={`mt-3 flex flex-col gap-3 border-y border-[var(--line)] py-3 sm:flex-row sm:flex-wrap sm:items-center sm:gap-x-6 sm:gap-y-2 ${desktopOnly}`}>
             {(editing || cookTimeMin) && (
               <>
               <div className="shrink-0">
@@ -571,18 +649,13 @@ export function RecipeDetail({ recipe }: { recipe: Recipe }) {
             </>
             )}
             <div className="min-w-0 sm:flex-1">
-              <StarRating
-                value={rating}
-                onChange={(next) => {
-                  setRating(next);
-                  void persist({ rating: next });
-                }}
-              />
+              <StarRating value={rating} onChange={rate} />
             </div>
           </div>
 
-          {noteOpen ? noteSection : null}
+          {noteOpen && isDesktop ? noteSection : null}
 
+          <div className={desktopOnly}>
           <RecipeImage
             recipeId={recipe.id}
             imageUrl={imageUrl}
@@ -591,6 +664,7 @@ export function RecipeDetail({ recipe }: { recipe: Recipe }) {
             onChange={handleImageChange}
             onError={setError}
           />
+          </div>
 
           {editing && hasNote ? noteSection : null}
 
