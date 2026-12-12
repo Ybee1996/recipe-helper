@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   EditableIngredients,
   splitPantry,
@@ -13,7 +13,9 @@ import {
   type RecipeImageValue,
 } from "@/components/RecipeImage";
 import { SourceRecipeLink } from "@/components/SourceRecipeLink";
+import { preparePhoto } from "@/lib/compress-image";
 import { formatCookTime } from "@/lib/format-time";
+import { CENTRE_FOCUS } from "@/lib/image-focus";
 import { EXTRACT_TITLE_MAX } from "@/lib/recipe-input";
 import {
   ALLERGEN_LABELS,
@@ -33,8 +35,22 @@ function listedFrom(recipe: Recipe): ListedIngredient[] {
   ];
 }
 
+/** Download a page's image through our origin and prepare it like a picked photo. */
+async function loadSuggestedPhoto(url: string, signal: AbortSignal) {
+  const res = await fetch("/api/recipes/from-url/image", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ url }),
+    signal,
+  });
+  if (!res.ok) throw new Error("Could not fetch image");
+  const blob = await res.blob();
+  return preparePhoto(new File([blob], "imported", { type: blob.type }));
+}
+
 export function ImportRecipePreview({
   recipe,
+  suggestedImageUrls = [],
   saving,
   error,
   onCancel,
@@ -42,6 +58,8 @@ export function ImportRecipePreview({
   onError,
 }: {
   recipe: Recipe;
+  /** Photos found on the imported page, best first; the first that loads is used. */
+  suggestedImageUrls?: string[];
   saving: boolean;
   error: string | null;
   onCancel: () => void;
@@ -63,6 +81,39 @@ export function ImportRecipePreview({
   const [originalImageUrl, setOriginalImageUrl] = useState<string | null>(null);
   const [imageFocus, setImageFocus] = useState<ImageFocus | null>(null);
   const [photo, setPhoto] = useState<LocalPhoto | null>(null);
+  const [loadingSuggested, setLoadingSuggested] = useState(suggestedImageUrls.length > 0);
+  /** Set once the person picks or removes a photo, so a late download never overrides them. */
+  const photoTouchedRef = useRef(false);
+  const suggestedKey = suggestedImageUrls.join("\n");
+
+  useEffect(() => {
+    const urls = suggestedKey ? suggestedKey.split("\n") : [];
+    if (urls.length === 0) {
+      setLoadingSuggested(false);
+      return;
+    }
+    const controller = new AbortController();
+    setLoadingSuggested(true);
+    void (async () => {
+      for (const url of urls) {
+        try {
+          const prepared = await loadSuggestedPhoto(url, controller.signal);
+          if (controller.signal.aborted || photoTouchedRef.current) return;
+          setImageUrl(URL.createObjectURL(prepared.display));
+          setOriginalImageUrl(URL.createObjectURL(prepared.master));
+          setImageFocus(CENTRE_FOCUS);
+          setPhoto({ display: prepared.display, master: prepared.master });
+          return;
+        } catch {
+          if (controller.signal.aborted) return;
+          // Try the next candidate.
+        }
+      }
+    })().finally(() => {
+      if (!controller.signal.aborted) setLoadingSuggested(false);
+    });
+    return () => controller.abort();
+  }, [suggestedKey]);
 
   useEffect(() => {
     return () => {
@@ -74,6 +125,8 @@ export function ImportRecipePreview({
   }, [imageUrl, originalImageUrl]);
 
   function handleImageChange(next: RecipeImageValue) {
+    photoTouchedRef.current = true;
+    setLoadingSuggested(false);
     setImageUrl(next.imageUrl);
     setOriginalImageUrl(next.originalImageUrl);
     setImageFocus(next.imageFocus);
@@ -143,6 +196,11 @@ export function ImportRecipePreview({
         onLocalPhoto={setPhoto}
         onError={onError}
       />
+      {loadingSuggested && !imageUrl ? (
+        <p className="mt-2 text-sm text-[var(--muted)]" role="status">
+          Getting the photo from the page…
+        </p>
+      ) : null}
 
       <EditableIngredients
         items={items}

@@ -108,7 +108,8 @@ export type StructuredRecipe = {
 };
 
 /** Pull the schema.org Recipe from JSON-LD, which most recipe sites publish in full. */
-export function extractStructuredRecipe(html: string): StructuredRecipe | null {
+/** Every schema.org Recipe node published as JSON-LD, in page order. */
+function* recipeNodes(html: string): Generator<Record<string, Json>> {
   const blocks = html.matchAll(
     /<script\b[^>]*type=["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi,
   );
@@ -120,8 +121,12 @@ export function extractStructuredRecipe(html: string): StructuredRecipe | null {
       continue;
     }
     const recipe = findRecipeNode(data);
-    if (!recipe) continue;
+    if (recipe) yield recipe;
+  }
+}
 
+export function extractStructuredRecipe(html: string): StructuredRecipe | null {
+  for (const recipe of recipeNodes(html)) {
     const flat: string[] = [];
     flattenInstructions(recipe.recipeInstructions, flat);
     const steps = flat.filter((s) => !/^\[.*\]$/.test(s));
@@ -143,4 +148,136 @@ export function extractStructuredRecipe(html: string): StructuredRecipe | null {
     return { text: lines.join("\n"), steps };
   }
   return null;
+}
+
+export type ImageCandidate = {
+  url: string;
+  /**
+   * Where the page offered it. "recipe" is the image the site declares for
+   * the recipe itself (schema.org), the most reliable signal there is.
+   */
+  kind: "recipe" | "og" | "twitter" | "page";
+  alt?: string;
+};
+
+const IMAGE_CANDIDATES_MAX = 12;
+const PAGE_IMAGES_MAX = 8;
+/** Smallest declared width/height worth offering as a dish photo. */
+const PAGE_IMAGE_MIN_EDGE = 300;
+const NOT_A_DISH_WORDS =
+  "logos?|icons?|favicon|avatars?|gravatar|sprites?|badges?|pixel|spinner|placeholder|blank|" +
+  "emojis?|author|profile|headshot|banner|ads?|advert|pinit|pinterest|share|social|ratings?|stars?";
+/** Whole words in a URL path ("custard" is not "star"). */
+const NOT_A_DISH_PATH = new RegExp(`(^|[/_.\\-])(${NOT_A_DISH_WORDS})([/_.\\-]|\\d|$)`, "i");
+const NOT_A_DISH_ALT = new RegExp(`\\b(${NOT_A_DISH_WORDS})\\b`, "i");
+
+function looksLikeChrome(src: string, alt: string | undefined): boolean {
+  let path = src;
+  try {
+    path = new URL(src, "https://x.invalid").pathname;
+  } catch {
+    // keep the raw value
+  }
+  return NOT_A_DISH_PATH.test(path) || (!!alt && NOT_A_DISH_ALT.test(alt));
+}
+
+function absoluteUrl(raw: string, base: string): string | null {
+  const value = decodeEntities(raw.trim());
+  if (!value || value.startsWith("data:")) return null;
+  try {
+    const url = new URL(value, base);
+    if (url.protocol !== "http:" && url.protocol !== "https:") return null;
+    if (/\.svg(\?|$)/i.test(url.pathname)) return null;
+    return url.toString();
+  } catch {
+    return null;
+  }
+}
+
+function attr(tag: string, name: string): string | undefined {
+  const m = tag.match(new RegExp(`\\s${name}\\s*=\\s*(?:"([^"]*)"|'([^']*)'|([^\\s>]+))`, "i"));
+  return m ? (m[1] ?? m[2] ?? m[3]) : undefined;
+}
+
+/** schema.org `image` is a URL, an ImageObject, or a list of either. Widest first. */
+function schemaImages(value: Json): string[] {
+  const found: { url: string; width: number }[] = [];
+  const visit = (v: Json) => {
+    if (typeof v === "string") found.push({ url: v, width: 0 });
+    else if (Array.isArray(v)) v.forEach(visit);
+    else if (isRecord(v)) {
+      const url = typeof v.url === "string" ? v.url : typeof v.contentUrl === "string" ? v.contentUrl : "";
+      const width = Number(v.width) || 0;
+      if (url) found.push({ url, width });
+    }
+  };
+  visit(value);
+  return found.sort((a, b) => b.width - a.width).map((f) => f.url);
+}
+
+/** Largest entry of a srcset, if any. */
+function largestFromSrcset(srcset: string | undefined): string | undefined {
+  if (!srcset) return undefined;
+  let best: { url: string; size: number } | undefined;
+  for (const part of srcset.split(",")) {
+    const [url, descriptor = ""] = part.trim().split(/\s+/);
+    if (!url) continue;
+    const size = parseFloat(descriptor) || 0;
+    if (!best || size > best.size) best = { url, size };
+  }
+  return best?.url;
+}
+
+/**
+ * Images on the page that could be the photo of the finished dish, most
+ * trustworthy first: the recipe's own schema.org image, then social share
+ * images, then large images inside the article.
+ */
+export function extractImageCandidates(html: string, pageUrl: string): ImageCandidate[] {
+  const out: ImageCandidate[] = [];
+  const seen = new Set<string>();
+  const add = (raw: string | undefined, kind: ImageCandidate["kind"], alt?: string) => {
+    if (!raw || out.length >= IMAGE_CANDIDATES_MAX) return;
+    const url = absoluteUrl(raw, pageUrl);
+    if (!url || seen.has(url)) return;
+    seen.add(url);
+    const cleanAlt = alt ? decodeEntities(alt).replace(/\s+/g, " ").trim().slice(0, 120) : "";
+    out.push(cleanAlt ? { url, kind, alt: cleanAlt } : { url, kind });
+  };
+
+  for (const recipe of recipeNodes(html)) {
+    for (const url of schemaImages(recipe.image).slice(0, 3)) add(url, "recipe");
+  }
+
+  for (const tag of html.match(/<meta\b[^>]*>/gi) ?? []) {
+    const key = (attr(tag, "property") ?? attr(tag, "name") ?? "").toLowerCase();
+    const content = attr(tag, "content");
+    if (key === "og:image" || key === "og:image:secure_url" || key === "og:image:url") {
+      add(content, "og");
+    } else if (key === "twitter:image" || key === "twitter:image:src") {
+      add(content, "twitter");
+    }
+  }
+
+  const region = html.match(/<(main|article)\b[\s\S]*?<\/\1>/i)?.[0] ?? html;
+  let pageImages = 0;
+  for (const tag of region.match(/<img\b[^>]*>/gi) ?? []) {
+    if (pageImages >= PAGE_IMAGES_MAX) break;
+    const width = Number(attr(tag, "width")) || 0;
+    const height = Number(attr(tag, "height")) || 0;
+    if ((width && width < PAGE_IMAGE_MIN_EDGE) || (height && height < PAGE_IMAGE_MIN_EDGE)) continue;
+    // Lazy-loading sites keep the real image in data-* attributes.
+    const src =
+      largestFromSrcset(attr(tag, "data-srcset") ?? attr(tag, "srcset")) ??
+      attr(tag, "data-lazy-src") ??
+      attr(tag, "data-src") ??
+      attr(tag, "src");
+    const alt = attr(tag, "alt");
+    if (!src || looksLikeChrome(src, alt)) continue;
+    const before = out.length;
+    add(src, "page", alt);
+    if (out.length > before) pageImages++;
+  }
+
+  return out;
 }
