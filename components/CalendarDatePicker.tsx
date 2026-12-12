@@ -11,18 +11,21 @@ import {
   todayDate,
   weekdayLabels,
 } from "@/lib/calendar";
+import type { ImageFocus } from "@/lib/types";
 
 export function CalendarDatePicker({
   open,
   recipeId,
   recipeTitle,
   imageUrl,
+  imageFocus,
   onClose,
 }: {
   open: boolean;
   recipeId: string;
   recipeTitle: string;
   imageUrl?: string | null;
+  imageFocus?: ImageFocus | null;
   onClose: () => void;
 }) {
   const { entries, addToCalendar, removeEntry, removeUpcomingByRecipe } = useCalendar();
@@ -77,6 +80,7 @@ export function CalendarDatePicker({
       cookDate: date,
       title: recipeTitle,
       imageUrl,
+      imageFocus,
     });
   }
 

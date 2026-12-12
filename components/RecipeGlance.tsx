@@ -4,6 +4,7 @@ import { useState } from "react";
 import { formatCookTime } from "@/lib/format-time";
 import type { Nutrition } from "@/lib/types";
 import { sourceHost } from "@/components/SourceRecipeLink";
+import type { RecipePhoto } from "@/lib/recipe-photo";
 
 // Phone-only pieces of the recipe header. Desktop keeps the chip row, the
 // cook time / rating strip and the inline source icon.
@@ -150,23 +151,29 @@ export function RecipeFacts({
 }
 
 export function MobileHeroImage({
-  imageUrl,
+  photo,
   className = "",
 }: {
-  imageUrl: string;
+  photo: RecipePhoto;
   className?: string;
 }) {
   const [portrait, setPortrait] = useState(false);
+  // Focused photos are whole, so they can fill a taller 4:3 frame around the
+  // focus. Older photos are already a 16:9 crop: show them at 16:9 so the
+  // chosen crop is not trimmed a second time.
   return (
     <div
-      className={`aspect-[4/3] overflow-hidden rounded-2xl bg-[var(--chip)] ${className}`.trim()}
+      className={`${
+        photo.focused ? "aspect-[4/3]" : "aspect-[16/9]"
+      } overflow-hidden rounded-2xl bg-[var(--chip)] ${className}`.trim()}
     >
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
-        src={imageUrl}
+        src={photo.src}
         alt=""
+        style={{ objectPosition: photo.objectPosition }}
         className={`h-full w-full [image-orientation:none] ${
-          portrait ? "object-contain" : "object-cover"
+          !photo.focused && portrait ? "object-contain" : "object-cover"
         }`}
         onLoad={(e) => {
           const { naturalWidth, naturalHeight } = e.currentTarget;

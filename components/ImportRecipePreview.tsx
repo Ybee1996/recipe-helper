@@ -7,11 +7,21 @@ import {
   type ListedIngredient,
 } from "@/components/EditableIngredients";
 import { EditableSteps } from "@/components/EditableSteps";
-import { RecipeImage } from "@/components/RecipeImage";
+import {
+  RecipeImage,
+  type LocalPhoto,
+  type RecipeImageValue,
+} from "@/components/RecipeImage";
 import { SourceRecipeLink } from "@/components/SourceRecipeLink";
 import { formatCookTime } from "@/lib/format-time";
 import { EXTRACT_TITLE_MAX } from "@/lib/recipe-input";
-import { ALLERGEN_LABELS, proteinLabel, type Recipe, type Step } from "@/lib/types";
+import {
+  ALLERGEN_LABELS,
+  proteinLabel,
+  type ImageFocus,
+  type Recipe,
+  type Step,
+} from "@/lib/types";
 
 const fieldClass =
   "w-full rounded-2xl border border-[var(--line)] bg-[var(--card)] px-4 py-3.5 text-base outline-none ring-[var(--accent)] placeholder:text-[var(--muted)] focus:ring-2";
@@ -40,7 +50,7 @@ export function ImportRecipePreview({
     items: ListedIngredient[];
     steps: Step[];
     servings: number;
-    photo?: { cropBlob: Blob; originalBlob: Blob } | null;
+    photo?: (LocalPhoto & { focus: ImageFocus | null }) | null;
   }) => void;
   onError: (message: string | null) => void;
 }) {
@@ -51,10 +61,8 @@ export function ImportRecipePreview({
   const [steps, setSteps] = useState<Step[]>(recipe.steps);
   const [imageUrl, setImageUrl] = useState<string | null>(null);
   const [originalImageUrl, setOriginalImageUrl] = useState<string | null>(null);
-  const [photo, setPhoto] = useState<{
-    cropBlob: Blob;
-    originalBlob: Blob;
-  } | null>(null);
+  const [imageFocus, setImageFocus] = useState<ImageFocus | null>(null);
+  const [photo, setPhoto] = useState<LocalPhoto | null>(null);
 
   useEffect(() => {
     return () => {
@@ -65,12 +73,10 @@ export function ImportRecipePreview({
     };
   }, [imageUrl, originalImageUrl]);
 
-  function handleImageChange(next: {
-    imageUrl: string | null;
-    originalImageUrl: string | null;
-  }) {
+  function handleImageChange(next: RecipeImageValue) {
     setImageUrl(next.imageUrl);
     setOriginalImageUrl(next.originalImageUrl);
+    setImageFocus(next.imageFocus);
   }
 
   return (
@@ -130,6 +136,7 @@ export function ImportRecipePreview({
       <RecipeImage
         imageUrl={imageUrl}
         originalImageUrl={originalImageUrl}
+        imageFocus={imageFocus}
         editing
         disabled={saving}
         onChange={handleImageChange}
@@ -182,7 +189,7 @@ export function ImportRecipePreview({
               ],
               steps,
               servings,
-              photo,
+              photo: photo ? { ...photo, focus: imageFocus } : null,
             });
           }}
           className="flex-1 rounded-2xl bg-[var(--accent)] px-4 py-3.5 text-base font-semibold text-white disabled:opacity-60 lg:flex-none lg:px-8 lg:transition-colors lg:hover:bg-[var(--accent-dark)]"

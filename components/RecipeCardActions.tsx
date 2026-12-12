@@ -13,6 +13,7 @@ import {
 } from "@/components/FavouriteButton";
 import { saveOverlay } from "@/lib/save-overlay";
 import type { Recipe } from "@/lib/types";
+import { recipePhoto } from "@/lib/recipe-photo";
 
 export function PinIcon({
   filled,
@@ -381,7 +382,8 @@ export function RecipeCardActions({
         open={pickerOpen}
         recipeId={recipe.id}
         recipeTitle={recipe.title}
-        imageUrl={recipe.originalImageUrl || recipe.imageUrl}
+        imageUrl={recipePhoto(recipe, "thumb")?.src ?? null}
+        imageFocus={recipe.imageFocus}
         onClose={() => setPickerOpen(false)}
       />
     </div>

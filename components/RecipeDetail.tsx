@@ -10,7 +10,7 @@ import {
 } from "@/components/EditableIngredients";
 import { CookTimeDisplay } from "@/components/CookTimeDisplay";
 import { EditableSteps } from "@/components/EditableSteps";
-import { RecipeImage } from "@/components/RecipeImage";
+import { RecipeImage, type RecipeImageValue } from "@/components/RecipeImage";
 import { FavouriteButton } from "@/components/FavouriteButton";
 import { NoteEditButton, RecipeNote } from "@/components/RecipeNote";
 import { useShoppingList } from "@/components/ShoppingListProvider";
@@ -25,7 +25,8 @@ import {
   combineCookTime,
   splitCookTime,
 } from "@/lib/format-time";
-import type { Protein, Recipe, Step } from "@/lib/types";
+import type { ImageFocus, Protein, Recipe, Step } from "@/lib/types";
+import { recipePhoto } from "@/lib/recipe-photo";
 import { ALLERGEN_LABELS } from "@/lib/types";
 import { CategoryPicker } from "@/components/CategoryPicker";
 import { useCategories } from "@/components/CategoriesProvider";
@@ -88,6 +89,12 @@ export function RecipeDetail({ recipe }: { recipe: Recipe }) {
   const [originalImageUrl, setOriginalImageUrl] = useState<string | null>(
     recipe.originalImageUrl ?? null,
   );
+  const [imageFocus, setImageFocus] = useState<ImageFocus | null>(
+    recipe.imageFocus ?? null,
+  );
+  const photoFields = { imageUrl, originalImageUrl, imageFocus };
+  const heroPhoto = recipePhoto(photoFields, "hero");
+  const thumbPhoto = recipePhoto(photoFields, "thumb");
   const [protein, setProtein] = useState<Protein>(recipe.protein);
   const initialCookTime = splitCookTime(recipe.cookTimeMin);
   const [cookHours, setCookHours] = useState(String(initialCookTime.hours));
@@ -119,12 +126,10 @@ export function RecipeDetail({ recipe }: { recipe: Recipe }) {
     servings: defaultViewServings,
   });
 
-  function handleImageChange(next: {
-    imageUrl: string | null;
-    originalImageUrl: string | null;
-  }) {
+  function handleImageChange(next: RecipeImageValue) {
     setImageUrl(next.imageUrl);
     setOriginalImageUrl(next.originalImageUrl);
+    setImageFocus(next.imageFocus);
     router.refresh();
   }
 
@@ -135,6 +140,7 @@ export function RecipeDetail({ recipe }: { recipe: Recipe }) {
     setNote(recipe.note ?? null);
     setImageUrl(recipe.imageUrl ?? null);
     setOriginalImageUrl(recipe.originalImageUrl ?? null);
+    setImageFocus(recipe.imageFocus ?? null);
     setProtein(recipe.protein);
     setCookHours(String(cookTime.hours));
     setCookMinutes(String(cookTime.minutes));
@@ -446,8 +452,8 @@ export function RecipeDetail({ recipe }: { recipe: Recipe }) {
 
       {editing ? null : <TimerChipStrip sticky />}
 
-      {!editing && imageUrl ? (
-        <MobileHeroImage imageUrl={imageUrl} className="mt-2 lg:hidden" />
+      {!editing && heroPhoto ? (
+        <MobileHeroImage photo={heroPhoto} className="mt-2 lg:hidden" />
       ) : null}
 
       <div className="mt-3 flex items-start gap-1 max-lg:mt-4">
@@ -660,6 +666,7 @@ export function RecipeDetail({ recipe }: { recipe: Recipe }) {
             recipeId={recipe.id}
             imageUrl={imageUrl}
             originalImageUrl={originalImageUrl}
+            imageFocus={imageFocus}
             editing={editing}
             onChange={handleImageChange}
             onError={setError}
@@ -711,7 +718,8 @@ export function RecipeDetail({ recipe }: { recipe: Recipe }) {
       open={calendarOpen}
       recipeId={recipe.id}
       recipeTitle={title}
-      imageUrl={originalImageUrl || imageUrl}
+      imageUrl={thumbPhoto?.src ?? null}
+      imageFocus={imageFocus}
       onClose={() => setCalendarOpen(false)}
     />
     <CookingView

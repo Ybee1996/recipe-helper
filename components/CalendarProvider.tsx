@@ -20,6 +20,7 @@ import {
   type CalendarOp,
   type CalendarRecipeOption,
 } from "@/lib/calendar";
+import type { ImageFocus } from "@/lib/types";
 
 interface CalendarContextValue {
   entries: CalendarEntry[];
@@ -33,6 +34,7 @@ interface CalendarContextValue {
     cookDate: string;
     title: string;
     imageUrl?: string | null;
+    imageFocus?: ImageFocus | null;
   }) => void;
   removeEntry: (id: string) => void;
   removeUpcomingByRecipe: (recipeId: string) => void;
@@ -130,6 +132,7 @@ export function CalendarProvider({ children }: { children: React.ReactNode }) {
       cookDate: string;
       title: string;
       imageUrl?: string | null;
+      imageFocus?: ImageFocus | null;
     }) => {
       const exists = entriesRef.current.some(
         (entry) =>

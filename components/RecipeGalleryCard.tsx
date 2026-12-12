@@ -9,7 +9,7 @@ import { CardLinkPending } from "@/components/LinkPending";
 import { PinIcon, RecipeCardActions } from "@/components/RecipeCardActions";
 import { CalendarIcon } from "@/components/CalendarIcon";
 import { useCalendar } from "@/components/CalendarProvider";
-import { recipePhotoUrl } from "@/lib/recipe-photo";
+import { recipePhoto } from "@/lib/recipe-photo";
 import type { Recipe } from "@/lib/types";
 import { useCategories } from "@/components/CategoriesProvider";
 
@@ -26,8 +26,8 @@ export function RecipeGalleryCard({
 }) {
   const { labelFor } = useCategories();
   const planned = useCalendar().isUpcoming(recipe.id);
-  const photoUrl = recipePhotoUrl(recipe);
-  if (!photoUrl) return null;
+  const photo = recipePhoto(recipe, "card");
+  if (!photo) return null;
 
   return (
     <RecipeCardActions
@@ -47,7 +47,8 @@ export function RecipeGalleryCard({
         <CardLinkPending />
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
-          src={photoUrl}
+          src={photo.src}
+          style={{ objectPosition: photo.objectPosition }}
           alt={recipe.title}
           draggable="false"
           className="aspect-[16/9] w-full object-cover [image-orientation:none]"

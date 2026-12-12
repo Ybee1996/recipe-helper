@@ -1,6 +1,15 @@
 const MAX_EDGE = 1200;
 const JPEG_QUALITY = 0.8;
 
+/** Recipe photos: a sharp master for large views and a lighter display copy. */
+const PHOTO_MASTER_EDGE = 2048;
+const PHOTO_MASTER_QUALITY = 0.86;
+const PHOTO_DISPLAY_EDGE = 1280;
+const PHOTO_DISPLAY_QUALITY = 0.82;
+// Both files go up in one request; serverless bodies cap out around 4.5 MB.
+const PHOTO_MASTER_MAX_BYTES = 3_000_000;
+const PHOTO_DISPLAY_MAX_BYTES = 1_000_000;
+
 type JpegMeta = {
   width: number;
   height: number;
@@ -216,6 +225,41 @@ async function decodeImage(
     : new Error("Could not read that photo. Try a JPEG or PNG.");
 }
 
+function smoothContext(canvas: HTMLCanvasElement): CanvasRenderingContext2D {
+  const ctx = canvas.getContext("2d");
+  if (!ctx) throw new Error("Could not compress photo");
+  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingQuality = "high";
+  return ctx;
+}
+
+/**
+ * Halve the image until it is within 2x of the target. One big canvas resize
+ * (say 4000px to 1200px) samples too few source pixels and leaves jagged
+ * edges and shimmer; halving steps average every pixel.
+ */
+function stepDown(
+  source: CanvasImageSource,
+  width: number,
+  height: number,
+  targetW: number,
+  targetH: number,
+): { image: CanvasImageSource; width: number; height: number } {
+  let image = source;
+  let w = width;
+  let h = height;
+  while (w / 2 >= targetW && h / 2 >= targetH) {
+    const next = document.createElement("canvas");
+    next.width = Math.max(1, Math.round(w / 2));
+    next.height = Math.max(1, Math.round(h / 2));
+    smoothContext(next).drawImage(image, 0, 0, next.width, next.height);
+    image = next;
+    w = next.width;
+    h = next.height;
+  }
+  return { image, width: w, height: h };
+}
+
 function drawNormalized(
   ctx: CanvasRenderingContext2D,
   source: CanvasImageSource,
@@ -260,7 +304,10 @@ function drawNormalized(
       break;
   }
 
-  ctx.drawImage(source, 0, 0, w, h);
+  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingQuality = "high";
+  const reduced = stepDown(source, srcW, srcH, w, h);
+  ctx.drawImage(reduced.image, 0, 0, reduced.width, reduced.height, 0, 0, w, h);
 }
 
 export async function canvasToJpeg(
@@ -299,35 +346,6 @@ export async function loadOrientedImage(
   }
 }
 
-export async function loadImageFromUrl(url: string): Promise<HTMLCanvasElement> {
-  const res = await fetch(url);
-  if (!res.ok) throw new Error("Could not open photo");
-  const blob = await res.blob();
-  const type = blob.type.startsWith("image/") ? blob.type : "image/jpeg";
-  return loadOrientedImage(new File([blob], "photo.jpg", { type }));
-}
-
-export async function cropToJpeg(
-  source: HTMLCanvasElement,
-  crop: { x: number; y: number; width: number; height: number },
-): Promise<Blob> {
-  const sx = Math.min(source.width - 1, Math.max(0, crop.x));
-  const sy = Math.min(source.height - 1, Math.max(0, crop.y));
-  const sw = Math.min(source.width - sx, Math.max(1, crop.width));
-  const sh = Math.min(source.height - sy, Math.max(1, crop.height));
-
-  const scale = Math.min(1, MAX_EDGE / Math.max(sw, sh));
-  const canvas = document.createElement("canvas");
-  canvas.width = Math.max(1, Math.round(sw * scale));
-  canvas.height = Math.max(1, Math.round(sh * scale));
-  const ctx = canvas.getContext("2d");
-  if (!ctx) throw new Error("Could not compress photo");
-  ctx.imageSmoothingEnabled = true;
-  ctx.imageSmoothingQuality = "high";
-  ctx.drawImage(source, sx, sy, sw, sh, 0, 0, canvas.width, canvas.height);
-  return canvasToJpeg(canvas);
-}
-
 export async function compressImage(
   file: File,
   options?: { maxEdge?: number; quality?: number },
@@ -336,4 +354,65 @@ export async function compressImage(
     await loadOrientedImage(file, options?.maxEdge),
     options?.quality,
   );
+}
+
+function resizeCanvas(source: HTMLCanvasElement, maxEdge: number): HTMLCanvasElement {
+  const scale = Math.min(1, maxEdge / Math.max(source.width, source.height));
+  if (scale === 1) return source;
+  const w = Math.max(1, Math.round(source.width * scale));
+  const h = Math.max(1, Math.round(source.height * scale));
+  const reduced = stepDown(source, source.width, source.height, w, h);
+  const canvas = document.createElement("canvas");
+  canvas.width = w;
+  canvas.height = h;
+  smoothContext(canvas).drawImage(
+    reduced.image,
+    0,
+    0,
+    reduced.width,
+    reduced.height,
+    0,
+    0,
+    w,
+    h,
+  );
+  return canvas;
+}
+
+/** JPEG at `quality`, stepping quality and then size down until it fits. */
+async function jpegWithin(
+  canvas: HTMLCanvasElement,
+  quality: number,
+  maxBytes: number,
+): Promise<Blob> {
+  let current = canvas;
+  for (let attempt = 0; attempt < 4; attempt++) {
+    for (const q of [quality, quality - 0.08, quality - 0.16]) {
+      const blob = await canvasToJpeg(current, q);
+      if (blob.size <= maxBytes) return blob;
+    }
+    current = resizeCanvas(current, Math.round(Math.max(current.width, current.height) * 0.8));
+  }
+  throw new Error("Photo is too large");
+}
+
+export type PreparedPhoto = {
+  /** ~2048px long edge, for the recipe page and future re-edits. */
+  master: Blob;
+  /** ~1280px long edge, for cards and thumbnails. */
+  display: Blob;
+};
+
+/**
+ * Turn a picked photo into the two files we store. Both are encoded once from
+ * the same uncompressed pixels, so neither is a JPEG of a JPEG.
+ */
+export async function preparePhoto(file: File): Promise<PreparedPhoto> {
+  const master = await loadOrientedImage(file, PHOTO_MASTER_EDGE);
+  const display = resizeCanvas(master, PHOTO_DISPLAY_EDGE);
+  const [masterBlob, displayBlob] = await Promise.all([
+    jpegWithin(master, PHOTO_MASTER_QUALITY, PHOTO_MASTER_MAX_BYTES),
+    jpegWithin(display, PHOTO_DISPLAY_QUALITY, PHOTO_DISPLAY_MAX_BYTES),
+  ]);
+  return { master: masterBlob, display: displayBlob };
 }

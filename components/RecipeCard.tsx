@@ -7,6 +7,7 @@ import { CalendarIcon } from "@/components/CalendarIcon";
 import { useCalendar } from "@/components/CalendarProvider";
 import { formatCookTime } from "@/lib/format-time";
 import type { Recipe } from "@/lib/types";
+import { recipePhoto } from "@/lib/recipe-photo";
 import { useCategories } from "@/components/CategoriesProvider";
 
 export function recipeCardClass(
@@ -66,7 +67,7 @@ export function RecipeCard({
   }
   if (recipe.highProtein) metaParts.push("high protein");
 
-  const thumbUrl = recipe.originalImageUrl || recipe.imageUrl;
+  const thumb = recipePhoto(recipe, "thumb");
 
   return (
     <RecipeCardActions
@@ -84,10 +85,11 @@ export function RecipeCard({
         )}
       >
         <CardLinkPending />
-        {thumbUrl ? (
+        {thumb ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img
-            src={thumbUrl}
+            src={thumb.src}
+            style={{ objectPosition: thumb.objectPosition }}
             alt=""
             draggable="false"
             className="h-16 w-16 shrink-0 self-center rounded-xl object-cover [image-orientation:none] lg:h-20 lg:w-20"
