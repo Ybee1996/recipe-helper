@@ -2,7 +2,9 @@ import { NextResponse } from "next/server";
 import {
   AISLES,
   MAX_CUSTOM_AISLES,
+  MAX_AISLE_KEYWORDS,
   cleanAisleLabel,
+  cleanKeywords,
   isAisleId,
   isCustomAisleId,
 } from "@/lib/aisles";
@@ -10,6 +12,14 @@ import { applyShoppingListOp, loadShoppingSnapshot } from "@/lib/shopping-list-s
 import { isShoppingItem, type ShoppingListOp } from "@/lib/shopping-list";
 
 export const dynamic = "force-dynamic";
+
+function isShortStringList(value: unknown, maxItems: number, maxLength: number): value is string[] {
+  return (
+    Array.isArray(value) &&
+    value.length <= maxItems &&
+    value.every((entry) => typeof entry === "string" && entry.length <= maxLength)
+  );
+}
 
 function parseOp(body: unknown): ShoppingListOp | null {
   if (!body || typeof body !== "object") return null;
@@ -66,20 +76,24 @@ function parseOp(body: unknown): ShoppingListOp | null {
       }
       return { op: "setAisleOrder", order };
     }
-    case "addAisle": {
+    case "addAisle":
+    case "updateAisle": {
       const { aisle, names } = raw as { aisle?: unknown; names?: unknown };
       if (!aisle || typeof aisle !== "object") return null;
-      const { id, label } = aisle as { id?: unknown; label?: unknown };
+      const { id, label, keywords = [] } = aisle as {
+        id?: unknown;
+        label?: unknown;
+        keywords?: unknown;
+      };
       const clean = cleanAisleLabel(label);
       if (!isCustomAisleId(id) || !clean) return null;
-      if (
-        !Array.isArray(names) ||
-        names.length > 100 ||
-        !names.every((n) => typeof n === "string" && n.length <= 120)
-      ) {
-        return null;
-      }
-      return { op: "addAisle", aisle: { id, label: clean }, names };
+      if (!isShortStringList(names, 100, 120)) return null;
+      if (!isShortStringList(keywords, MAX_AISLE_KEYWORDS, 60)) return null;
+      return {
+        op: raw.op,
+        aisle: { id, label: clean, keywords: cleanKeywords(keywords) },
+        names,
+      };
     }
     case "deleteAisle": {
       const { id } = raw as { id?: unknown };

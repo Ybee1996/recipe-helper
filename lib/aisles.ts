@@ -20,10 +20,17 @@ export type BuiltInAisleId = (typeof AISLES)[number]["id"];
 /** Aisles a household adds itself ("Pet", "World foods"…). */
 export type CustomAisleId = `c-${string}`;
 export type AisleId = BuiltInAisleId | CustomAisleId;
-export type CustomAisle = { id: CustomAisleId; label: string };
+export type CustomAisle = {
+  id: CustomAisleId;
+  label: string;
+  /** Phrases (in aisleKey form) that send matching items here. */
+  keywords: string[];
+};
 
 export const MAX_CUSTOM_AISLES = 20;
 export const MAX_AISLE_LABEL = 30;
+export const MAX_AISLE_KEYWORDS = 30;
+const MAX_KEYWORD_LENGTH = 40;
 
 /** Walk order when the household hasn't set its own (built-in aisles only). */
 export const DEFAULT_AISLE_ORDER: BuiltInAisleId[] = AISLES.map((aisle) => aisle.id);
@@ -61,15 +68,32 @@ export function cleanAisleLabel(value: unknown): string {
   return value.replace(/\s+/g, " ").trim().slice(0, MAX_AISLE_LABEL);
 }
 
+/** Normalise like item names, drop blanks and repeats, cap the count. */
+export function cleanKeywords(value: unknown): string[] {
+  if (!Array.isArray(value)) return [];
+  const out: string[] = [];
+  for (const entry of value) {
+    if (typeof entry !== "string") continue;
+    const key = aisleKey(entry).slice(0, MAX_KEYWORD_LENGTH).trim();
+    if (key && !out.includes(key)) out.push(key);
+    if (out.length >= MAX_AISLE_KEYWORDS) break;
+  }
+  return out;
+}
+
 export function parseCustomAisles(value: unknown): CustomAisle[] {
   if (!Array.isArray(value)) return [];
   const out: CustomAisle[] = [];
   for (const entry of value) {
     if (!entry || typeof entry !== "object") continue;
-    const { id, label } = entry as { id?: unknown; label?: unknown };
+    const { id, label, keywords } = entry as {
+      id?: unknown;
+      label?: unknown;
+      keywords?: unknown;
+    };
     const clean = cleanAisleLabel(label);
     if (!isCustomAisleId(id) || !clean || out.some((a) => a.id === id)) continue;
-    out.push({ id, label: clean });
+    out.push({ id, label: clean, keywords: cleanKeywords(keywords) });
     if (out.length >= MAX_CUSTOM_AISLES) break;
   }
   return out;
@@ -204,19 +228,70 @@ function escapeRegExp(text: string): string {
   return text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
 
-type CompiledRule = { aisle: BuiltInAisleId; length: number; anywhere: RegExp; atEnd: RegExp };
+type PhrasePattern = { length: number; anywhere: RegExp; atEnd: RegExp };
+type CompiledRule = PhrasePattern & { aisle: BuiltInAisleId };
+
+/** Whole words, with an optional plural "s"/"es" on the last one. */
+function phrasePattern(phrase: string): PhrasePattern {
+  const body = `(?:^| )${escapeRegExp(phrase)}(?:e?s)?`;
+  return {
+    length: phrase.length,
+    anywhere: new RegExp(`${body}(?= |$)`),
+    atEnd: new RegExp(`${body}$`),
+  };
+}
+
+/**
+ * A phrase that ends the name scores highest, since the last word says what
+ * the thing is; otherwise longer phrases beat shorter ones. 0 = no match.
+ */
+function phraseScore(pattern: PhrasePattern, key: string): number {
+  if (pattern.atEnd.test(key)) return 1000 + pattern.length;
+  if (pattern.anywhere.test(key)) return pattern.length;
+  return 0;
+}
 
 const COMPILED: CompiledRule[] = Object.entries(RULES).flatMap(([aisle, phrases]) =>
-  phrases.map((phrase) => {
-    const body = `(?:^| )${escapeRegExp(phrase)}(?:e?s)?`;
-    return {
-      aisle: aisle as BuiltInAisleId,
-      length: phrase.length,
-      anywhere: new RegExp(`${body}(?= |$)`),
-      atEnd: new RegExp(`${body}$`),
-    };
-  }),
+  phrases.map((phrase) => ({ aisle: aisle as BuiltInAisleId, ...phrasePattern(phrase) })),
 );
+
+const keywordPatterns = new Map<string, PhrasePattern>();
+
+function keywordPattern(keyword: string): PhrasePattern {
+  let pattern = keywordPatterns.get(keyword);
+  if (!pattern) {
+    pattern = phrasePattern(keyword);
+    keywordPatterns.set(keyword, pattern);
+  }
+  return pattern;
+}
+
+/** The household aisle whose keywords best fit the name, scored like the built-ins. */
+export function matchCustomAisle(
+  name: string,
+  custom: readonly CustomAisle[],
+): CustomAisleId | null {
+  if (!custom.length) return null;
+  const key = aisleKey(name);
+  if (!key) return null;
+  let best: CustomAisleId | null = null;
+  let bestScore = 0;
+  for (const aisle of custom) {
+    for (const keyword of aisle.keywords) {
+      const score = phraseScore(keywordPattern(keyword), key);
+      if (score > bestScore) {
+        best = aisle.id;
+        bestScore = score;
+      }
+    }
+  }
+  return best;
+}
+
+/** Guess without corrections: household keywords first, then the built-in rules. */
+export function guessAisle(name: string, custom: readonly CustomAisle[]): AisleId {
+  return matchCustomAisle(name, custom) ?? classifyAisle(name);
+}
 
 /**
  * Best guess from the name alone; "other" when nothing matches.
@@ -233,11 +308,7 @@ export function classifyAisle(name: string): BuiltInAisleId {
   let best: BuiltInAisleId = "other";
   let bestScore = 0;
   for (const rule of COMPILED) {
-    const score = rule.atEnd.test(key)
-      ? 1000 + rule.length
-      : rule.anywhere.test(key)
-        ? rule.length
-        : 0;
+    const score = phraseScore(rule, key);
     if (score > bestScore) {
       best = rule.aisle;
       bestScore = score;
@@ -247,8 +318,9 @@ export function classifyAisle(name: string): BuiltInAisleId {
 }
 
 /**
- * A household correction wins over the built-in guess, unless it points at a
- * custom aisle that has since been deleted.
+ * A household correction for this exact name wins, unless it points at a
+ * custom aisle that has since been deleted; then household keywords; then the
+ * built-in rules.
  */
 export function aisleFor(
   name: string,
@@ -259,7 +331,7 @@ export function aisleFor(
   if (chosen && (isBuiltInAisleId(chosen) || custom.some((a) => a.id === chosen))) {
     return chosen;
   }
-  return classifyAisle(name);
+  return guessAisle(name, custom);
 }
 
 /**

@@ -35,8 +35,9 @@ import { recordShoppingHistory } from "@/lib/shopping-history";
 import {
   MAX_CUSTOM_AISLES,
   aisleKey,
-  classifyAisle,
   cleanAisleLabel,
+  cleanKeywords,
+  guessAisle,
   newCustomAisleId,
   normalizeAisleOrder,
   type AisleId,
@@ -63,8 +64,13 @@ interface ShoppingListContextValue {
   setAisleOrder: (order: AisleId[]) => void;
   /** Aisles the household added, oldest first. */
   customAisles: CustomAisle[];
-  /** Add an aisle (just before Other) and send these item names to it. */
-  addCustomAisle: (label: string, names: string[]) => CustomAisle | null;
+  /**
+   * Add an aisle (just before Other). `names` are exact items to send there;
+   * `keywords` catch anything whose name contains them.
+   */
+  addCustomAisle: (label: string, keywords: string[], names: string[]) => CustomAisle | null;
+  /** Rename an aisle, replace its keywords and send more items to it. */
+  updateCustomAisle: (aisle: CustomAisle, names: string[]) => void;
   deleteCustomAisle: (id: CustomAisleId) => DeletedAisle | null;
   restoreCustomAisle: (deleted: DeletedAisle) => void;
   /** Items still to buy (unticked). */
@@ -415,8 +421,8 @@ export function ShoppingListProvider({
       const key = aisleKey(name);
       if (!key) return;
       const next = { ...overridesRef.current };
-      // Same rule as the server: matching the built-in guess needs no override.
-      if (aisle === classifyAisle(name)) delete next[key];
+      // Same rule as the server: matching the guess needs no override.
+      if (aisle === guessAisle(name, customAislesRef.current)) delete next[key];
       else next[key] = aisle;
       persistOverrides(next);
       sendOp({ op: "setAisle", name, aisle });
@@ -449,14 +455,30 @@ export function ShoppingListProvider({
   );
 
   const addCustomAisle = useCallback(
-    (label: string, names: string[]) => {
+    (label: string, keywords: string[], names: string[]) => {
       const clean = cleanAisleLabel(label);
       if (!clean || customAislesRef.current.length >= MAX_CUSTOM_AISLES) return null;
-      const aisle: CustomAisle = { id: newCustomAisleId(), label: clean };
+      const aisle: CustomAisle = {
+        id: newCustomAisleId(),
+        label: clean,
+        keywords: cleanKeywords(keywords),
+      };
       persistCustomAisles([...customAislesRef.current, aisle]);
       assignNames(names, aisle.id);
       sendOp({ op: "addAisle", aisle, names });
       return aisle;
+    },
+    [assignNames, persistCustomAisles, sendOp],
+  );
+
+  const updateCustomAisle = useCallback(
+    (input: CustomAisle, names: string[]) => {
+      const label = cleanAisleLabel(input.label);
+      if (!label || !customAislesRef.current.some((a) => a.id === input.id)) return;
+      const aisle: CustomAisle = { ...input, label, keywords: cleanKeywords(input.keywords) };
+      persistCustomAisles(customAislesRef.current.map((a) => (a.id === aisle.id ? aisle : a)));
+      assignNames(names, aisle.id);
+      sendOp({ op: "updateAisle", aisle, names });
     },
     [assignNames, persistCustomAisles, sendOp],
   );
@@ -509,6 +531,7 @@ export function ShoppingListProvider({
       setAisleOrder,
       customAisles,
       addCustomAisle,
+      updateCustomAisle,
       deleteCustomAisle,
       restoreCustomAisle,
       itemCount,
@@ -536,6 +559,7 @@ export function ShoppingListProvider({
       setAisleOrder,
       customAisles,
       addCustomAisle,
+      updateCustomAisle,
       deleteCustomAisle,
       restoreCustomAisle,
       itemCount,

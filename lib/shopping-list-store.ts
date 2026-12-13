@@ -2,8 +2,9 @@ import { getSql } from "./db";
 import {
   MAX_CUSTOM_AISLES,
   aisleKey,
-  classifyAisle,
   cleanAisleLabel,
+  cleanKeywords,
+  guessAisle,
   isBuiltInAisleId,
   isDefaultAisleOrder,
   normalizeAisleOrder,
@@ -68,6 +69,10 @@ async function ensureShoppingItemsTable() {
       label text NOT NULL,
       created_at timestamptz NOT NULL DEFAULT now()
     )
+  `;
+  await sql`
+    ALTER TABLE shopping_aisles
+    ADD COLUMN IF NOT EXISTS keywords jsonb NOT NULL DEFAULT '[]'::jsonb
   `;
   // Same definition as lib/categories.ts; whichever runs first creates it.
   await sql`
@@ -146,8 +151,8 @@ export async function loadCustomAislesFromDb(): Promise<CustomAisle[]> {
   await ensureShoppingItemsTable();
   const sql = getSql();
   const rows = (await sql`
-    SELECT id, label FROM shopping_aisles ORDER BY created_at ASC, id ASC
-  `) as { id: string; label: string }[];
+    SELECT id, label, keywords FROM shopping_aisles ORDER BY created_at ASC, id ASC
+  `) as { id: string; label: string; keywords: unknown }[];
   return parseCustomAisles(rows);
 }
 
@@ -169,6 +174,21 @@ async function loadAisleOrderRow(): Promise<unknown> {
     SELECT value FROM app_settings WHERE key = ${AISLE_ORDER_SETTING}
   `) as { value: unknown }[];
   return rows[0]?.value ?? null;
+}
+
+/** Send these item names to a household aisle, if it (still) exists. */
+async function assignNamesToAisle(id: string, names: string[]) {
+  const keys = [...new Set(names.map(aisleKey).filter(Boolean))];
+  if (!keys.length) return;
+  const sql = getSql();
+  await sql`
+    INSERT INTO shopping_aisle_overrides (name_key, aisle)
+    SELECT k.value, a.id
+    FROM jsonb_array_elements_text(${JSON.stringify(keys)}::jsonb) AS k(value)
+    JOIN shopping_aisles AS a ON a.id = ${id}
+    ON CONFLICT (name_key) DO UPDATE
+      SET aisle = EXCLUDED.aisle, updated_at = now()
+  `;
 }
 
 export async function applyShoppingListOp(
@@ -251,8 +271,9 @@ export async function applyShoppingListOp(
     case "setAisle": {
       const key = aisleKey(op.name);
       if (!key) break;
-      // Agreeing with the built-in guess needs no correction on file.
-      if (op.aisle === classifyAisle(op.name)) {
+      // Agreeing with the guess (household keywords, then built-in rules)
+      // needs no correction on file.
+      if (op.aisle === guessAisle(op.name, await loadCustomAislesFromDb())) {
         await sql`DELETE FROM shopping_aisle_overrides WHERE name_key = ${key}`;
       } else if (!isBuiltInAisleId(op.aisle)) {
         // Only into a household aisle that still exists.
@@ -275,26 +296,30 @@ export async function applyShoppingListOp(
     case "addAisle": {
       const label = cleanAisleLabel(op.aisle.label);
       if (!label) break;
+      const keywords = JSON.stringify(cleanKeywords(op.aisle.keywords));
       // Upsert so a retried or undone create is harmless; the cap only
       // applies to new rows.
       await sql`
-        INSERT INTO shopping_aisles (id, label)
-        SELECT ${op.aisle.id}, ${label}
+        INSERT INTO shopping_aisles (id, label, keywords)
+        SELECT ${op.aisle.id}, ${label}, ${keywords}::jsonb
         WHERE EXISTS (SELECT 1 FROM shopping_aisles WHERE id = ${op.aisle.id})
           OR (SELECT count(*) FROM shopping_aisles) < ${MAX_CUSTOM_AISLES}
-        ON CONFLICT (id) DO UPDATE SET label = EXCLUDED.label
+        ON CONFLICT (id) DO UPDATE
+          SET label = EXCLUDED.label, keywords = EXCLUDED.keywords
       `;
-      const keys = [...new Set(op.names.map(aisleKey).filter(Boolean))];
-      if (keys.length) {
-        await sql`
-          INSERT INTO shopping_aisle_overrides (name_key, aisle)
-          SELECT k.value, a.id
-          FROM jsonb_array_elements_text(${JSON.stringify(keys)}::jsonb) AS k(value)
-          JOIN shopping_aisles AS a ON a.id = ${op.aisle.id}
-          ON CONFLICT (name_key) DO UPDATE
-            SET aisle = EXCLUDED.aisle, updated_at = now()
-        `;
-      }
+      await assignNamesToAisle(op.aisle.id, op.names);
+      break;
+    }
+    case "updateAisle": {
+      const label = cleanAisleLabel(op.aisle.label);
+      if (!label) break;
+      // Unlike addAisle, never brings back an aisle deleted elsewhere.
+      await sql`
+        UPDATE shopping_aisles
+        SET label = ${label}, keywords = ${JSON.stringify(cleanKeywords(op.aisle.keywords))}::jsonb
+        WHERE id = ${op.aisle.id}
+      `;
+      await assignNamesToAisle(op.aisle.id, op.names);
       break;
     }
     case "deleteAisle": {
