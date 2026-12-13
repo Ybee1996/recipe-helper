@@ -1,5 +1,11 @@
 import { NextResponse } from "next/server";
-import { AISLES, isAisleId } from "@/lib/aisles";
+import {
+  AISLES,
+  MAX_CUSTOM_AISLES,
+  cleanAisleLabel,
+  isAisleId,
+  isCustomAisleId,
+} from "@/lib/aisles";
 import { applyShoppingListOp, loadShoppingSnapshot } from "@/lib/shopping-list-store";
 import { isShoppingItem, type ShoppingListOp } from "@/lib/shopping-list";
 
@@ -52,13 +58,33 @@ function parseOp(body: unknown): ShoppingListOp | null {
       const order = (raw as { order?: unknown }).order;
       if (
         !Array.isArray(order) ||
-        order.length > AISLES.length ||
+        order.length > AISLES.length + MAX_CUSTOM_AISLES ||
         !order.every(isAisleId) ||
         new Set(order).size !== order.length
       ) {
         return null;
       }
       return { op: "setAisleOrder", order };
+    }
+    case "addAisle": {
+      const { aisle, names } = raw as { aisle?: unknown; names?: unknown };
+      if (!aisle || typeof aisle !== "object") return null;
+      const { id, label } = aisle as { id?: unknown; label?: unknown };
+      const clean = cleanAisleLabel(label);
+      if (!isCustomAisleId(id) || !clean) return null;
+      if (
+        !Array.isArray(names) ||
+        names.length > 100 ||
+        !names.every((n) => typeof n === "string" && n.length <= 120)
+      ) {
+        return null;
+      }
+      return { op: "addAisle", aisle: { id, label: clean }, names };
+    }
+    case "deleteAisle": {
+      const { id } = raw as { id?: unknown };
+      if (!isCustomAisleId(id)) return null;
+      return { op: "deleteAisle", id };
     }
     case "setChecked": {
       const { id, checked } = raw as { id?: unknown; checked?: unknown };

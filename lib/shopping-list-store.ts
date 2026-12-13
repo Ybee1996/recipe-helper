@@ -1,12 +1,16 @@
 import { getSql } from "./db";
 import {
-  DEFAULT_AISLE_ORDER,
+  MAX_CUSTOM_AISLES,
   aisleKey,
   classifyAisle,
+  cleanAisleLabel,
+  isBuiltInAisleId,
   isDefaultAisleOrder,
   normalizeAisleOrder,
+  parseCustomAisles,
   type AisleId,
   type AisleOverrides,
+  type CustomAisle,
 } from "./aisles";
 import {
   isShoppingItem,
@@ -55,6 +59,14 @@ async function ensureShoppingItemsTable() {
       name_key text PRIMARY KEY,
       aisle text NOT NULL,
       updated_at timestamptz NOT NULL DEFAULT now()
+    )
+  `;
+  // Aisles the household adds itself.
+  await sql`
+    CREATE TABLE IF NOT EXISTS shopping_aisles (
+      id text PRIMARY KEY,
+      label text NOT NULL,
+      created_at timestamptz NOT NULL DEFAULT now()
     )
   `;
   // Same definition as lib/categories.ts; whichever runs first creates it.
@@ -130,22 +142,33 @@ export async function loadAisleOverridesFromDb(): Promise<AisleOverrides> {
   return parseAisleOverrides(Object.fromEntries(rows.map((r) => [r.name_key, r.aisle])));
 }
 
-export async function loadAisleOrderFromDb(): Promise<AisleId[]> {
+export async function loadCustomAislesFromDb(): Promise<CustomAisle[]> {
+  await ensureShoppingItemsTable();
+  const sql = getSql();
+  const rows = (await sql`
+    SELECT id, label FROM shopping_aisles ORDER BY created_at ASC, id ASC
+  `) as { id: string; label: string }[];
+  return parseCustomAisles(rows);
+}
+
+export async function loadShoppingSnapshot(): Promise<ShoppingSnapshot> {
+  const [items, aisleOverrides, customAisles, rawOrder] = await Promise.all([
+    loadShoppingItemsFromDb(),
+    loadAisleOverridesFromDb(),
+    loadCustomAislesFromDb(),
+    loadAisleOrderRow(),
+  ]);
+  const aisleOrder = normalizeAisleOrder(rawOrder, customAisles);
+  return { items, aisleOverrides, aisleOrder, customAisles };
+}
+
+async function loadAisleOrderRow(): Promise<unknown> {
   await ensureShoppingItemsTable();
   const sql = getSql();
   const rows = (await sql`
     SELECT value FROM app_settings WHERE key = ${AISLE_ORDER_SETTING}
   `) as { value: unknown }[];
-  return rows.length ? normalizeAisleOrder(rows[0].value) : DEFAULT_AISLE_ORDER;
-}
-
-export async function loadShoppingSnapshot(): Promise<ShoppingSnapshot> {
-  const [items, aisleOverrides, aisleOrder] = await Promise.all([
-    loadShoppingItemsFromDb(),
-    loadAisleOverridesFromDb(),
-    loadAisleOrderFromDb(),
-  ]);
-  return { items, aisleOverrides, aisleOrder };
+  return rows[0]?.value ?? null;
 }
 
 export async function applyShoppingListOp(
@@ -231,6 +254,14 @@ export async function applyShoppingListOp(
       // Agreeing with the built-in guess needs no correction on file.
       if (op.aisle === classifyAisle(op.name)) {
         await sql`DELETE FROM shopping_aisle_overrides WHERE name_key = ${key}`;
+      } else if (!isBuiltInAisleId(op.aisle)) {
+        // Only into a household aisle that still exists.
+        await sql`
+          INSERT INTO shopping_aisle_overrides (name_key, aisle)
+          SELECT ${key}, id FROM shopping_aisles WHERE id = ${op.aisle}
+          ON CONFLICT (name_key) DO UPDATE
+            SET aisle = EXCLUDED.aisle, updated_at = now()
+        `;
       } else {
         await sql`
           INSERT INTO shopping_aisle_overrides (name_key, aisle)
@@ -241,11 +272,42 @@ export async function applyShoppingListOp(
       }
       break;
     }
+    case "addAisle": {
+      const label = cleanAisleLabel(op.aisle.label);
+      if (!label) break;
+      // Upsert so a retried or undone create is harmless; the cap only
+      // applies to new rows.
+      await sql`
+        INSERT INTO shopping_aisles (id, label)
+        SELECT ${op.aisle.id}, ${label}
+        WHERE EXISTS (SELECT 1 FROM shopping_aisles WHERE id = ${op.aisle.id})
+          OR (SELECT count(*) FROM shopping_aisles) < ${MAX_CUSTOM_AISLES}
+        ON CONFLICT (id) DO UPDATE SET label = EXCLUDED.label
+      `;
+      const keys = [...new Set(op.names.map(aisleKey).filter(Boolean))];
+      if (keys.length) {
+        await sql`
+          INSERT INTO shopping_aisle_overrides (name_key, aisle)
+          SELECT k.value, a.id
+          FROM jsonb_array_elements_text(${JSON.stringify(keys)}::jsonb) AS k(value)
+          JOIN shopping_aisles AS a ON a.id = ${op.aisle.id}
+          ON CONFLICT (name_key) DO UPDATE
+            SET aisle = EXCLUDED.aisle, updated_at = now()
+        `;
+      }
+      break;
+    }
+    case "deleteAisle": {
+      await sql`DELETE FROM shopping_aisle_overrides WHERE aisle = ${op.id}`;
+      await sql`DELETE FROM shopping_aisles WHERE id = ${op.id}`;
+      break;
+    }
     case "setAisleOrder": {
-      const order = normalizeAisleOrder(op.order);
+      const custom = await loadCustomAislesFromDb();
+      const order = normalizeAisleOrder(op.order, custom);
       // No row means "default", so later changes to the default reach everyone
       // who never customised it.
-      if (isDefaultAisleOrder(order)) {
+      if (isDefaultAisleOrder(order, custom)) {
         await sql`DELETE FROM app_settings WHERE key = ${AISLE_ORDER_SETTING}`;
       } else {
         await sql`

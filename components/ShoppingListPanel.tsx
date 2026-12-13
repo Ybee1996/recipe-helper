@@ -7,7 +7,15 @@ import {
   type ShoppingHistoryEntry,
 } from "@/lib/shopping-history";
 import type { RemovedShoppingItem, ShoppingItem } from "@/lib/shopping-list";
-import { AISLES, DEFAULT_AISLE_ORDER, aisleFor, aisleLabel, type AisleId } from "@/lib/aisles";
+import {
+  aisleFor,
+  aisleKey,
+  aisleLabel,
+  defaultAisleOrder,
+  isDefaultAisleOrder,
+  type AisleId,
+  type CustomAisleId,
+} from "@/lib/aisles";
 import { AisleOrderEditor } from "./AisleOrderEditor";
 
 export const SHOPPING_LIST_TITLE_ID = "shopping-list-title";
@@ -59,6 +67,9 @@ type ReorderHandle = {
   active: boolean;
   shifting: boolean;
   aisle: AisleId;
+  aisleLabel: string;
+  /** Every aisle in walk order, for the picker. */
+  aisleChoices: { id: AisleId; label: string }[];
   pickerOpen: boolean;
   onPointerDown: (e: React.PointerEvent<HTMLButtonElement>) => void;
   onPointerMove: (e: React.PointerEvent<HTMLButtonElement>) => void;
@@ -88,6 +99,10 @@ export function ShoppingListPanel({ onNavigate }: { onNavigate?: () => void }) {
     setAisle,
     aisleOrder,
     setAisleOrder,
+    customAisles,
+    addCustomAisle,
+    deleteCustomAisle,
+    restoreCustomAisle,
   } = useShoppingList();
   const [arranging, setArranging] = useState(false);
   const arrangeButtonRef = useRef<HTMLButtonElement>(null);
@@ -104,19 +119,26 @@ export function ShoppingListPanel({ onNavigate }: { onNavigate?: () => void }) {
   const toBuy = useMemo(() => items.filter((item) => !item.checked), [items]);
   const ticked = useMemo(() => items.filter((item) => item.checked), [items]);
 
+  const labelOf = useCallback((id: AisleId) => aisleLabel(id, customAisles), [customAisles]);
+  /** Every aisle in walk order, for the aisle picker. */
+  const aisleChoices = useMemo(
+    () => aisleOrder.map((id) => ({ id, label: labelOf(id) })),
+    [aisleOrder, labelOf],
+  );
+
   /** To-buy items grouped into aisles, in shop order; empty aisles left out. */
   const sections = useMemo(() => {
     const byAisle = new Map<AisleId, ShoppingItem[]>();
     for (const item of toBuy) {
-      const aisle = aisleFor(item.name, aisleOverrides);
+      const aisle = aisleFor(item.name, aisleOverrides, customAisles);
       const list = byAisle.get(aisle);
       if (list) list.push(item);
       else byAisle.set(aisle, [item]);
     }
     return aisleOrder
       .filter((id) => byAisle.has(id))
-      .map((id) => ({ id, label: aisleLabel(id), items: byAisle.get(id)! }));
-  }, [toBuy, aisleOverrides, aisleOrder]);
+      .map((id) => ({ id, label: labelOf(id), items: byAisle.get(id)! }));
+  }, [toBuy, aisleOverrides, aisleOrder, customAisles, labelOf]);
 
   const aisleCounts = useMemo(
     () =>
@@ -142,8 +164,42 @@ export function ShoppingListPanel({ onNavigate }: { onNavigate?: () => void }) {
 
   function resetAisleOrder() {
     const previous = aisleOrder;
-    setAisleOrder(DEFAULT_AISLE_ORDER);
+    setAisleOrder(defaultAisleOrder(customAisles));
     offerUndo("Aisle order reset", () => setAisleOrder(previous));
+  }
+
+  /** To-buy items the new-aisle form can move, one per name. */
+  const aisleCandidates = useMemo(() => {
+    const seen = new Set<string>();
+    const out: { name: string; aisleLabel: string }[] = [];
+    for (const section of sections) {
+      for (const item of section.items) {
+        const key = aisleKey(item.name);
+        if (!key || seen.has(key)) continue;
+        seen.add(key);
+        out.push({ name: item.name, aisleLabel: section.label });
+      }
+    }
+    return out;
+  }, [sections]);
+
+  function createAisle(label: string, names: string[]): AisleId | null {
+    const aisle = addCustomAisle(label, names);
+    if (!aisle) return null;
+    const count = names.length;
+    offerUndo(
+      count
+        ? `Added ${aisle.label} with ${count} item${count === 1 ? "" : "s"}`
+        : `Added ${aisle.label}`,
+      () => deleteCustomAisle(aisle.id),
+    );
+    return aisle.id;
+  }
+
+  function deleteAisle(id: CustomAisleId) {
+    const deleted = deleteCustomAisle(id);
+    if (!deleted) return;
+    offerUndo(`Deleted ${deleted.aisle.label}`, () => restoreCustomAisle(deleted));
   }
 
   function offerUndo(message: string, undoAction: () => void) {
@@ -215,10 +271,10 @@ export function ShoppingListPanel({ onNavigate }: { onNavigate?: () => void }) {
    * with Undo putting back both the aisle and, if it moved, the position.
    */
   function commitAisleChange(item: ShoppingItem, aisle: AisleId, previousIndex?: number) {
-    const before = aisleFor(item.name, aisleOverrides);
+    const before = aisleFor(item.name, aisleOverrides, customAisles);
     if (before === aisle) return false;
     setAisle(item.name, aisle);
-    offerUndo(`${item.name} now goes in ${aisleLabel(aisle)}`, () => {
+    offerUndo(`${item.name} now goes in ${labelOf(aisle)}`, () => {
       setAisle(item.name, before);
       if (previousIndex !== undefined) moveItem(item.id, previousIndex);
     });
@@ -405,6 +461,8 @@ export function ShoppingListPanel({ onNavigate }: { onNavigate?: () => void }) {
       active,
       shifting: reorder !== null,
       aisle,
+      aisleLabel: labelOf(aisle),
+      aisleChoices,
       pickerOpen: pickerFor === item.id,
       onPointerDown: (e) => startReorder(item.id, e),
       onPointerMove: moveReorder,
@@ -686,9 +744,15 @@ export function ShoppingListPanel({ onNavigate }: { onNavigate?: () => void }) {
           {arranging ? (
             <AisleOrderEditor
               order={aisleOrder}
+              labelOf={labelOf}
+              customIds={customAisles.map((a) => a.id)}
               counts={aisleCounts}
+              isDefault={isDefaultAisleOrder(aisleOrder, customAisles)}
+              candidates={aisleCandidates}
               onChange={setAisleOrder}
               onReset={resetAisleOrder}
+              onCreate={createAisle}
+              onDelete={deleteAisle}
             />
           ) : total === 0 ? (
             <p className="px-5 py-9 text-center text-lg leading-relaxed text-[var(--muted)]">
@@ -852,12 +916,14 @@ function AislePicker({
   id,
   itemName,
   current,
+  choices,
   onPick,
   onClose,
 }: {
   id: string;
   itemName: string;
   current: AisleId;
+  choices: { id: AisleId; label: string }[];
   onPick: (aisle: AisleId) => void;
   onClose: () => void;
 }) {
@@ -884,7 +950,7 @@ function AislePicker({
       }}
       className="relative flex flex-wrap gap-1.5 bg-[var(--card)] px-2.5 pb-3 pt-1"
     >
-      {AISLES.map((aisle) => {
+      {choices.map((aisle) => {
         const selected = aisle.id === current;
         return (
           <button
@@ -1271,7 +1337,7 @@ function ShoppingRow({
         <button
           type="button"
           data-reorder-handle={item.id}
-          aria-label={`Move ${item.name}, in ${aisleLabel(reorder.aisle)}`}
+          aria-label={`Move ${item.name}, in ${reorder.aisleLabel}`}
           aria-describedby={REORDER_HINT_ID}
           aria-keyshortcuts="ArrowUp ArrowDown Enter"
           aria-expanded={reorder.pickerOpen}
@@ -1297,6 +1363,7 @@ function ShoppingRow({
           id={`aisle-picker-${item.id}`}
           itemName={item.name}
           current={reorder.aisle}
+          choices={reorder.aisleChoices}
           onPick={reorder.onPick}
           onClose={reorder.onPickerClose}
         />
