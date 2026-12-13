@@ -7,6 +7,7 @@ import {
   type ShoppingHistoryEntry,
 } from "@/lib/shopping-history";
 import type { RemovedShoppingItem, ShoppingItem } from "@/lib/shopping-list";
+import { AISLES, aisleFor, aisleLabel, type AisleId } from "@/lib/aisles";
 
 export const SHOPPING_LIST_TITLE_ID = "shopping-list-title";
 const SUGGEST_LIST_ID = "shopping-suggest-list";
@@ -18,35 +19,55 @@ const AUTOSCROLL_EDGE_PX = 56;
 const AUTOSCROLL_MAX_PX = 14;
 const REORDER_SHIFT_MS = 150;
 
-type UndoState = { key: number; message: string; removed: RemovedShoppingItem[] };
+type UndoState = { key: number; message: string; undo: () => void };
 
-/** What rows need to render a reorder drag. */
-type ReorderView = { id: string; fromIndex: number; overIndex: number; dy: number; height: number };
+/** One aisle header or to-buy row, as laid out when a drag starts. */
+type FlowEntry = {
+  key: string;
+  kind: "header" | "row";
+  aisle: AisleId;
+  id?: string;
+  /** Box in scroll-content coordinates. */
+  top: number;
+  height: number;
+};
+
+/** What headers and rows need to render a reorder drag. */
+type ReorderView = { id: string; dy: number; offsets: Record<string, number> };
 
 type ReorderMeta = {
   id: string;
   pointerId: number;
-  ids: string;
-  fromIndex: number;
-  overIndex: number;
+  layout: string;
+  flow: FlowEntry[];
+  from: number;
+  /** Where the dragged row would land among the other entries. */
+  insertAt: number;
+  moved: boolean;
   startY: number;
   lastY: number;
   startScroll: number;
-  /** Row boxes in scroll-content coordinates, captured at drag start. */
-  rects: { top: number; height: number }[];
   frame: number;
 };
 
-/** Props a to-buy row gets for its drag handle. */
+/** Props a to-buy row gets for its handle (drag to move, tap to change aisle). */
 type ReorderHandle = {
   offset: number;
   active: boolean;
   shifting: boolean;
+  aisle: AisleId;
+  pickerOpen: boolean;
   onPointerDown: (e: React.PointerEvent<HTMLButtonElement>) => void;
   onPointerMove: (e: React.PointerEvent<HTMLButtonElement>) => void;
   onPointerEnd: (e: React.PointerEvent<HTMLButtonElement>, cancelled: boolean) => void;
   onKeyDown: (e: React.KeyboardEvent<HTMLButtonElement>) => void;
+  onClick: () => void;
+  onPick: (aisle: AisleId) => void;
+  onPickerClose: () => void;
 };
+
+/** Pixels a press must travel before it counts as a drag rather than a tap. */
+const DRAG_START_PX = 5;
 
 const DISPLAY_FONT = "var(--font-display), Georgia, serif";
 
@@ -60,6 +81,8 @@ export function ShoppingListPanel({ onNavigate }: { onNavigate?: () => void }) {
     restoreItems,
     moveItem,
     clearAll,
+    aisleOverrides,
+    setAisle,
   } = useShoppingList();
   const [name, setName] = useState("");
   const [qty, setQty] = useState("");
@@ -74,54 +97,105 @@ export function ShoppingListPanel({ onNavigate }: { onNavigate?: () => void }) {
   const toBuy = useMemo(() => items.filter((item) => !item.checked), [items]);
   const ticked = useMemo(() => items.filter((item) => item.checked), [items]);
 
-  function offerUndo(message: string, removed: RemovedShoppingItem[]) {
+  /** To-buy items grouped into aisles, in shop order; empty aisles left out. */
+  const sections = useMemo(() => {
+    const byAisle = new Map<AisleId, ShoppingItem[]>();
+    for (const item of toBuy) {
+      const aisle = aisleFor(item.name, aisleOverrides);
+      const list = byAisle.get(aisle);
+      if (list) list.push(item);
+      else byAisle.set(aisle, [item]);
+    }
+    return AISLES.filter((aisle) => byAisle.has(aisle.id)).map((aisle) => ({
+      id: aisle.id as AisleId,
+      label: aisle.label,
+      items: byAisle.get(aisle.id)!,
+    }));
+  }, [toBuy, aisleOverrides]);
+
+  function offerUndo(message: string, undoAction: () => void) {
+    setUndo({ key: Date.now(), message, undo: undoAction });
+  }
+
+  function offerRestore(message: string, removed: RemovedShoppingItem[]) {
     if (!removed.length) return;
-    setUndo({ key: Date.now(), message, removed });
+    offerUndo(message, () => restoreItems(removed));
   }
 
   function handleRemove(item: ShoppingItem) {
-    offerUndo(`Removed ${item.name}`, removeItem(item.id));
+    offerRestore(`Removed ${item.name}`, removeItem(item.id));
   }
 
   function handleClearChecked() {
     const removed = clearChecked();
-    offerUndo(`Cleared ${removed.length} ticked item${removed.length === 1 ? "" : "s"}`, removed);
+    offerRestore(`Cleared ${removed.length} ticked item${removed.length === 1 ? "" : "s"}`, removed);
   }
 
   function handleClearAll() {
     const removed = clearAll();
-    offerUndo(`Cleared ${removed.length} item${removed.length === 1 ? "" : "s"}`, removed);
+    offerRestore(`Cleared ${removed.length} item${removed.length === 1 ? "" : "s"}`, removed);
   }
 
   function handleUndo() {
-    if (undo) restoreItems(undo.removed);
+    undo?.undo();
     setUndo(null);
   }
 
   const dismissUndo = useCallback(() => setUndo(null), []);
 
-  // ---- Reorder (drag handle + keyboard) -------------------------------------
+  // ---- Reorder & aisles (drag handle, tap for aisle picker, keyboard) -------
   const scrollRef = useRef<HTMLDivElement>(null);
   const reorderMeta = useRef<ReorderMeta | null>(null);
+  const suppressHandleClick = useRef(false);
   const [reorder, setReorder] = useState<ReorderView | null>(null);
+  const [pickerFor, setPickerFor] = useState<string | null>(null);
   const [announcement, setAnnouncement] = useState("");
 
-  /** Move within the to-buy list; ticked items keep their underlying slots. */
-  function moveToBuy(id: string, toBuyIndex: number) {
-    const others = toBuy.filter((item) => item.id !== id);
-    const target = Math.max(0, Math.min(toBuyIndex, others.length));
+  const layoutKey = sections
+    .flatMap((section) => [`aisle:${section.id}`, ...section.items.map((i) => `row:${i.id}`)])
+    .join(",");
+
+  function focusHandle(id: string) {
+    // React moves the row's DOM node, which can drop focus; put it back.
+    window.requestAnimationFrame(() => {
+      scrollRef.current
+        ?.querySelector<HTMLElement>(`[data-reorder-handle="${CSS.escape(id)}"]`)
+        ?.focus();
+    });
+  }
+
+  /** Put `id` right after or before another item in the full list order. */
+  function placeItem(id: string, anchor: { after?: string; before?: string }) {
     const without = items.filter((item) => item.id !== id);
-    const fullIndex =
-      target === 0
-        ? others.length
-          ? without.indexOf(others[0])
-          : 0
-        : without.indexOf(others[target - 1]) + 1;
-    moveItem(id, fullIndex);
-    const moved = items.find((item) => item.id === id);
-    if (moved) {
-      setAnnouncement(`${moved.name} moved to position ${target + 1} of ${toBuy.length}`);
+    let index = -1;
+    if (anchor.after) {
+      const at = without.findIndex((item) => item.id === anchor.after);
+      if (at >= 0) index = at + 1;
+    } else if (anchor.before) {
+      index = without.findIndex((item) => item.id === anchor.before);
     }
+    if (index >= 0) moveItem(id, index);
+  }
+
+  /**
+   * Move an item to another aisle (remembered for the household) and say so,
+   * with Undo putting back both the aisle and, if it moved, the position.
+   */
+  function commitAisleChange(item: ShoppingItem, aisle: AisleId, previousIndex?: number) {
+    const before = aisleFor(item.name, aisleOverrides);
+    if (before === aisle) return false;
+    setAisle(item.name, aisle);
+    offerUndo(`${item.name} now goes in ${aisleLabel(aisle)}`, () => {
+      setAisle(item.name, before);
+      if (previousIndex !== undefined) moveItem(item.id, previousIndex);
+    });
+    return true;
+  }
+
+  function changeAisle(item: ShoppingItem, aisle: AisleId) {
+    setPickerFor(null);
+    commitAisleChange(item, aisle);
+    focusHandle(item.id);
   }
 
   function updateReorder() {
@@ -129,33 +203,45 @@ export function ShoppingListPanel({ onNavigate }: { onNavigate?: () => void }) {
     const scroller = scrollRef.current;
     if (!meta || !scroller) return;
     const dy = meta.lastY - meta.startY + (scroller.scrollTop - meta.startScroll);
-    const box = meta.rects[meta.fromIndex];
-    const center = box.top + box.height / 2 + dy;
-    let over = 0;
-    meta.rects.forEach((r, i) => {
-      if (i !== meta.fromIndex && r.top + r.height / 2 < center) over++;
+    const dragged = meta.flow[meta.from];
+    const center = dragged.top + dragged.height / 2 + dy;
+    let insertAt = 0;
+    meta.flow.forEach((entry, i) => {
+      if (i !== meta.from && entry.top + entry.height / 2 < center) insertAt++;
     });
-    meta.overIndex = over;
-    setReorder({ id: meta.id, fromIndex: meta.fromIndex, overIndex: over, dy, height: box.height });
+    // Never above the first aisle's header.
+    meta.insertAt = Math.max(1, insertAt);
+    const offsets: Record<string, number> = {};
+    meta.flow.forEach((entry, i) => {
+      if (i === meta.from) return;
+      const without = i > meta.from ? i - 1 : i;
+      if (i > meta.from && without < meta.insertAt) offsets[entry.key] = -dragged.height;
+      else if (i < meta.from && without >= meta.insertAt) offsets[entry.key] = dragged.height;
+    });
+    setReorder({ id: meta.id, dy, offsets });
   }
 
   function autoScroll() {
     const meta = reorderMeta.current;
     const scroller = scrollRef.current;
     if (!meta || !scroller) return;
-    const bounds = scroller.getBoundingClientRect();
-    const fromTop = meta.lastY - bounds.top;
-    const fromBottom = bounds.bottom - meta.lastY;
-    let step = 0;
-    if (fromTop < AUTOSCROLL_EDGE_PX) {
-      step = -AUTOSCROLL_MAX_PX * (1 - Math.max(0, fromTop) / AUTOSCROLL_EDGE_PX);
-    } else if (fromBottom < AUTOSCROLL_EDGE_PX) {
-      step = AUTOSCROLL_MAX_PX * (1 - Math.max(0, fromBottom) / AUTOSCROLL_EDGE_PX);
-    }
-    if (step) {
-      const before = scroller.scrollTop;
-      scroller.scrollTop += step;
-      if (scroller.scrollTop !== before) updateReorder();
+    if (meta.moved) {
+      const bounds = scroller.getBoundingClientRect();
+      const fromTop = meta.lastY - bounds.top;
+      const fromBottom = bounds.bottom - meta.lastY;
+      // Only scroll the way the finger is heading, so a drag that starts near
+      // an edge doesn't lurch the list in the opposite direction.
+      let step = 0;
+      if (fromTop < AUTOSCROLL_EDGE_PX && meta.lastY < meta.startY) {
+        step = -AUTOSCROLL_MAX_PX * (1 - Math.max(0, fromTop) / AUTOSCROLL_EDGE_PX);
+      } else if (fromBottom < AUTOSCROLL_EDGE_PX && meta.lastY > meta.startY) {
+        step = AUTOSCROLL_MAX_PX * (1 - Math.max(0, fromBottom) / AUTOSCROLL_EDGE_PX);
+      }
+      if (step) {
+        const before = scroller.scrollTop;
+        scroller.scrollTop += step;
+        if (scroller.scrollTop !== before) updateReorder();
+      }
     }
     meta.frame = window.requestAnimationFrame(autoScroll);
   }
@@ -163,38 +249,51 @@ export function ShoppingListPanel({ onNavigate }: { onNavigate?: () => void }) {
   function startReorder(id: string, e: React.PointerEvent<HTMLButtonElement>) {
     if (reorderMeta.current || (e.pointerType === "mouse" && e.button !== 0)) return;
     const scroller = scrollRef.current;
-    const fromIndex = toBuy.findIndex((item) => item.id === id);
-    if (!scroller || fromIndex < 0) return;
-    e.preventDefault();
-    e.currentTarget.setPointerCapture(e.pointerId);
+    if (!scroller) return;
     const origin = scroller.getBoundingClientRect().top - scroller.scrollTop;
-    const rects = Array.from(
-      scroller.querySelectorAll<HTMLElement>("[data-to-buy-row]"),
-      (el) => {
+    const flow = Array.from(
+      scroller.querySelectorAll<HTMLElement>("[data-flow-key]"),
+      (el): FlowEntry => {
         const r = el.getBoundingClientRect();
-        return { top: r.top - origin, height: r.height };
+        const key = el.dataset.flowKey!;
+        return {
+          key,
+          kind: key.startsWith("row:") ? "row" : "header",
+          aisle: el.dataset.aisle as AisleId,
+          id: key.startsWith("row:") ? key.slice(4) : undefined,
+          top: r.top - origin,
+          height: r.height,
+        };
       },
     );
-    if (rects.length !== toBuy.length) return;
+    const from = flow.findIndex((entry) => entry.id === id);
+    if (from < 0) return;
+    e.preventDefault();
+    e.currentTarget.setPointerCapture(e.pointerId);
     reorderMeta.current = {
       id,
       pointerId: e.pointerId,
-      ids: toBuy.map((item) => item.id).join(","),
-      fromIndex,
-      overIndex: fromIndex,
+      layout: layoutKey,
+      flow,
+      from,
+      insertAt: from,
+      moved: false,
       startY: e.clientY,
       lastY: e.clientY,
       startScroll: scroller.scrollTop,
-      rects,
       frame: window.requestAnimationFrame(autoScroll),
     };
-    updateReorder();
   }
 
   function moveReorder(e: React.PointerEvent<HTMLButtonElement>) {
     const meta = reorderMeta.current;
     if (!meta || meta.pointerId !== e.pointerId) return;
     meta.lastY = e.clientY;
+    if (!meta.moved) {
+      if (Math.abs(meta.lastY - meta.startY) < DRAG_START_PX) return;
+      meta.moved = true;
+      setPickerFor(null);
+    }
     updateReorder();
   }
 
@@ -204,48 +303,82 @@ export function ShoppingListPanel({ onNavigate }: { onNavigate?: () => void }) {
     window.cancelAnimationFrame(meta.frame);
     reorderMeta.current = null;
     setReorder(null);
-    // If a sync changed the list mid-drag, the captured positions are stale.
-    const unchanged = meta.ids === toBuy.map((item) => item.id).join(",");
-    if (!cancelled && unchanged && meta.overIndex !== meta.fromIndex) {
-      moveToBuy(meta.id, meta.overIndex);
-    }
+    if (!meta.moved) return; // a tap: the click handler opens the aisle picker
+    suppressHandleClick.current = true;
+    window.setTimeout(() => {
+      suppressHandleClick.current = false;
+    }, 400);
+    // A sync that changed the list mid-drag makes the captured layout stale.
+    if (cancelled || meta.layout !== layoutKey || meta.insertAt === meta.from) return;
+
+    const item = items.find((i) => i.id === meta.id);
+    if (!item) return;
+    const others = meta.flow.filter((_, i) => i !== meta.from);
+    const prev = others[meta.insertAt - 1];
+    const next = others[meta.insertAt];
+    const target = prev.aisle;
+    const previousIndex = items.findIndex((i) => i.id === item.id);
+    if (prev.kind === "row") placeItem(item.id, { after: prev.id });
+    else if (next?.kind === "row" && next.aisle === target) placeItem(item.id, { before: next.id });
+    // The toast (a live region) announces aisle changes; plain moves get a quiet note.
+    if (!commitAisleChange(item, target, previousIndex)) setAnnouncement(`${item.name} moved`);
   }
 
+  function onHandleClick(id: string) {
+    if (suppressHandleClick.current) {
+      suppressHandleClick.current = false;
+      return;
+    }
+    setPickerFor((open) => (open === id ? null : id));
+  }
+
+  /** Arrow keys move within the item's aisle; Enter/Space opens the aisle picker. */
   function reorderByKey(id: string, e: React.KeyboardEvent<HTMLButtonElement>) {
-    const index = toBuy.findIndex((item) => item.id === id);
-    let target = -1;
-    if (e.key === "ArrowUp") target = index - 1;
-    else if (e.key === "ArrowDown") target = index + 1;
-    else if (e.key === "Home") target = 0;
-    else if (e.key === "End") target = toBuy.length - 1;
-    else return;
+    const section = sections.find((s) => s.items.some((item) => item.id === id));
+    if (!section) return;
+    const rows = section.items;
+    const index = rows.findIndex((item) => item.id === id);
+    let anchor: { after?: string; before?: string } | null = null;
+    if (e.key === "ArrowUp" && index > 0) anchor = { before: rows[index - 1].id };
+    else if (e.key === "ArrowDown" && index < rows.length - 1) anchor = { after: rows[index + 1].id };
+    else if (e.key === "Home" && index > 0) anchor = { before: rows[0].id };
+    else if (e.key === "End" && index < rows.length - 1) anchor = { after: rows[rows.length - 1].id };
+    else if (!["ArrowUp", "ArrowDown", "Home", "End"].includes(e.key)) return;
     e.preventDefault();
-    if (target < 0 || target >= toBuy.length || target === index) return;
-    moveToBuy(id, target);
-    // React moves the row's DOM node, which can drop focus; put it back.
-    window.requestAnimationFrame(() => {
-      scrollRef.current
-        ?.querySelector<HTMLElement>(`[data-reorder-handle="${CSS.escape(id)}"]`)
-        ?.focus();
-    });
+    if (!anchor) return;
+    placeItem(id, anchor);
+    const position = e.key === "Home" ? 1 : e.key === "End" ? rows.length : index + (e.key === "ArrowUp" ? 0 : 2);
+    setAnnouncement(`${rows[index].name} moved to position ${position} of ${rows.length} in ${section.label}`);
+    focusHandle(id);
   }
 
-  function reorderHandle(id: string, index: number): ReorderHandle {
-    let offset = 0;
-    if (reorder) {
-      const { fromIndex, overIndex, height, dy } = reorder;
-      if (reorder.id === id) offset = dy;
-      else if (fromIndex < overIndex && index > fromIndex && index <= overIndex) offset = -height;
-      else if (fromIndex > overIndex && index >= overIndex && index < fromIndex) offset = height;
-    }
+  function reorderHandle(item: ShoppingItem, aisle: AisleId): ReorderHandle {
+    const key = `row:${item.id}`;
+    const active = reorder?.id === item.id;
     return {
-      offset,
-      active: reorder?.id === id,
+      offset: active ? reorder.dy : (reorder?.offsets[key] ?? 0),
+      active,
       shifting: reorder !== null,
-      onPointerDown: (e) => startReorder(id, e),
+      aisle,
+      pickerOpen: pickerFor === item.id,
+      onPointerDown: (e) => startReorder(item.id, e),
       onPointerMove: moveReorder,
       onPointerEnd: endReorder,
-      onKeyDown: (e) => reorderByKey(id, e),
+      onKeyDown: (e) => reorderByKey(item.id, e),
+      onClick: () => onHandleClick(item.id),
+      onPick: (next) => changeAisle(item, next),
+      onPickerClose: () => {
+        setPickerFor(null);
+        focusHandle(item.id);
+      },
+    };
+  }
+
+  function headerStyle(aisle: AisleId): React.CSSProperties {
+    const offset = reorder?.offsets[`aisle:${aisle}`] ?? 0;
+    return {
+      transform: offset ? `translateY(${offset}px)` : undefined,
+      transition: reorder ? `transform ${REORDER_SHIFT_MS}ms ease` : undefined,
     };
   }
 
@@ -370,8 +503,8 @@ export function ShoppingListPanel({ onNavigate }: { onNavigate?: () => void }) {
 
       {total > 0 ? (
         <p data-sheet-chrome className="px-5 pb-3 text-base italic text-[var(--ink-faint)]">
-          Tap to tick · swipe to remove · drag{" "}
-          <GripIcon className="inline-block align-[-0.15em]" /> to reorder
+          Tap to tick · swipe to remove ·{" "}
+          <GripIcon className="inline-block align-[-0.15em]" /> to move
         </p>
       ) : null}
 
@@ -500,17 +633,32 @@ export function ShoppingListPanel({ onNavigate }: { onNavigate?: () => void }) {
           ) : (
             <>
               {toBuy.length > 0 ? (
-                <ul aria-label="To buy">
-                  {toBuy.map((item, index) => (
-                    <ShoppingRow
-                      key={item.id}
-                      item={item}
-                      onToggle={() => setChecked(item.id, true)}
-                      onRemove={() => handleRemove(item)}
-                      reorder={toBuy.length > 1 ? reorderHandle(item.id, index) : undefined}
-                    />
-                  ))}
-                </ul>
+                sections.map((section, index) => (
+                  <section key={section.id} aria-labelledby={`aisle-${section.id}`}>
+                    <h3
+                      id={`aisle-${section.id}`}
+                      data-flow-key={`aisle:${section.id}`}
+                      data-aisle={section.id}
+                      style={headerStyle(section.id)}
+                      className={`relative px-2.5 pb-1 text-[0.84rem] font-semibold text-[var(--muted)] ${
+                        index === 0 ? "pt-1" : "pt-4"
+                      }`}
+                    >
+                      {section.label}
+                    </h3>
+                    <ul aria-labelledby={`aisle-${section.id}`}>
+                      {section.items.map((item) => (
+                        <ShoppingRow
+                          key={item.id}
+                          item={item}
+                          onToggle={() => setChecked(item.id, true)}
+                          onRemove={() => handleRemove(item)}
+                          reorder={reorderHandle(item, section.id)}
+                        />
+                      ))}
+                    </ul>
+                  </section>
+                ))
               ) : (
                 <p className="px-2.5 py-3 text-lg italic text-[var(--muted)]">
                   Everything&rsquo;s ticked off.
@@ -551,7 +699,8 @@ export function ShoppingListPanel({ onNavigate }: { onNavigate?: () => void }) {
         </div>
 
         <p id={REORDER_HINT_ID} hidden>
-          Use the up and down arrow keys to move this item.
+          Drag, or use the up and down arrow keys, to reorder within the aisle.
+          Press Enter to choose a different aisle.
         </p>
         <p aria-live="polite" className="sr-only">
           {announcement}
@@ -614,6 +763,64 @@ function UndoToast({
       >
         Undo
       </button>
+    </div>
+  );
+}
+
+function AislePicker({
+  id,
+  itemName,
+  current,
+  onPick,
+  onClose,
+}: {
+  id: string;
+  itemName: string;
+  current: AisleId;
+  onPick: (aisle: AisleId) => void;
+  onClose: () => void;
+}) {
+  const ref = useRef<HTMLDivElement>(null);
+
+  // Opening near the bottom of the list would leave the choices out of view.
+  useEffect(() => {
+    ref.current?.scrollIntoView({ block: "nearest", behavior: "smooth" });
+  }, []);
+
+  return (
+    <div
+      ref={ref}
+      id={id}
+      data-aisle-picker
+      role="group"
+      aria-label={`Aisle for ${itemName}`}
+      onKeyDown={(e) => {
+        if (e.key !== "Escape") return;
+        // Keep the sheet open; just close the picker.
+        e.preventDefault();
+        e.stopPropagation();
+        onClose();
+      }}
+      className="relative flex flex-wrap gap-1.5 bg-[var(--card)] px-2.5 pb-3 pt-1"
+    >
+      {AISLES.map((aisle) => {
+        const selected = aisle.id === current;
+        return (
+          <button
+            key={aisle.id}
+            type="button"
+            aria-pressed={selected}
+            onClick={() => onPick(aisle.id)}
+            className={`min-h-10 rounded-full border px-3.5 text-[0.84rem] font-medium outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] ${
+              selected
+                ? "border-[var(--accent)] bg-[var(--accent)] text-white"
+                : "border-[var(--line)] bg-[var(--card)] text-[var(--ink)] lg:hover:bg-[var(--tint)]"
+            }`}
+          >
+            {aisle.label}
+          </button>
+        );
+      })}
     </div>
   );
 }
@@ -766,7 +973,7 @@ function ShoppingRow({
 
     const onTouchStart = (e: TouchEvent) => {
       // The drag handle reorders; it never starts a swipe.
-      if ((e.target as Element).closest("[data-reorder-handle]")) return;
+      if ((e.target as Element).closest("[data-reorder-handle], [data-aisle-picker]")) return;
       const active = swipe.current;
       if (active) {
         // A second finger means pinch/scroll, not a swipe.
@@ -811,7 +1018,7 @@ function ShoppingRow({
   function onPointerDown(e: React.PointerEvent<HTMLLIElement>) {
     if (e.pointerType === "touch") return;
     if (e.pointerType === "mouse" && e.button !== 0) return;
-    if ((e.target as Element).closest("[data-reorder-handle]")) return;
+    if ((e.target as Element).closest("[data-reorder-handle], [data-aisle-picker]")) return;
     beginSwipe(e.pointerId, e.clientX, e.clientY);
   }
 
@@ -850,7 +1057,8 @@ function ShoppingRow({
       onPointerCancel={(e) => {
         if (e.pointerType !== "touch") endSwipe(e.pointerId, true);
       }}
-      data-to-buy-row={reorder ? "" : undefined}
+      data-flow-key={reorder ? `row:${item.id}` : undefined}
+      data-aisle={reorder?.aisle}
       style={{
         height: height ?? undefined,
         transform: reorder?.offset ? `translateY(${reorder.offset}px)` : undefined,
@@ -964,9 +1172,12 @@ function ShoppingRow({
         <button
           type="button"
           data-reorder-handle={item.id}
-          aria-label={`Reorder ${item.name}`}
+          aria-label={`Move ${item.name}, in ${aisleLabel(reorder.aisle)}`}
           aria-describedby={REORDER_HINT_ID}
-          aria-keyshortcuts="ArrowUp ArrowDown"
+          aria-keyshortcuts="ArrowUp ArrowDown Enter"
+          aria-expanded={reorder.pickerOpen}
+          aria-controls={reorder.pickerOpen ? `aisle-picker-${item.id}` : undefined}
+          onClick={reorder.onClick}
           onPointerDown={reorder.onPointerDown}
           onPointerMove={reorder.onPointerMove}
           onPointerUp={(e) => reorder.onPointerEnd(e, false)}
@@ -981,6 +1192,16 @@ function ShoppingRow({
         </button>
       ) : null}
       </div>
+
+      {reorder?.pickerOpen ? (
+        <AislePicker
+          id={`aisle-picker-${item.id}`}
+          itemName={item.name}
+          current={reorder.aisle}
+          onPick={reorder.onPick}
+          onClose={reorder.onPickerClose}
+        />
+      ) : null}
     </li>
   );
 }

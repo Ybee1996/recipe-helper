@@ -20,6 +20,12 @@ CREATE TABLE IF NOT EXISTS shopping_items (
   sort_key bigint
 );
 
+CREATE TABLE IF NOT EXISTS shopping_aisle_overrides (
+  name_key text PRIMARY KEY,
+  aisle text NOT NULL,
+  updated_at timestamptz NOT NULL DEFAULT now()
+);
+
 CREATE TABLE IF NOT EXISTS calendar_entries (
   id text PRIMARY KEY,
   recipe_id text NOT NULL,

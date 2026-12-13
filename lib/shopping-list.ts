@@ -1,3 +1,5 @@
+import { isAisleId, type AisleId, type AisleOverrides } from "./aisles";
+
 export interface ShoppingItem {
   id: string;
   name: string;
@@ -18,6 +20,8 @@ export type ShoppingListOp =
   /** Full list order, top to bottom. Ids not listed keep their place after these. */
   | { op: "reorder"; ids: string[] }
   | { op: "setChecked"; id: string; checked: boolean }
+  /** Remember (household-wide) which aisle an item name belongs in. */
+  | { op: "setAisle"; name: string; aisle: AisleId }
   | { op: "updateQtys"; updates: ShoppingQtyUpdate[] }
   | { op: "removeByRecipe"; recipeId: string }
   | { op: "removeByRecipeName"; recipeId: string; name: string }
@@ -25,6 +29,14 @@ export type ShoppingListOp =
   | { op: "clearAll" };
 
 export const SHOPPING_LIST_STORAGE_KEY = "recipe-box-shopping-list";
+const AISLE_OVERRIDES_KEY = "recipe-box-aisle-overrides";
+
+/** What the server sends back: the list plus the household's aisle corrections. */
+export type ShoppingSnapshot = {
+  items: ShoppingItem[];
+  /** Missing when talking to a server that predates aisles. */
+  aisleOverrides?: AisleOverrides;
+};
 const SYNCED_KEY = "recipe-box-shopping-list-synced";
 
 export function loadShoppingItems(): ShoppingItem[] {
@@ -42,6 +54,28 @@ export function loadShoppingItems(): ShoppingItem[] {
 
 export function saveShoppingItems(items: ShoppingItem[]): void {
   localStorage.setItem(SHOPPING_LIST_STORAGE_KEY, JSON.stringify(items));
+}
+
+export function parseAisleOverrides(value: unknown): AisleOverrides {
+  const out: AisleOverrides = {};
+  if (!value || typeof value !== "object" || Array.isArray(value)) return out;
+  for (const [key, aisle] of Object.entries(value)) {
+    if (key && key.length <= 80 && isAisleId(aisle)) out[key] = aisle;
+  }
+  return out;
+}
+
+export function loadAisleOverrides(): AisleOverrides {
+  if (typeof window === "undefined") return {};
+  try {
+    return parseAisleOverrides(JSON.parse(localStorage.getItem(AISLE_OVERRIDES_KEY) ?? "{}"));
+  } catch {
+    return {};
+  }
+}
+
+export function saveAisleOverrides(overrides: AisleOverrides): void {
+  localStorage.setItem(AISLE_OVERRIDES_KEY, JSON.stringify(overrides));
 }
 
 export function clearShoppingList(): void {
@@ -123,22 +157,25 @@ export function mergeShoppingLists(
   return { items: [...remote, ...toUpload], toUpload };
 }
 
-function parseItemsPayload(value: unknown): ShoppingItem[] {
-  if (!value || typeof value !== "object") return [];
-  const items = (value as { items?: unknown }).items;
-  if (!Array.isArray(items)) return [];
-  return items.filter(isShoppingItem);
+function parseSnapshot(value: unknown): ShoppingSnapshot {
+  if (!value || typeof value !== "object") return { items: [] };
+  const { items, aisleOverrides } = value as { items?: unknown; aisleOverrides?: unknown };
+  return {
+    items: Array.isArray(items) ? items.filter(isShoppingItem) : [],
+    aisleOverrides:
+      aisleOverrides === undefined ? undefined : parseAisleOverrides(aisleOverrides),
+  };
 }
 
-export async function fetchShoppingList(): Promise<ShoppingItem[]> {
+export async function fetchShoppingList(): Promise<ShoppingSnapshot> {
   const res = await fetch("/api/shopping-list", { cache: "no-store" });
   if (!res.ok) throw new Error("Could not load shopping list");
-  return parseItemsPayload(await res.json());
+  return parseSnapshot(await res.json());
 }
 
 export async function postShoppingListOp(
   op: ShoppingListOp,
-): Promise<ShoppingItem[]> {
+): Promise<ShoppingSnapshot> {
   const res = await fetch("/api/shopping-list", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
@@ -146,5 +183,5 @@ export async function postShoppingListOp(
     body: JSON.stringify(op),
   });
   if (!res.ok) throw new Error("Could not save shopping list");
-  return parseItemsPayload(await res.json());
+  return parseSnapshot(await res.json());
 }

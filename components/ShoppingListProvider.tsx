@@ -12,7 +12,9 @@ import {
 import {
   fetchShoppingList,
   hasSyncedShoppingList,
+  loadAisleOverrides,
   loadShoppingItems,
+  saveAisleOverrides,
   markShoppingListSynced,
   mergeShoppingLists,
   newShoppingItem,
@@ -23,11 +25,21 @@ import {
   type RemovedShoppingItem,
   type ShoppingItem,
   type ShoppingListOp,
+  type ShoppingSnapshot,
 } from "@/lib/shopping-list";
 import { recordShoppingHistory } from "@/lib/shopping-history";
+import {
+  aisleKey,
+  classifyAisle,
+  type AisleId,
+  type AisleOverrides,
+} from "@/lib/aisles";
 
 interface ShoppingListContextValue {
   items: ShoppingItem[];
+  /** Household corrections to the built-in aisle guess. */
+  aisleOverrides: AisleOverrides;
+  setAisle: (name: string, aisle: AisleId) => void;
   /** Items still to buy (unticked). */
   itemCount: number;
   listOpen: boolean;
@@ -69,6 +81,8 @@ export function ShoppingListProvider({
   initialItems?: ShoppingItem[];
 }) {
   const [items, setItems] = useState<ShoppingItem[]>(initialItems);
+  const [aisleOverrides, setAisleOverrides] = useState<AisleOverrides>({});
+  const overridesRef = useRef<AisleOverrides>({});
   const [listOpen, setListOpen] = useState(false);
   const itemsRef = useRef(items);
   const pendingRef = useRef(0);
@@ -82,6 +96,21 @@ export function ShoppingListProvider({
     saveShoppingItems(next);
   }, []);
 
+  const persistOverrides = useCallback((next: AisleOverrides) => {
+    if (JSON.stringify(overridesRef.current) === JSON.stringify(next)) return;
+    overridesRef.current = next;
+    setAisleOverrides(next);
+    saveAisleOverrides(next);
+  }, []);
+
+  const applySnapshot = useCallback(
+    (snapshot: ShoppingSnapshot) => {
+      persist(snapshot.items);
+      if (snapshot.aisleOverrides) persistOverrides(snapshot.aisleOverrides);
+    },
+    [persist, persistOverrides],
+  );
+
   const sendOp = useCallback(
     (op: ShoppingListOp) => {
       pendingRef.current++;
@@ -89,7 +118,7 @@ export function ShoppingListProvider({
         try {
           const next = await postShoppingListOp(op);
           markShoppingListSynced();
-          if (pendingRef.current === 1) persist(next);
+          if (pendingRef.current === 1) applySnapshot(next);
         } catch {
           retryRef.current.push(op);
         } finally {
@@ -97,7 +126,7 @@ export function ShoppingListProvider({
         }
       });
     },
-    [persist],
+    [applySnapshot],
   );
 
   const pull = useCallback(async () => {
@@ -116,21 +145,23 @@ export function ShoppingListProvider({
       }
       const remote = await fetchShoppingList();
       if (pendingRef.current > 0) return;
+      if (remote.aisleOverrides) persistOverrides(remote.aisleOverrides);
       if (!hasSyncedShoppingList()) {
-        const merged = mergeShoppingLists(itemsRef.current, remote);
+        const merged = mergeShoppingLists(itemsRef.current, remote.items);
         markShoppingListSynced();
         persist(merged.items);
         if (merged.toUpload.length) sendOp({ op: "add", items: merged.toUpload });
         return;
       }
-      persist(remote);
+      persist(remote.items);
     } catch {
       // Stay on the cached list when offline.
     }
-  }, [persist, sendOp]);
+  }, [persist, persistOverrides, sendOp]);
 
   useEffect(() => {
     persist(loadShoppingItems());
+    persistOverrides(loadAisleOverrides());
     void pull();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -322,6 +353,20 @@ export function ShoppingListProvider({
     [items],
   );
 
+  const setAisle = useCallback(
+    (name: string, aisle: AisleId) => {
+      const key = aisleKey(name);
+      if (!key) return;
+      const next = { ...overridesRef.current };
+      // Same rule as the server: matching the built-in guess needs no override.
+      if (aisle === classifyAisle(name)) delete next[key];
+      else next[key] = aisle;
+      persistOverrides(next);
+      sendOp({ op: "setAisle", name, aisle });
+    },
+    [persistOverrides, sendOp],
+  );
+
   const openList = useCallback(() => setListOpen(true), []);
   const closeList = useCallback(() => setListOpen(false), []);
   const toggleList = useCallback(() => setListOpen((open) => !open), []);
@@ -329,6 +374,8 @@ export function ShoppingListProvider({
   const value = useMemo(
     () => ({
       items,
+      aisleOverrides,
+      setAisle,
       itemCount,
       listOpen,
       openList,
@@ -348,6 +395,8 @@ export function ShoppingListProvider({
     }),
     [
       items,
+      aisleOverrides,
+      setAisle,
       itemCount,
       listOpen,
       openList,
