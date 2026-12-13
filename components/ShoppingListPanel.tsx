@@ -19,7 +19,7 @@ const AUTOSCROLL_EDGE_PX = 56;
 const AUTOSCROLL_MAX_PX = 14;
 const REORDER_SHIFT_MS = 150;
 
-type UndoState = { key: number; message: string; removed: RemovedShoppingItem[] };
+type UndoState = { key: number; message: string; undo: () => void };
 
 /** One aisle header or to-buy row, as laid out when a drag starts. */
 type FlowEntry = {
@@ -113,27 +113,31 @@ export function ShoppingListPanel({ onNavigate }: { onNavigate?: () => void }) {
     }));
   }, [toBuy, aisleOverrides]);
 
-  function offerUndo(message: string, removed: RemovedShoppingItem[]) {
+  function offerUndo(message: string, undoAction: () => void) {
+    setUndo({ key: Date.now(), message, undo: undoAction });
+  }
+
+  function offerRestore(message: string, removed: RemovedShoppingItem[]) {
     if (!removed.length) return;
-    setUndo({ key: Date.now(), message, removed });
+    offerUndo(message, () => restoreItems(removed));
   }
 
   function handleRemove(item: ShoppingItem) {
-    offerUndo(`Removed ${item.name}`, removeItem(item.id));
+    offerRestore(`Removed ${item.name}`, removeItem(item.id));
   }
 
   function handleClearChecked() {
     const removed = clearChecked();
-    offerUndo(`Cleared ${removed.length} ticked item${removed.length === 1 ? "" : "s"}`, removed);
+    offerRestore(`Cleared ${removed.length} ticked item${removed.length === 1 ? "" : "s"}`, removed);
   }
 
   function handleClearAll() {
     const removed = clearAll();
-    offerUndo(`Cleared ${removed.length} item${removed.length === 1 ? "" : "s"}`, removed);
+    offerRestore(`Cleared ${removed.length} item${removed.length === 1 ? "" : "s"}`, removed);
   }
 
   function handleUndo() {
-    if (undo) restoreItems(undo.removed);
+    undo?.undo();
     setUndo(null);
   }
 
@@ -173,12 +177,24 @@ export function ShoppingListPanel({ onNavigate }: { onNavigate?: () => void }) {
     if (index >= 0) moveItem(id, index);
   }
 
+  /**
+   * Move an item to another aisle (remembered for the household) and say so,
+   * with Undo putting back both the aisle and, if it moved, the position.
+   */
+  function commitAisleChange(item: ShoppingItem, aisle: AisleId, previousIndex?: number) {
+    const before = aisleFor(item.name, aisleOverrides);
+    if (before === aisle) return false;
+    setAisle(item.name, aisle);
+    offerUndo(`${item.name} now goes in ${aisleLabel(aisle)}`, () => {
+      setAisle(item.name, before);
+      if (previousIndex !== undefined) moveItem(item.id, previousIndex);
+    });
+    return true;
+  }
+
   function changeAisle(item: ShoppingItem, aisle: AisleId) {
     setPickerFor(null);
-    if (aisleFor(item.name, aisleOverrides) !== aisle) {
-      setAisle(item.name, aisle);
-      setAnnouncement(`${item.name} moved to ${aisleLabel(aisle)}`);
-    }
+    commitAisleChange(item, aisle);
     focusHandle(item.id);
   }
 
@@ -301,14 +317,11 @@ export function ShoppingListPanel({ onNavigate }: { onNavigate?: () => void }) {
     const prev = others[meta.insertAt - 1];
     const next = others[meta.insertAt];
     const target = prev.aisle;
+    const previousIndex = items.findIndex((i) => i.id === item.id);
     if (prev.kind === "row") placeItem(item.id, { after: prev.id });
     else if (next?.kind === "row" && next.aisle === target) placeItem(item.id, { before: next.id });
-    if (target !== aisleFor(item.name, aisleOverrides)) {
-      setAisle(item.name, target);
-      setAnnouncement(`${item.name} moved to ${aisleLabel(target)}`);
-    } else {
-      setAnnouncement(`${item.name} moved`);
-    }
+    // The toast (a live region) announces aisle changes; plain moves get a quiet note.
+    if (!commitAisleChange(item, target, previousIndex)) setAnnouncement(`${item.name} moved`);
   }
 
   function onHandleClick(id: string) {
