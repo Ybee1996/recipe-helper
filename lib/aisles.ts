@@ -1,15 +1,17 @@
 /**
- * Supermarket aisles for grouping the shopping list. Names follow Sainsbury's
- * own grocery categories; the array order is the default walk round the shop.
+ * Supermarket aisles for grouping the shopping list, in the order of a walk
+ * round Sainsbury's Northwich. Ids are stored in household corrections, so
+ * rename labels freely but keep ids stable.
  */
 export const AISLES = [
   { id: "fruit-veg", label: "Fruit & veg" },
-  { id: "bakery", label: "Bakery" },
   { id: "meat-fish", label: "Meat & fish" },
-  { id: "dairy", label: "Dairy, eggs & chilled" },
+  { id: "dairy", label: "Dairy & chilled" },
   { id: "cupboard", label: "Food cupboard" },
-  { id: "frozen", label: "Frozen" },
   { id: "drinks", label: "Drinks" },
+  { id: "bakery", label: "Bakery & eggs" },
+  { id: "alcohol", label: "Alcohol" },
+  { id: "frozen", label: "Frozen" },
   { id: "household", label: "Household" },
   { id: "other", label: "Other" },
 ] as const;
@@ -53,7 +55,7 @@ const RULES: Record<Exclude<AisleId, "other">, string[]> = {
     "bread roll", "burger bun", "bun", "hot dog roll", "bagel", "crumpet", "muffin",
     "croissant", "pitta", "naan", "wrap", "tortilla", "tortilla wrap", "flatbread",
     "brioche", "garlic bread", "scone", "teacake", "pain au chocolat", "cake",
-    "doughnut", "crusty", "english muffin",
+    "doughnut", "crusty", "english muffin", "egg", "free range egg",
   ],
   "meat-fish": [
     "chicken", "chicken breast", "chicken thigh", "chicken wing", "drumstick", "turkey",
@@ -69,7 +71,7 @@ const RULES: Record<Exclude<AisleId, "other">, string[]> = {
     "mozzarella", "parmesan", "feta", "halloumi", "goats cheese", "cream cheese",
     "soft cheese", "cottage cheese", "ricotta", "mascarpone", "paneer", "brie", "stilton",
     "cream", "double cream", "single cream", "whipping cream", "soured cream",
-    "sour cream", "creme fraiche", "yoghurt", "yogurt", "egg", "custard", "fresh pasta",
+    "sour cream", "creme fraiche", "yoghurt", "yogurt", "custard", "fresh pasta",
     "gnocchi", "houmous", "hummus", "dip", "guacamole", "coleslaw", "tofu", "quorn",
     "pizza", "fresh soup", "ready meal", "pate",
   ],
@@ -108,9 +110,13 @@ const RULES: Record<Exclude<AisleId, "other">, string[]> = {
   ],
   drinks: [
     "water", "sparkling water", "juice", "orange juice", "apple juice", "squash",
-    "cola", "coke", "lemonade", "tonic", "soda", "coffee", "tea", "tea bags", "beer",
-    "lager", "ale", "cider", "wine", "prosecco", "champagne", "gin", "vodka", "whisky",
-    "rum", "smoothie", "hot chocolate", "energy drink", "kombucha",
+    "cola", "coke", "lemonade", "tonic", "soda", "coffee", "tea", "tea bags",
+    "smoothie", "hot chocolate", "energy drink", "kombucha",
+  ],
+  alcohol: [
+    "beer", "lager", "ale", "stout", "cider", "wine", "red wine", "white wine",
+    "rose wine", "prosecco", "champagne", "cava", "gin", "vodka", "whisky", "whiskey",
+    "rum", "tequila", "brandy", "port", "sherry", "pimms", "baileys",
   ],
   household: [
     "toilet roll", "toilet paper", "kitchen roll", "washing up liquid",
