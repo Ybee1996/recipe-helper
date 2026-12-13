@@ -27,7 +27,7 @@ function ShoppingToast({ message }: { message: string }) {
     <div
       role="status"
       aria-live="polite"
-      className="pointer-events-none fixed inset-x-0 bottom-24 z-30 flex justify-center px-4 lg:bottom-8"
+      className="pointer-events-none fixed inset-x-0 bottom-[calc(var(--tabbar-space)+1rem)] z-30 flex justify-center px-4 lg:bottom-8"
     >
       <p className="max-w-sm rounded-full bg-[var(--ink)] px-4 py-2.5 text-center text-sm font-semibold text-[var(--paper)] shadow-lg">
         {message}
