@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { isAisleId } from "@/lib/aisles";
+import { AISLES, isAisleId } from "@/lib/aisles";
 import { applyShoppingListOp, loadShoppingSnapshot } from "@/lib/shopping-list-store";
 import { isShoppingItem, type ShoppingListOp } from "@/lib/shopping-list";
 
@@ -47,6 +47,18 @@ function parseOp(body: unknown): ShoppingListOp | null {
       if (typeof name !== "string" || !name.trim() || name.length > 120) return null;
       if (!isAisleId(aisle)) return null;
       return { op: "setAisle", name: name.trim(), aisle };
+    }
+    case "setAisleOrder": {
+      const order = (raw as { order?: unknown }).order;
+      if (
+        !Array.isArray(order) ||
+        order.length > AISLES.length ||
+        !order.every(isAisleId) ||
+        new Set(order).size !== order.length
+      ) {
+        return null;
+      }
+      return { op: "setAisleOrder", order };
     }
     case "setChecked": {
       const { id, checked } = raw as { id?: unknown; checked?: unknown };

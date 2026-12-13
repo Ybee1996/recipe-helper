@@ -2,7 +2,14 @@ import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { test } from "node:test";
-import { aisleFor, aisleKey, classifyAisle, type AisleId } from "./aisles";
+import {
+  DEFAULT_AISLE_ORDER,
+  aisleFor,
+  aisleKey,
+  classifyAisle,
+  normalizeAisleOrder,
+  type AisleId,
+} from "./aisles";
 
 const EXPECTED: Record<string, AisleId> = {
   // Everyday list items
@@ -128,4 +135,29 @@ test("household overrides beat the built-in guess, matched loosely", () => {
   assert.equal(aisleFor("feta", overrides), "cupboard");
   assert.equal(aisleFor("  FETA ", overrides), "cupboard");
   assert.equal(aisleFor("Halloumi", overrides), "dairy");
+});
+
+test("aisle order: keeps a valid custom order as is", () => {
+  const custom = [...DEFAULT_AISLE_ORDER].reverse();
+  assert.deepEqual(normalizeAisleOrder(custom), custom);
+});
+
+test("aisle order: drops junk and duplicates, falls back to default", () => {
+  assert.deepEqual(normalizeAisleOrder(null), DEFAULT_AISLE_ORDER);
+  assert.deepEqual(normalizeAisleOrder("nope"), DEFAULT_AISLE_ORDER);
+  const messy = ["bakery", "bakery", "bogus", 7, ...DEFAULT_AISLE_ORDER];
+  const result = normalizeAisleOrder(messy);
+  assert.equal(result[0], "bakery");
+  assert.equal(result.length, DEFAULT_AISLE_ORDER.length);
+  assert.equal(new Set(result).size, result.length);
+});
+
+test("aisle order: a missing aisle slots in after its default neighbour", () => {
+  // e.g. an order saved before "alcohol" existed
+  const saved = DEFAULT_AISLE_ORDER.filter((id) => id !== "alcohol");
+  const moved = ["frozen", ...saved.filter((id) => id !== "frozen")];
+  const result = normalizeAisleOrder(moved);
+  assert.equal(result[0], "frozen");
+  assert.equal(result.indexOf("alcohol"), result.indexOf("bakery") + 1);
+  assert.equal(result.length, DEFAULT_AISLE_ORDER.length);
 });

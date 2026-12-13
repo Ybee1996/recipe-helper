@@ -1,4 +1,10 @@
-import { isAisleId, type AisleId, type AisleOverrides } from "./aisles";
+import {
+  DEFAULT_AISLE_ORDER,
+  isAisleId,
+  normalizeAisleOrder,
+  type AisleId,
+  type AisleOverrides,
+} from "./aisles";
 
 export interface ShoppingItem {
   id: string;
@@ -22,6 +28,8 @@ export type ShoppingListOp =
   | { op: "setChecked"; id: string; checked: boolean }
   /** Remember (household-wide) which aisle an item name belongs in. */
   | { op: "setAisle"; name: string; aisle: AisleId }
+  /** Household walk order through the shop, first aisle first. */
+  | { op: "setAisleOrder"; order: AisleId[] }
   | { op: "updateQtys"; updates: ShoppingQtyUpdate[] }
   | { op: "removeByRecipe"; recipeId: string }
   | { op: "removeByRecipeName"; recipeId: string; name: string }
@@ -30,12 +38,15 @@ export type ShoppingListOp =
 
 export const SHOPPING_LIST_STORAGE_KEY = "recipe-box-shopping-list";
 const AISLE_OVERRIDES_KEY = "recipe-box-aisle-overrides";
+const AISLE_ORDER_KEY = "recipe-box-aisle-order";
 
 /** What the server sends back: the list plus the household's aisle corrections. */
 export type ShoppingSnapshot = {
   items: ShoppingItem[];
   /** Missing when talking to a server that predates aisles. */
   aisleOverrides?: AisleOverrides;
+  /** Missing when talking to a server that predates custom aisle order. */
+  aisleOrder?: AisleId[];
 };
 const SYNCED_KEY = "recipe-box-shopping-list-synced";
 
@@ -76,6 +87,20 @@ export function loadAisleOverrides(): AisleOverrides {
 
 export function saveAisleOverrides(overrides: AisleOverrides): void {
   localStorage.setItem(AISLE_OVERRIDES_KEY, JSON.stringify(overrides));
+}
+
+export function loadAisleOrder(): AisleId[] {
+  if (typeof window === "undefined") return DEFAULT_AISLE_ORDER;
+  try {
+    const raw = localStorage.getItem(AISLE_ORDER_KEY);
+    return normalizeAisleOrder(raw ? JSON.parse(raw) : null);
+  } catch {
+    return DEFAULT_AISLE_ORDER;
+  }
+}
+
+export function saveAisleOrder(order: AisleId[]): void {
+  localStorage.setItem(AISLE_ORDER_KEY, JSON.stringify(order));
 }
 
 export function clearShoppingList(): void {
@@ -159,11 +184,16 @@ export function mergeShoppingLists(
 
 function parseSnapshot(value: unknown): ShoppingSnapshot {
   if (!value || typeof value !== "object") return { items: [] };
-  const { items, aisleOverrides } = value as { items?: unknown; aisleOverrides?: unknown };
+  const { items, aisleOverrides, aisleOrder } = value as {
+    items?: unknown;
+    aisleOverrides?: unknown;
+    aisleOrder?: unknown;
+  };
   return {
     items: Array.isArray(items) ? items.filter(isShoppingItem) : [],
     aisleOverrides:
       aisleOverrides === undefined ? undefined : parseAisleOverrides(aisleOverrides),
+    aisleOrder: aisleOrder === undefined ? undefined : normalizeAisleOrder(aisleOrder),
   };
 }
 

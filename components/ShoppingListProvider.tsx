@@ -12,8 +12,10 @@ import {
 import {
   fetchShoppingList,
   hasSyncedShoppingList,
+  loadAisleOrder,
   loadAisleOverrides,
   loadShoppingItems,
+  saveAisleOrder,
   saveAisleOverrides,
   markShoppingListSynced,
   mergeShoppingLists,
@@ -29,8 +31,10 @@ import {
 } from "@/lib/shopping-list";
 import { recordShoppingHistory } from "@/lib/shopping-history";
 import {
+  DEFAULT_AISLE_ORDER,
   aisleKey,
   classifyAisle,
+  normalizeAisleOrder,
   type AisleId,
   type AisleOverrides,
 } from "@/lib/aisles";
@@ -40,6 +44,9 @@ interface ShoppingListContextValue {
   /** Household corrections to the built-in aisle guess. */
   aisleOverrides: AisleOverrides;
   setAisle: (name: string, aisle: AisleId) => void;
+  /** Household walk order through the shop; every aisle exactly once. */
+  aisleOrder: AisleId[];
+  setAisleOrder: (order: AisleId[]) => void;
   /** Items still to buy (unticked). */
   itemCount: number;
   listOpen: boolean;
@@ -83,6 +90,8 @@ export function ShoppingListProvider({
   const [items, setItems] = useState<ShoppingItem[]>(initialItems);
   const [aisleOverrides, setAisleOverrides] = useState<AisleOverrides>({});
   const overridesRef = useRef<AisleOverrides>({});
+  const [aisleOrder, setAisleOrderState] = useState<AisleId[]>(DEFAULT_AISLE_ORDER);
+  const aisleOrderRef = useRef<AisleId[]>(DEFAULT_AISLE_ORDER);
   const [listOpen, setListOpen] = useState(false);
   const itemsRef = useRef(items);
   const pendingRef = useRef(0);
@@ -103,12 +112,20 @@ export function ShoppingListProvider({
     saveAisleOverrides(next);
   }, []);
 
+  const persistAisleOrder = useCallback((next: AisleId[]) => {
+    if (aisleOrderRef.current.join() === next.join()) return;
+    aisleOrderRef.current = next;
+    setAisleOrderState(next);
+    saveAisleOrder(next);
+  }, []);
+
   const applySnapshot = useCallback(
     (snapshot: ShoppingSnapshot) => {
       persist(snapshot.items);
       if (snapshot.aisleOverrides) persistOverrides(snapshot.aisleOverrides);
+      if (snapshot.aisleOrder) persistAisleOrder(snapshot.aisleOrder);
     },
-    [persist, persistOverrides],
+    [persist, persistOverrides, persistAisleOrder],
   );
 
   const sendOp = useCallback(
@@ -146,6 +163,7 @@ export function ShoppingListProvider({
       const remote = await fetchShoppingList();
       if (pendingRef.current > 0) return;
       if (remote.aisleOverrides) persistOverrides(remote.aisleOverrides);
+      if (remote.aisleOrder) persistAisleOrder(remote.aisleOrder);
       if (!hasSyncedShoppingList()) {
         const merged = mergeShoppingLists(itemsRef.current, remote.items);
         markShoppingListSynced();
@@ -157,11 +175,12 @@ export function ShoppingListProvider({
     } catch {
       // Stay on the cached list when offline.
     }
-  }, [persist, persistOverrides, sendOp]);
+  }, [persist, persistOverrides, persistAisleOrder, sendOp]);
 
   useEffect(() => {
     persist(loadShoppingItems());
     persistOverrides(loadAisleOverrides());
+    persistAisleOrder(loadAisleOrder());
     void pull();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -367,6 +386,16 @@ export function ShoppingListProvider({
     [persistOverrides, sendOp],
   );
 
+  const setAisleOrder = useCallback(
+    (order: AisleId[]) => {
+      const next = normalizeAisleOrder(order);
+      if (next.join() === aisleOrderRef.current.join()) return;
+      persistAisleOrder(next);
+      sendOp({ op: "setAisleOrder", order: next });
+    },
+    [persistAisleOrder, sendOp],
+  );
+
   const openList = useCallback(() => setListOpen(true), []);
   const closeList = useCallback(() => setListOpen(false), []);
   const toggleList = useCallback(() => setListOpen((open) => !open), []);
@@ -376,6 +405,8 @@ export function ShoppingListProvider({
       items,
       aisleOverrides,
       setAisle,
+      aisleOrder,
+      setAisleOrder,
       itemCount,
       listOpen,
       openList,
@@ -397,6 +428,8 @@ export function ShoppingListProvider({
       items,
       aisleOverrides,
       setAisle,
+      aisleOrder,
+      setAisleOrder,
       itemCount,
       listOpen,
       openList,
