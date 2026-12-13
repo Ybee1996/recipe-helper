@@ -20,6 +20,7 @@ import {
   saveShoppingItems,
   shoppingListsEqual,
   SHOPPING_LIST_STORAGE_KEY,
+  type RemovedShoppingItem,
   type ShoppingItem,
   type ShoppingListOp,
 } from "@/lib/shopping-list";
@@ -27,6 +28,7 @@ import { recordShoppingHistory } from "@/lib/shopping-history";
 
 interface ShoppingListContextValue {
   items: ShoppingItem[];
+  /** Items still to buy (unticked). */
   itemCount: number;
   listOpen: boolean;
   openList: () => void;
@@ -34,11 +36,27 @@ interface ShoppingListContextValue {
   toggleList: () => void;
   addItem: (input: Omit<ShoppingItem, "id" | "checked">) => void;
   addItems: (inputs: Omit<ShoppingItem, "id" | "checked">[]) => void;
-  removeItem: (id: string) => void;
+  removeItem: (id: string) => RemovedShoppingItem[];
+  setChecked: (id: string, checked: boolean) => void;
+  clearChecked: () => RemovedShoppingItem[];
+  restoreItems: (removed: RemovedShoppingItem[]) => void;
+  /** Move an item so it sits at `toIndex` in the full list order. */
+  moveItem: (id: string, toIndex: number) => void;
   removeByRecipe: (recipeId: string) => void;
   removeByRecipeName: (recipeId: string, name: string) => void;
   updateItemQtys: (updates: { id: string; qty: string }[]) => void;
-  clearAll: () => void;
+  clearAll: () => RemovedShoppingItem[];
+}
+
+function collectRemoved(
+  items: ShoppingItem[],
+  remove: (item: ShoppingItem) => boolean,
+): RemovedShoppingItem[] {
+  const removed: RemovedShoppingItem[] = [];
+  items.forEach((item, index) => {
+    if (remove(item)) removed.push({ item, index });
+  });
+  return removed;
 }
 
 const ShoppingListContext = createContext<ShoppingListContextValue | null>(null);
@@ -174,8 +192,70 @@ export function ShoppingListProvider({
 
   const removeItem = useCallback(
     (id: string) => {
+      const removed = collectRemoved(itemsRef.current, (item) => item.id === id);
+      if (!removed.length) return removed;
       persist(itemsRef.current.filter((item) => item.id !== id));
       sendOp({ op: "remove", ids: [id] });
+      return removed;
+    },
+    [persist, sendOp],
+  );
+
+  const setChecked = useCallback(
+    (id: string, checked: boolean) => {
+      let changed = false;
+      const next = itemsRef.current.map((item) => {
+        if (item.id !== id || item.checked === checked) return item;
+        changed = true;
+        return { ...item, checked };
+      });
+      if (!changed) return;
+      persist(next);
+      sendOp({ op: "setChecked", id, checked });
+    },
+    [persist, sendOp],
+  );
+
+  const clearChecked = useCallback(() => {
+    const removed = collectRemoved(itemsRef.current, (item) => item.checked);
+    if (!removed.length) return removed;
+    persist(itemsRef.current.filter((item) => !item.checked));
+    sendOp({ op: "clearChecked" });
+    return removed;
+  }, [persist, sendOp]);
+
+  /** Undo: put removed items back at their old positions. */
+  const restoreItems = useCallback(
+    (removed: RemovedShoppingItem[]) => {
+      const present = new Set(itemsRef.current.map((item) => item.id));
+      const toRestore = removed
+        .filter(({ item }) => !present.has(item.id))
+        .sort((a, b) => a.index - b.index);
+      if (!toRestore.length) return;
+      const next = [...itemsRef.current];
+      for (const { item, index } of toRestore) {
+        next.splice(Math.min(index, next.length), 0, item);
+      }
+      persist(next);
+      sendOp({ op: "add", items: toRestore.map(({ item }) => item) });
+      // The server appends adds; send the full order so they land back in place.
+      sendOp({ op: "reorder", ids: next.map((item) => item.id) });
+    },
+    [persist, sendOp],
+  );
+
+  const moveItem = useCallback(
+    (id: string, toIndex: number) => {
+      const current = itemsRef.current;
+      const from = current.findIndex((item) => item.id === id);
+      if (from < 0) return;
+      const to = Math.max(0, Math.min(toIndex, current.length - 1));
+      if (from === to) return;
+      const next = [...current];
+      const [moved] = next.splice(from, 1);
+      next.splice(to, 0, moved);
+      persist(next);
+      sendOp({ op: "reorder", ids: next.map((item) => item.id) });
     },
     [persist, sendOp],
   );
@@ -230,9 +310,17 @@ export function ShoppingListProvider({
   );
 
   const clearAll = useCallback(() => {
+    const removed = collectRemoved(itemsRef.current, () => true);
+    if (!removed.length) return removed;
     persist([]);
     sendOp({ op: "clearAll" });
+    return removed;
   }, [persist, sendOp]);
+
+  const itemCount = useMemo(
+    () => items.reduce((n, item) => (item.checked ? n : n + 1), 0),
+    [items],
+  );
 
   const openList = useCallback(() => setListOpen(true), []);
   const closeList = useCallback(() => setListOpen(false), []);
@@ -241,7 +329,7 @@ export function ShoppingListProvider({
   const value = useMemo(
     () => ({
       items,
-      itemCount: items.length,
+      itemCount,
       listOpen,
       openList,
       closeList,
@@ -249,6 +337,10 @@ export function ShoppingListProvider({
       addItem,
       addItems,
       removeItem,
+      setChecked,
+      clearChecked,
+      restoreItems,
+      moveItem,
       removeByRecipe,
       removeByRecipeName,
       updateItemQtys,
@@ -256,6 +348,7 @@ export function ShoppingListProvider({
     }),
     [
       items,
+      itemCount,
       listOpen,
       openList,
       closeList,
@@ -263,6 +356,10 @@ export function ShoppingListProvider({
       addItem,
       addItems,
       removeItem,
+      setChecked,
+      clearChecked,
+      restoreItems,
+      moveItem,
       removeByRecipe,
       removeByRecipeName,
       updateItemQtys,

@@ -7,11 +7,16 @@ export interface ShoppingItem {
   checked: boolean;
 }
 
+/** A removed item and where it sat, so undo can put it back. */
+export type RemovedShoppingItem = { item: ShoppingItem; index: number };
+
 export type ShoppingQtyUpdate = { id: string; qty: string };
 
 export type ShoppingListOp =
   | { op: "add"; items: ShoppingItem[] }
   | { op: "remove"; ids: string[] }
+  /** Full list order, top to bottom. Ids not listed keep their place after these. */
+  | { op: "reorder"; ids: string[] }
   | { op: "setChecked"; id: string; checked: boolean }
   | { op: "updateQtys"; updates: ShoppingQtyUpdate[] }
   | { op: "removeByRecipe"; recipeId: string }

@@ -23,10 +23,32 @@ async function ensureShoppingItemsTable() {
       recipe_id text,
       recipe_title text,
       checked boolean NOT NULL DEFAULT false,
-      created_at timestamptz NOT NULL DEFAULT now()
+      created_at timestamptz NOT NULL DEFAULT now(),
+      sort_key bigint
     )
   `;
+  // Manual ordering (drag to reorder). Nullable so older deployments that don't
+  // set it keep working; their rows get keys below, after everything else.
+  await sql`ALTER TABLE shopping_items ADD COLUMN IF NOT EXISTS sort_key bigint`;
+  await backfillSortKeys();
   tableReady = true;
+}
+
+/** Give rows without a sort_key one after the current maximum, oldest first. */
+async function backfillSortKeys() {
+  const sql = getSql();
+  await sql`
+    UPDATE shopping_items AS s
+    SET sort_key = base.max_key + r.rn
+    FROM
+      (SELECT COALESCE(MAX(sort_key), 0) AS max_key FROM shopping_items) AS base,
+      (
+        SELECT id, row_number() OVER (ORDER BY created_at, id) AS rn
+        FROM shopping_items
+        WHERE sort_key IS NULL
+      ) AS r
+    WHERE s.id = r.id
+  `;
 }
 
 function rowToItem(row: ShoppingRow): ShoppingItem {
@@ -47,7 +69,7 @@ export async function loadShoppingItemsFromDb(): Promise<ShoppingItem[]> {
   const rows = (await sql`
     SELECT id, name, qty, recipe_id, recipe_title, checked
     FROM shopping_items
-    ORDER BY created_at ASC, id ASC
+    ORDER BY sort_key ASC NULLS LAST, created_at ASC, id ASC
   `) as ShoppingRow[];
   return rows.map(rowToItem).filter(isShoppingItem);
 }
@@ -62,6 +84,7 @@ function addPayload(items: ShoppingItem[]) {
     recipe_title: item.recipeTitle?.trim().slice(0, 200) || null,
     checked: item.checked,
     created_at: new Date(now + i).toISOString(),
+    idx: i + 1,
   }));
 }
 
@@ -76,18 +99,24 @@ export async function applyShoppingListOp(
       const items = op.items.filter((item) => item.name.trim());
       if (items.length) {
         await sql`
-          INSERT INTO shopping_items (id, name, qty, recipe_id, recipe_title, checked, created_at)
-          SELECT id, name, qty, recipe_id, recipe_title, checked, created_at
-          FROM jsonb_to_recordset(${JSON.stringify(addPayload(items))}::jsonb)
-            AS x(
-              id text,
-              name text,
-              qty text,
-              recipe_id text,
-              recipe_title text,
-              checked boolean,
-              created_at timestamptz
-            )
+          INSERT INTO shopping_items
+            (id, name, qty, recipe_id, recipe_title, checked, created_at, sort_key)
+          SELECT
+            x.id, x.name, x.qty, x.recipe_id, x.recipe_title, x.checked, x.created_at,
+            base.max_key + x.idx
+          FROM
+            jsonb_to_recordset(${JSON.stringify(addPayload(items))}::jsonb)
+              AS x(
+                id text,
+                name text,
+                qty text,
+                recipe_id text,
+                recipe_title text,
+                checked boolean,
+                created_at timestamptz,
+                idx int
+              ),
+            (SELECT COALESCE(MAX(sort_key), 0) AS max_key FROM shopping_items) AS base
           ON CONFLICT (id) DO NOTHING
         `;
       }
@@ -100,6 +129,38 @@ export async function applyShoppingListOp(
           WHERE id IN (
             SELECT jsonb_array_elements_text(${JSON.stringify(op.ids)}::jsonb)
           )
+        `;
+      }
+      break;
+    }
+    case "reorder": {
+      if (op.ids.length) {
+        // Listed ids take keys 1..n; anything else (e.g. added concurrently on
+        // another device) moves after them, keeping its relative order.
+        await sql`
+          WITH listed AS (
+            SELECT value AS id, ordinality AS pos
+            FROM jsonb_array_elements_text(${JSON.stringify(op.ids)}::jsonb)
+              WITH ORDINALITY
+          ),
+          ranked AS (
+            SELECT
+              s.id,
+              row_number() OVER (
+                ORDER BY
+                  (l.pos IS NULL),
+                  l.pos,
+                  s.sort_key NULLS LAST,
+                  s.created_at,
+                  s.id
+              ) AS rn
+            FROM shopping_items AS s
+            LEFT JOIN listed AS l ON l.id = s.id
+          )
+          UPDATE shopping_items AS s
+          SET sort_key = ranked.rn
+          FROM ranked
+          WHERE s.id = ranked.id
         `;
       }
       break;

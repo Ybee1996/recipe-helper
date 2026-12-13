@@ -31,6 +31,19 @@ function parseOp(body: unknown): ShoppingListOp | null {
       }
       return { op: "remove", ids };
     }
+    case "reorder": {
+      const ids = (raw as { ids?: unknown }).ids;
+      if (
+        !Array.isArray(ids) ||
+        ids.length === 0 ||
+        ids.length > 500 ||
+        !ids.every((id) => typeof id === "string" && id.length > 0 && id.length <= 80) ||
+        new Set(ids).size !== ids.length
+      ) {
+        return null;
+      }
+      return { op: "reorder", ids };
+    }
     case "setChecked": {
       const { id, checked } = raw as { id?: unknown; checked?: unknown };
       if (typeof id !== "string" || !id || id.length > 80) return null;

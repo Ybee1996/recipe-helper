@@ -15,12 +15,24 @@ const DISMISS_VELOCITY = 0.5;
 
 type DragState = {
   pointerId: number;
+  startX: number;
   startY: number;
   startT: number;
   moved: boolean;
   captured: boolean;
+  fromHandle: boolean;
   fromList: boolean;
 };
+
+/**
+ * Past the slop, decide whether this gesture is a sheet drag. Mostly-horizontal
+ * moves belong to the content (e.g. swipe-to-delete rows), so we let go of them.
+ */
+function shouldAbandon(state: DragState, dx: number, dy: number): boolean {
+  if (state.fromHandle) return false;
+  if (Math.abs(dx) >= Math.abs(dy)) return true;
+  return dy < 0 && state.fromList;
+}
 
 function isDesktop() {
   return window.matchMedia("(min-width: 1024px)").matches;
@@ -73,9 +85,10 @@ export function useSheetDismiss<T extends HTMLElement>(
     const el = dialogRef.current;
     if (!el) return;
 
-    const applyTouchDy = (clientY: number, evt: TouchEvent) => {
+    const applyTouchMove = (clientX: number, clientY: number, evt: TouchEvent) => {
       const state = drag.current;
       if (!state) return;
+      const dx = clientX - state.startX;
       const dy = clientY - state.startY;
 
       if (dy < 0 && state.fromList && !state.moved) {
@@ -86,7 +99,11 @@ export function useSheetDismiss<T extends HTMLElement>(
       if ((state.captured || dy > 0) && evt.cancelable) evt.preventDefault();
 
       if (!state.moved) {
-        if (Math.abs(dy) < DRAG_START_PX) return;
+        if (Math.max(Math.abs(dx), Math.abs(dy)) < DRAG_START_PX) return;
+        if (shouldAbandon(state, dx, dy)) {
+          drag.current = null;
+          return;
+        }
         state.captured = true;
         state.moved = true;
       }
@@ -100,7 +117,7 @@ export function useSheetDismiss<T extends HTMLElement>(
       if (!state) return;
       const touch = e.touches[0];
       if (!touch) return;
-      applyTouchDy(touch.clientY, e);
+      applyTouchMove(touch.clientX, touch.clientY, e);
     };
 
     const onTouchEnd = (e: TouchEvent) => {
@@ -131,7 +148,11 @@ export function useSheetDismiss<T extends HTMLElement>(
 
     const fromHandle = !!target.closest("[data-sheet-handle]");
     const fromChrome = !!target.closest("[data-sheet-chrome]");
-    if (target.closest("a, button") && !fromHandle) return;
+    // Buttons opt in with data-sheet-drag (e.g. list rows) so a pull-down
+    // that starts on them still dismisses the sheet.
+    if (target.closest("a, button") && !fromHandle && !target.closest("[data-sheet-drag]")) {
+      return;
+    }
 
     const scroller = dialogRef.current?.querySelector<HTMLElement>(
       "[data-sheet-scroll]",
@@ -141,10 +162,12 @@ export function useSheetDismiss<T extends HTMLElement>(
 
     drag.current = {
       pointerId: e.pointerId,
+      startX: e.clientX,
       startY: e.clientY,
       startT: Date.now(),
       moved: false,
       captured: fromHandle,
+      fromHandle,
       fromList: !fromHandle && !fromChrome,
     };
   }
@@ -152,10 +175,11 @@ export function useSheetDismiss<T extends HTMLElement>(
   function onPointerMove(e: ReactPointerEvent<T>) {
     const state = drag.current;
     if (!state || e.pointerId !== state.pointerId) return;
+    const dx = e.clientX - state.startX;
     const dy = e.clientY - state.startY;
     if (!state.moved) {
-      if (Math.abs(dy) < DRAG_START_PX) return;
-      if (dy < 0 && state.fromList) {
+      if (Math.max(Math.abs(dx), Math.abs(dy)) < DRAG_START_PX) return;
+      if (shouldAbandon(state, dx, dy)) {
         drag.current = null;
         return;
       }

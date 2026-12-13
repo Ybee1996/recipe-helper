@@ -1,20 +1,66 @@
 "use client";
 
-import { useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useShoppingList } from "@/components/ShoppingListProvider";
 import {
   matchShoppingHistory,
   type ShoppingHistoryEntry,
 } from "@/lib/shopping-history";
-import type { ShoppingItem } from "@/lib/shopping-list";
+import type { RemovedShoppingItem, ShoppingItem } from "@/lib/shopping-list";
 
 export const SHOPPING_LIST_TITLE_ID = "shopping-list-title";
 const SUGGEST_LIST_ID = "shopping-suggest-list";
+const TICKED_TITLE_ID = "shopping-ticked-title";
+const UNDO_MS = 5000;
+
+const REORDER_HINT_ID = "shopping-reorder-hint";
+const AUTOSCROLL_EDGE_PX = 56;
+const AUTOSCROLL_MAX_PX = 14;
+const REORDER_SHIFT_MS = 150;
+
+type UndoState = { key: number; message: string; removed: RemovedShoppingItem[] };
+
+/** What rows need to render a reorder drag. */
+type ReorderView = { id: string; fromIndex: number; overIndex: number; dy: number; height: number };
+
+type ReorderMeta = {
+  id: string;
+  pointerId: number;
+  ids: string;
+  fromIndex: number;
+  overIndex: number;
+  startY: number;
+  lastY: number;
+  startScroll: number;
+  /** Row boxes in scroll-content coordinates, captured at drag start. */
+  rects: { top: number; height: number }[];
+  frame: number;
+};
+
+/** Props a to-buy row gets for its drag handle. */
+type ReorderHandle = {
+  offset: number;
+  active: boolean;
+  shifting: boolean;
+  onPointerDown: (e: React.PointerEvent<HTMLButtonElement>) => void;
+  onPointerMove: (e: React.PointerEvent<HTMLButtonElement>) => void;
+  onPointerEnd: (e: React.PointerEvent<HTMLButtonElement>, cancelled: boolean) => void;
+  onKeyDown: (e: React.KeyboardEvent<HTMLButtonElement>) => void;
+};
 
 const DISPLAY_FONT = "var(--font-display), Georgia, serif";
 
 export function ShoppingListPanel({ onNavigate }: { onNavigate?: () => void }) {
-  const { items, addItem, removeItem, clearAll } = useShoppingList();
+  const {
+    items,
+    addItem,
+    removeItem,
+    setChecked,
+    clearChecked,
+    restoreItems,
+    moveItem,
+    clearAll,
+  } = useShoppingList();
   const [name, setName] = useState("");
   const [qty, setQty] = useState("");
   const [highlight, setHighlight] = useState(-1);
@@ -22,7 +68,193 @@ export function ShoppingListPanel({ onNavigate }: { onNavigate?: () => void }) {
   const nameRef = useRef<HTMLInputElement>(null);
   const blurTimer = useRef<number>(0);
 
+  const [undo, setUndo] = useState<UndoState | null>(null);
+
   const total = items.length;
+  const toBuy = useMemo(() => items.filter((item) => !item.checked), [items]);
+  const ticked = useMemo(() => items.filter((item) => item.checked), [items]);
+
+  function offerUndo(message: string, removed: RemovedShoppingItem[]) {
+    if (!removed.length) return;
+    setUndo({ key: Date.now(), message, removed });
+  }
+
+  function handleRemove(item: ShoppingItem) {
+    offerUndo(`Removed ${item.name}`, removeItem(item.id));
+  }
+
+  function handleClearChecked() {
+    const removed = clearChecked();
+    offerUndo(`Cleared ${removed.length} ticked item${removed.length === 1 ? "" : "s"}`, removed);
+  }
+
+  function handleClearAll() {
+    const removed = clearAll();
+    offerUndo(`Cleared ${removed.length} item${removed.length === 1 ? "" : "s"}`, removed);
+  }
+
+  function handleUndo() {
+    if (undo) restoreItems(undo.removed);
+    setUndo(null);
+  }
+
+  const dismissUndo = useCallback(() => setUndo(null), []);
+
+  // ---- Reorder (drag handle + keyboard) -------------------------------------
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const reorderMeta = useRef<ReorderMeta | null>(null);
+  const [reorder, setReorder] = useState<ReorderView | null>(null);
+  const [announcement, setAnnouncement] = useState("");
+
+  /** Move within the to-buy list; ticked items keep their underlying slots. */
+  function moveToBuy(id: string, toBuyIndex: number) {
+    const others = toBuy.filter((item) => item.id !== id);
+    const target = Math.max(0, Math.min(toBuyIndex, others.length));
+    const without = items.filter((item) => item.id !== id);
+    const fullIndex =
+      target === 0
+        ? others.length
+          ? without.indexOf(others[0])
+          : 0
+        : without.indexOf(others[target - 1]) + 1;
+    moveItem(id, fullIndex);
+    const moved = items.find((item) => item.id === id);
+    if (moved) {
+      setAnnouncement(`${moved.name} moved to position ${target + 1} of ${toBuy.length}`);
+    }
+  }
+
+  function updateReorder() {
+    const meta = reorderMeta.current;
+    const scroller = scrollRef.current;
+    if (!meta || !scroller) return;
+    const dy = meta.lastY - meta.startY + (scroller.scrollTop - meta.startScroll);
+    const box = meta.rects[meta.fromIndex];
+    const center = box.top + box.height / 2 + dy;
+    let over = 0;
+    meta.rects.forEach((r, i) => {
+      if (i !== meta.fromIndex && r.top + r.height / 2 < center) over++;
+    });
+    meta.overIndex = over;
+    setReorder({ id: meta.id, fromIndex: meta.fromIndex, overIndex: over, dy, height: box.height });
+  }
+
+  function autoScroll() {
+    const meta = reorderMeta.current;
+    const scroller = scrollRef.current;
+    if (!meta || !scroller) return;
+    const bounds = scroller.getBoundingClientRect();
+    const fromTop = meta.lastY - bounds.top;
+    const fromBottom = bounds.bottom - meta.lastY;
+    let step = 0;
+    if (fromTop < AUTOSCROLL_EDGE_PX) {
+      step = -AUTOSCROLL_MAX_PX * (1 - Math.max(0, fromTop) / AUTOSCROLL_EDGE_PX);
+    } else if (fromBottom < AUTOSCROLL_EDGE_PX) {
+      step = AUTOSCROLL_MAX_PX * (1 - Math.max(0, fromBottom) / AUTOSCROLL_EDGE_PX);
+    }
+    if (step) {
+      const before = scroller.scrollTop;
+      scroller.scrollTop += step;
+      if (scroller.scrollTop !== before) updateReorder();
+    }
+    meta.frame = window.requestAnimationFrame(autoScroll);
+  }
+
+  function startReorder(id: string, e: React.PointerEvent<HTMLButtonElement>) {
+    if (reorderMeta.current || (e.pointerType === "mouse" && e.button !== 0)) return;
+    const scroller = scrollRef.current;
+    const fromIndex = toBuy.findIndex((item) => item.id === id);
+    if (!scroller || fromIndex < 0) return;
+    e.preventDefault();
+    e.currentTarget.setPointerCapture(e.pointerId);
+    const origin = scroller.getBoundingClientRect().top - scroller.scrollTop;
+    const rects = Array.from(
+      scroller.querySelectorAll<HTMLElement>("[data-to-buy-row]"),
+      (el) => {
+        const r = el.getBoundingClientRect();
+        return { top: r.top - origin, height: r.height };
+      },
+    );
+    if (rects.length !== toBuy.length) return;
+    reorderMeta.current = {
+      id,
+      pointerId: e.pointerId,
+      ids: toBuy.map((item) => item.id).join(","),
+      fromIndex,
+      overIndex: fromIndex,
+      startY: e.clientY,
+      lastY: e.clientY,
+      startScroll: scroller.scrollTop,
+      rects,
+      frame: window.requestAnimationFrame(autoScroll),
+    };
+    updateReorder();
+  }
+
+  function moveReorder(e: React.PointerEvent<HTMLButtonElement>) {
+    const meta = reorderMeta.current;
+    if (!meta || meta.pointerId !== e.pointerId) return;
+    meta.lastY = e.clientY;
+    updateReorder();
+  }
+
+  function endReorder(e: React.PointerEvent<HTMLButtonElement>, cancelled: boolean) {
+    const meta = reorderMeta.current;
+    if (!meta || meta.pointerId !== e.pointerId) return;
+    window.cancelAnimationFrame(meta.frame);
+    reorderMeta.current = null;
+    setReorder(null);
+    // If a sync changed the list mid-drag, the captured positions are stale.
+    const unchanged = meta.ids === toBuy.map((item) => item.id).join(",");
+    if (!cancelled && unchanged && meta.overIndex !== meta.fromIndex) {
+      moveToBuy(meta.id, meta.overIndex);
+    }
+  }
+
+  function reorderByKey(id: string, e: React.KeyboardEvent<HTMLButtonElement>) {
+    const index = toBuy.findIndex((item) => item.id === id);
+    let target = -1;
+    if (e.key === "ArrowUp") target = index - 1;
+    else if (e.key === "ArrowDown") target = index + 1;
+    else if (e.key === "Home") target = 0;
+    else if (e.key === "End") target = toBuy.length - 1;
+    else return;
+    e.preventDefault();
+    if (target < 0 || target >= toBuy.length || target === index) return;
+    moveToBuy(id, target);
+    // React moves the row's DOM node, which can drop focus; put it back.
+    window.requestAnimationFrame(() => {
+      scrollRef.current
+        ?.querySelector<HTMLElement>(`[data-reorder-handle="${CSS.escape(id)}"]`)
+        ?.focus();
+    });
+  }
+
+  function reorderHandle(id: string, index: number): ReorderHandle {
+    let offset = 0;
+    if (reorder) {
+      const { fromIndex, overIndex, height, dy } = reorder;
+      if (reorder.id === id) offset = dy;
+      else if (fromIndex < overIndex && index > fromIndex && index <= overIndex) offset = -height;
+      else if (fromIndex > overIndex && index >= overIndex && index < fromIndex) offset = height;
+    }
+    return {
+      offset,
+      active: reorder?.id === id,
+      shifting: reorder !== null,
+      onPointerDown: (e) => startReorder(id, e),
+      onPointerMove: moveReorder,
+      onPointerEnd: endReorder,
+      onKeyDown: (e) => reorderByKey(id, e),
+    };
+  }
+
+  useEffect(
+    () => () => {
+      if (reorderMeta.current) window.cancelAnimationFrame(reorderMeta.current.frame);
+    },
+    [],
+  );
 
   const excludeLower = useMemo(
     () =>
@@ -128,7 +360,7 @@ export function ShoppingListPanel({ onNavigate }: { onNavigate?: () => void }) {
         {total > 0 ? (
           <button
             type="button"
-            onClick={clearAll}
+            onClick={handleClearAll}
             className="mt-1 shrink-0 whitespace-nowrap rounded-md px-1 py-1 text-[0.78rem] font-medium text-[var(--ink-faint)] outline-none transition-colors focus-visible:ring-2 focus-visible:ring-[var(--accent)] lg:hover:text-[var(--danger)]"
           >
             Clear all
@@ -138,7 +370,8 @@ export function ShoppingListPanel({ onNavigate }: { onNavigate?: () => void }) {
 
       {total > 0 ? (
         <p data-sheet-chrome className="px-5 pb-3 text-base italic text-[var(--ink-faint)]">
-          Swipe right to remove an item
+          Tap to tick · swipe to remove · drag{" "}
+          <GripIcon className="inline-block align-[-0.15em]" /> to reorder
         </p>
       ) : null}
 
@@ -252,30 +485,156 @@ export function ShoppingListPanel({ onNavigate }: { onNavigate?: () => void }) {
         </div>
       ) : null}
 
-      <div data-sheet-scroll className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 pb-1 pt-2">
-        {total === 0 ? (
-          <p className="px-5 py-9 text-center text-lg leading-relaxed text-[var(--muted)]">
-            No items yet.
-            <br />
-            Add one above, or from a recipe.
-          </p>
-        ) : (
-          <ul>
-            {items.map((item) => (
-              <ShoppingRow
-                key={item.id}
-                item={item}
-                onRemove={() => removeItem(item.id)}
-              />
-            ))}
-          </ul>
-        )}
+      <div className="relative flex min-h-0 flex-1 flex-col">
+        <div
+          ref={scrollRef}
+          data-sheet-scroll
+          className={`min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 pt-2 ${undo ? "pb-20" : "pb-1"}`}
+        >
+          {total === 0 ? (
+            <p className="px-5 py-9 text-center text-lg leading-relaxed text-[var(--muted)]">
+              No items yet.
+              <br />
+              Add one above, or from a recipe.
+            </p>
+          ) : (
+            <>
+              {toBuy.length > 0 ? (
+                <ul aria-label="To buy">
+                  {toBuy.map((item, index) => (
+                    <ShoppingRow
+                      key={item.id}
+                      item={item}
+                      onToggle={() => setChecked(item.id, true)}
+                      onRemove={() => handleRemove(item)}
+                      reorder={toBuy.length > 1 ? reorderHandle(item.id, index) : undefined}
+                    />
+                  ))}
+                </ul>
+              ) : (
+                <p className="px-2.5 py-3 text-lg italic text-[var(--muted)]">
+                  Everything&rsquo;s ticked off.
+                </p>
+              )}
+
+              {ticked.length > 0 ? (
+                <section aria-labelledby={TICKED_TITLE_ID} className="mt-2">
+                  <div className="flex items-center justify-between gap-3 border-t border-[var(--line)] pl-2.5 pt-1">
+                    <h3
+                      id={TICKED_TITLE_ID}
+                      className="text-[0.84rem] font-medium text-[var(--muted)]"
+                    >
+                      Ticked off ({ticked.length})
+                    </h3>
+                    <button
+                      type="button"
+                      onClick={handleClearChecked}
+                      className="min-h-11 shrink-0 whitespace-nowrap rounded-md px-2 text-[0.84rem] font-semibold text-[var(--accent)] outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] lg:hover:text-[var(--accent-dark)]"
+                    >
+                      Clear ticked
+                    </button>
+                  </div>
+                  <ul aria-labelledby={TICKED_TITLE_ID}>
+                    {ticked.map((item) => (
+                      <ShoppingRow
+                        key={item.id}
+                        item={item}
+                        onToggle={() => setChecked(item.id, false)}
+                        onRemove={() => handleRemove(item)}
+                      />
+                    ))}
+                  </ul>
+                </section>
+              ) : null}
+            </>
+          )}
+        </div>
+
+        <p id={REORDER_HINT_ID} hidden>
+          Use the up and down arrow keys to move this item.
+        </p>
+        <p aria-live="polite" className="sr-only">
+          {announcement}
+        </p>
+
+        {/* Always mounted so screen readers announce the message when it appears. */}
+        <div
+          role="status"
+          className="pointer-events-none absolute inset-x-3 bottom-3 z-10"
+        >
+          {undo ? (
+            <UndoToast
+              key={undo.key}
+              message={undo.message}
+              onUndo={handleUndo}
+              onExpire={dismissUndo}
+            />
+          ) : null}
+        </div>
       </div>
 
       <p className="hidden shrink-0 px-5 pb-4 pt-2.5 text-center text-base text-[var(--ink-faint)] lg:block">
         Synced across devices
       </p>
     </div>
+  );
+}
+
+function UndoToast({
+  message,
+  onUndo,
+  onExpire,
+}: {
+  message: string;
+  onUndo: () => void;
+  onExpire: () => void;
+}) {
+  // Pause while the pointer or focus is on it so there's time to react.
+  const [paused, setPaused] = useState(false);
+
+  useEffect(() => {
+    if (paused) return;
+    const timer = window.setTimeout(onExpire, UNDO_MS);
+    return () => window.clearTimeout(timer);
+  }, [paused, onExpire]);
+
+  return (
+    <div
+      onPointerEnter={() => setPaused(true)}
+      onPointerLeave={() => setPaused(false)}
+      onFocus={() => setPaused(true)}
+      onBlur={() => setPaused(false)}
+      className="pointer-events-auto flex items-center gap-3 rounded-xl bg-[var(--ink)] py-1 pl-4 pr-1 text-white shadow-lg"
+    >
+      <p className="min-w-0 flex-1 truncate text-[0.95rem]">{message}</p>
+      <button
+        type="button"
+        onClick={onUndo}
+        className="min-h-11 shrink-0 rounded-lg px-3.5 text-[0.95rem] font-semibold text-[var(--accent-soft)] outline-none focus-visible:ring-2 focus-visible:ring-white"
+      >
+        Undo
+      </button>
+    </div>
+  );
+}
+
+function GripIcon({ className }: { className?: string }) {
+  return (
+    <svg
+      aria-hidden
+      viewBox="0 0 24 24"
+      width="18"
+      height="18"
+      fill="currentColor"
+      className={className}
+    >
+      <circle cx="9" cy="6" r="1.6" />
+      <circle cx="15" cy="6" r="1.6" />
+      <circle cx="9" cy="12" r="1.6" />
+      <circle cx="15" cy="12" r="1.6" />
+      <circle cx="9" cy="18" r="1.6" />
+      <circle cx="15" cy="18" r="1.6" />
+    </svg>
   );
 }
 
@@ -291,7 +650,8 @@ const EXIT_MS = 180;
 const COLLAPSE_MS = 160;
 
 type SwipeState = {
-  pointerId: number;
+  /** Touch identifier for touch input, pointerId for mouse/pen. */
+  id: number;
   startX: number;
   startY: number;
   locked: "x" | "y" | null;
@@ -299,74 +659,181 @@ type SwipeState = {
 
 function ShoppingRow({
   item,
+  onToggle,
   onRemove,
+  reorder,
 }: {
   item: ShoppingItem;
+  onToggle: () => void;
   onRemove: () => void;
+  /** Present on to-buy rows: shows the drag handle. */
+  reorder?: ReorderHandle;
 }) {
   const qty = item.qty.trim();
   const qtyLabel = qty ? (/^\d+(\.\d+)?$/.test(qty) ? `${qty}×` : qty) : "";
   const swipe = useRef<SwipeState | null>(null);
   const rowRef = useRef<HTMLLIElement>(null);
+  const dxRef = useRef(0);
+  const exitingRef = useRef(false);
+  // A swipe ends with mouseup/touchend over the row; don't let it count as a tap.
+  const suppressClick = useRef(false);
+  const onRemoveRef = useRef(onRemove);
+  onRemoveRef.current = onRemove;
   const [dx, setDx] = useState(0);
   const [dragging, setDragging] = useState(false);
-  const [exiting, setExiting] = useState(false);
   const [height, setHeight] = useState<number | null>(null);
 
   const armed = dx >= SWIPE_REMOVE_PX;
 
+  function updateDx(value: number) {
+    dxRef.current = value;
+    setDx(value);
+  }
+
   function commitRemove() {
-    if (exiting) return;
+    if (exitingRef.current) return;
+    exitingRef.current = true;
     const row = rowRef.current;
-    setExiting(true);
     setHeight(row?.offsetHeight ?? null);
-    setDx(row?.offsetWidth ?? 400);
+    updateDx(row?.offsetWidth ?? 400);
     window.setTimeout(() => setHeight(0), EXIT_MS);
-    window.setTimeout(onRemove, EXIT_MS + COLLAPSE_MS);
+    window.setTimeout(() => onRemoveRef.current(), EXIT_MS + COLLAPSE_MS);
   }
 
-  function onPointerDown(e: React.PointerEvent<HTMLLIElement>) {
-    if (exiting || (e.pointerType === "mouse" && e.button !== 0)) return;
-    swipe.current = {
-      pointerId: e.pointerId,
-      startX: e.clientX,
-      startY: e.clientY,
-      locked: null,
-    };
+  // Gesture logic shared by touch and mouse/pen input. Only refs and state
+  // setters are touched, so the native listeners below can call these safely.
+  function beginSwipe(id: number, x: number, y: number) {
+    if (exitingRef.current) return;
+    suppressClick.current = false;
+    swipe.current = { id, startX: x, startY: y, locked: null };
   }
 
-  function onPointerMove(e: React.PointerEvent<HTMLLIElement>) {
+  /** Returns true once the gesture is ours (horizontal), so callers block scrolling. */
+  function moveSwipe(id: number, x: number, y: number): boolean {
     const state = swipe.current;
-    if (!state || state.pointerId !== e.pointerId || state.locked === "y") return;
-    const moveX = e.clientX - state.startX;
-    const moveY = e.clientY - state.startY;
+    if (!state || state.id !== id || state.locked === "y") return false;
+    const moveX = x - state.startX;
+    const moveY = y - state.startY;
     if (!state.locked) {
-      if (Math.max(Math.abs(moveX), Math.abs(moveY)) < SWIPE_LOCK_PX) return;
+      if (Math.max(Math.abs(moveX), Math.abs(moveY)) < SWIPE_LOCK_PX) return false;
+      // Same rule as the sheet's pull-to-dismiss, so exactly one of them wins.
       if (Math.abs(moveY) > Math.abs(moveX)) {
         state.locked = "y";
-        return;
+        return false;
       }
       state.locked = "x";
-      e.currentTarget.setPointerCapture(e.pointerId);
+      suppressClick.current = true;
       setDragging(true);
     }
-    setDx(Math.max(0, moveX));
+    updateDx(Math.max(0, moveX));
+    return true;
   }
 
-  function endSwipe(e: React.PointerEvent<HTMLLIElement>, cancelled: boolean) {
+  function endSwipe(id: number, cancelled: boolean) {
     const state = swipe.current;
-    if (!state || state.pointerId !== e.pointerId) return;
+    if (!state || state.id !== id) return;
     swipe.current = null;
     setDragging(false);
-    if (!cancelled && state.locked === "x" && armed) {
+    if (state.locked === "x") {
+      window.setTimeout(() => {
+        suppressClick.current = false;
+      }, 400);
+    }
+    if (!cancelled && state.locked === "x" && dxRef.current >= SWIPE_REMOVE_PX) {
       commitRemove();
       return;
     }
-    setDx(0);
+    if (dxRef.current !== 0) updateDx(0);
   }
 
-  function onKeyDown(e: React.KeyboardEvent<HTMLLIElement>) {
-    if (e.key === "Delete" || e.key === "Backspace" || e.key === "ArrowRight") {
+  const gesture = useRef({ beginSwipe, moveSwipe, endSwipe });
+  gesture.current = { beginSwipe, moveSwipe, endSwipe };
+
+  // Touch goes through native listeners: React's are passive, and only a
+  // non-passive touchmove can stop the list scrolling once we've locked to a
+  // horizontal swipe. Pointer events can't: the browser cancels them as soon
+  // as it decides to pan, which made diagonal swipes scroll instead.
+  useEffect(() => {
+    const el = rowRef.current;
+    if (!el) return;
+
+    const findTouch = (list: TouchList, id: number) => {
+      for (let i = 0; i < list.length; i++) {
+        if (list[i].identifier === id) return list[i];
+      }
+      return undefined;
+    };
+
+    const onTouchStart = (e: TouchEvent) => {
+      // The drag handle reorders; it never starts a swipe.
+      if ((e.target as Element).closest("[data-reorder-handle]")) return;
+      const active = swipe.current;
+      if (active) {
+        // A second finger means pinch/scroll, not a swipe.
+        gesture.current.endSwipe(active.id, true);
+        return;
+      }
+      if (e.touches.length !== 1) return;
+      const t = e.changedTouches[0];
+      gesture.current.beginSwipe(t.identifier, t.clientX, t.clientY);
+    };
+
+    const onTouchMove = (e: TouchEvent) => {
+      const state = swipe.current;
+      if (!state) return;
+      const t = findTouch(e.changedTouches, state.id);
+      if (!t) return;
+      const ours = gesture.current.moveSwipe(state.id, t.clientX, t.clientY);
+      if (ours && e.cancelable) e.preventDefault();
+    };
+
+    const onTouchEnd = (e: TouchEvent, cancelled: boolean) => {
+      const state = swipe.current;
+      if (!state || !findTouch(e.changedTouches, state.id)) return;
+      gesture.current.endSwipe(state.id, cancelled);
+    };
+    const onEnd = (e: TouchEvent) => onTouchEnd(e, false);
+    const onCancel = (e: TouchEvent) => onTouchEnd(e, true);
+
+    el.addEventListener("touchstart", onTouchStart, { passive: true });
+    el.addEventListener("touchmove", onTouchMove, { passive: false });
+    el.addEventListener("touchend", onEnd);
+    el.addEventListener("touchcancel", onCancel);
+    return () => {
+      el.removeEventListener("touchstart", onTouchStart);
+      el.removeEventListener("touchmove", onTouchMove);
+      el.removeEventListener("touchend", onEnd);
+      el.removeEventListener("touchcancel", onCancel);
+    };
+  }, []);
+
+  // Mouse/pen only; touch is handled above.
+  function onPointerDown(e: React.PointerEvent<HTMLLIElement>) {
+    if (e.pointerType === "touch") return;
+    if (e.pointerType === "mouse" && e.button !== 0) return;
+    if ((e.target as Element).closest("[data-reorder-handle]")) return;
+    beginSwipe(e.pointerId, e.clientX, e.clientY);
+  }
+
+  function onPointerMove(e: React.PointerEvent<HTMLLIElement>) {
+    if (e.pointerType === "touch") return;
+    const wasLocked = swipe.current?.locked === "x";
+    if (moveSwipe(e.pointerId, e.clientX, e.clientY) && !wasLocked) {
+      e.currentTarget.setPointerCapture(e.pointerId);
+    }
+  }
+
+  function onClick() {
+    if (suppressClick.current) {
+      suppressClick.current = false;
+      return;
+    }
+    if (exitingRef.current) return;
+    onToggle();
+  }
+
+  function onKeyDown(e: React.KeyboardEvent<HTMLButtonElement>) {
+    if (e.key === "Delete" || e.key === "Backspace") {
       e.preventDefault();
       commitRemove();
     }
@@ -375,18 +842,28 @@ function ShoppingRow({
   return (
     <li
       ref={rowRef}
-      tabIndex={0}
-      aria-label={qty ? `${qty} ${item.name}` : item.name}
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}
-      onPointerUp={(e) => endSwipe(e, false)}
-      onPointerCancel={(e) => endSwipe(e, true)}
-      onKeyDown={onKeyDown}
+      onPointerUp={(e) => {
+        if (e.pointerType !== "touch") endSwipe(e.pointerId, false);
+      }}
+      onPointerCancel={(e) => {
+        if (e.pointerType !== "touch") endSwipe(e.pointerId, true);
+      }}
+      data-to-buy-row={reorder ? "" : undefined}
       style={{
         height: height ?? undefined,
-        transition: `height ${COLLAPSE_MS}ms ease-in-out`,
+        transform: reorder?.offset ? `translateY(${reorder.offset}px)` : undefined,
+        // Neighbours glide aside while dragging; nothing animates on drop, when
+        // the offsets clear in the same render as the new order.
+        transition:
+          reorder?.shifting && !reorder.active
+            ? `height ${COLLAPSE_MS}ms ease-in-out, transform ${REORDER_SHIFT_MS}ms ease`
+            : `height ${COLLAPSE_MS}ms ease-in-out`,
       }}
-      className="relative touch-pan-y select-none overflow-hidden rounded-[10px] outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)]"
+      className={`relative touch-pan-y select-none overflow-hidden rounded-[10px] ${
+        reorder?.active ? "z-10 shadow-lg" : ""
+      }`}
     >
       <div
         aria-hidden
@@ -416,7 +893,9 @@ function ShoppingRow({
       </div>
 
       <div
-        className="relative flex items-center gap-2.5 bg-[var(--card)] px-2.5 py-3 lg:hover:bg-[var(--tint)]"
+        className={`relative flex items-stretch rounded-[10px] ${
+          reorder?.active ? "bg-[var(--tint)]" : "bg-[var(--card)] lg:hover:bg-[var(--tint)]"
+        }`}
         style={{
           transform: dx ? `translateX(${dx}px)` : undefined,
           transition: dragging
@@ -424,18 +903,83 @@ function ShoppingRow({
             : `transform ${EXIT_MS}ms ease-out`,
         }}
       >
+      <button
+        type="button"
+        role="checkbox"
+        aria-checked={item.checked}
+        aria-keyshortcuts="Delete"
+        data-sheet-drag
+        data-shopping-row
+        onClick={onClick}
+        onKeyDown={onKeyDown}
+        className={`flex min-w-0 flex-1 items-center gap-3 rounded-[10px] py-3 pl-2.5 text-left outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--accent)] active:bg-[var(--tint)] ${
+          reorder ? "pr-1" : "pr-2.5"
+        }`}
+      >
         <span
-          className="min-w-0 flex-1 break-words text-xl leading-snug"
+          aria-hidden
+          className={`grid h-6 w-6 shrink-0 place-items-center rounded-full border-2 transition-colors ${
+            item.checked
+              ? "border-[var(--accent)] bg-[var(--accent)] text-white"
+              : "border-[var(--muted)]"
+          }`}
+        >
+          {item.checked ? (
+            <svg
+              viewBox="0 0 24 24"
+              width="14"
+              height="14"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="3"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            >
+              <path d="M5 12.5l4.5 4.5L19 7.5" />
+            </svg>
+          ) : null}
+        </span>
+
+        <span
+          className={`min-w-0 flex-1 break-words text-xl leading-snug ${
+            item.checked ? "text-[var(--muted)] line-through" : ""
+          }`}
           style={{ fontFamily: DISPLAY_FONT }}
         >
           {item.name}
         </span>
 
         {qtyLabel ? (
-          <span className="shrink-0 text-right text-[1.03rem] tabular-nums text-[var(--ink-faint)]">
+          <span
+            className={`shrink-0 text-right text-[1.03rem] tabular-nums ${
+              item.checked ? "text-[var(--muted)] line-through" : "text-[var(--ink-faint)]"
+            }`}
+          >
             {qtyLabel}
           </span>
         ) : null}
+      </button>
+
+      {reorder ? (
+        <button
+          type="button"
+          data-reorder-handle={item.id}
+          aria-label={`Reorder ${item.name}`}
+          aria-describedby={REORDER_HINT_ID}
+          aria-keyshortcuts="ArrowUp ArrowDown"
+          onPointerDown={reorder.onPointerDown}
+          onPointerMove={reorder.onPointerMove}
+          onPointerUp={(e) => reorder.onPointerEnd(e, false)}
+          onPointerCancel={(e) => reorder.onPointerEnd(e, true)}
+          onLostPointerCapture={(e) => reorder.onPointerEnd(e, true)}
+          onKeyDown={reorder.onKeyDown}
+          className={`grid w-11 shrink-0 place-items-center rounded-[10px] text-[var(--muted)] outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--accent)] ${
+            reorder.active ? "cursor-grabbing" : "cursor-grab"
+          }`}
+        >
+          <GripIcon />
+        </button>
+      ) : null}
       </div>
     </li>
   );
