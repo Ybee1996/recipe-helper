@@ -10,6 +10,11 @@ import {
   SHOPPING_LIST_TITLE_ID,
 } from "@/components/ShoppingListPanel";
 import { useShoppingList } from "@/components/ShoppingListProvider";
+import {
+  TAB_ICON_SIZE,
+  TAB_TARGET_CLASS,
+  TabBarItemBody,
+} from "@/components/TabBarItem";
 import { useSheetDismiss } from "@/lib/sheet-dismiss";
 
 export const SHOPPING_LIST_DIALOG_ID = "shopping-list-dialog";
@@ -31,7 +36,7 @@ export function ShoppingListTrigger({
   className = "",
   iconSize = 20,
 }: {
-  variant?: "icon" | "row";
+  variant?: "icon" | "row" | "tab";
   className?: string;
   iconSize?: number;
 }) {
@@ -44,6 +49,32 @@ export function ShoppingListTrigger({
     e.stopPropagation();
     if (!listOpen && calendarOpen) closeCalendar();
     toggleList();
+  }
+
+  const label =
+    itemCount === 0
+      ? "Shopping list"
+      : `Shopping list, ${itemCount} item${itemCount === 1 ? "" : "s"}`;
+
+  if (variant === "tab") {
+    return (
+      <button
+        type="button"
+        onClick={onToggle}
+        aria-expanded={listOpen ? "true" : "false"}
+        aria-controls={SHOPPING_LIST_DIALOG_ID}
+        aria-haspopup="dialog"
+        aria-label={label}
+        className={`${TAB_TARGET_CLASS} focus-visible:ring-[var(--accent)] ${className}`}
+      >
+        <TabBarItemBody
+          icon={<BasketIcon size={TAB_ICON_SIZE} />}
+          label="Shopping"
+          active={listOpen}
+          badge={itemCount > 0 ? count : undefined}
+        />
+      </button>
+    );
   }
 
   if (variant === "row") {
@@ -78,11 +109,7 @@ export function ShoppingListTrigger({
       aria-expanded={listOpen ? "true" : "false"}
       aria-controls={SHOPPING_LIST_DIALOG_ID}
       aria-haspopup="dialog"
-      aria-label={
-        itemCount === 0
-          ? "Shopping list"
-          : `Shopping list, ${itemCount} item${itemCount === 1 ? "" : "s"}`
-      }
+      aria-label={label}
       className={`relative z-10 outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] ${
         listOpen ? "text-[var(--accent)]" : "text-[var(--muted)]"
       } ${className}`}
@@ -222,7 +249,7 @@ export function ShoppingListOverlay() {
   return createPortal(
     <>
       <div
-        className="fixed inset-x-0 top-0 bottom-14 z-[35] bg-[var(--ink)]/40 lg:inset-y-0 lg:left-60 lg:right-0"
+        className="fixed inset-x-0 top-0 bottom-0 z-[35] bg-[var(--ink)]/40 lg:inset-y-0 lg:left-60 lg:right-0"
         aria-hidden="true"
         onClick={closeList}
         style={{
@@ -245,9 +272,12 @@ export function ShoppingListOverlay() {
         onScroll={(e) => {
           e.currentTarget.scrollTop = 0;
         }}
-        className="fixed z-[35] flex flex-col overflow-hidden bg-[var(--card)] shadow-lg overscroll-none outline-none max-lg:inset-x-0 max-lg:bottom-14 max-lg:h-[calc(100svh-3.5rem)] max-lg:rounded-t-3xl max-lg:border-t max-lg:border-[var(--line)] lg:top-0 lg:right-0 lg:bottom-0 lg:w-96 lg:border-l lg:border-[var(--line)]"
+        className="fixed z-[35] flex flex-col overflow-hidden bg-[var(--card)] shadow-lg overscroll-none outline-none max-lg:inset-x-0 max-lg:bottom-0 max-lg:h-[100svh] max-lg:pb-[var(--tabbar-space)] max-lg:rounded-t-3xl max-lg:border-t max-lg:border-[var(--line)] lg:top-0 lg:right-0 lg:bottom-0 lg:w-96 lg:border-l lg:border-[var(--line)]"
         style={{
-          ...(keyboard ? { bottom: keyboard.inset, height: keyboard.height } : null),
+          // The keyboard hides the tab bar, so drop the room kept for it.
+          ...(keyboard
+            ? { bottom: keyboard.inset, height: keyboard.height, paddingBottom: 0 }
+            : null),
           ...(dragY ? { transform: `translateY(${dragY}px)` } : null),
           transition: dragging ? "none" : "height 180ms, bottom 180ms, transform 180ms",
         }}

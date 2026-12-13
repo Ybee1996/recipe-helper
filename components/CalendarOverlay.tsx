@@ -5,6 +5,11 @@ import { createPortal } from "react-dom";
 import { usePathname } from "next/navigation";
 import { CalendarIcon } from "@/components/CalendarIcon";
 import {
+  TAB_ICON_SIZE,
+  TAB_TARGET_CLASS,
+  TabBarItemBody,
+} from "@/components/TabBarItem";
+import {
   CalendarPanel,
   CALENDAR_TITLE_ID,
 } from "@/components/CalendarPanel";
@@ -32,7 +37,7 @@ export function CalendarTrigger({
   className = "",
   iconSize = 20,
 }: {
-  variant?: "icon" | "row";
+  variant?: "icon" | "row" | "tab";
   className?: string;
   iconSize?: number;
 }) {
@@ -46,6 +51,33 @@ export function CalendarTrigger({
     e.stopPropagation();
     if (!calendarOpen && listOpen) closeList();
     toggleCalendar();
+  }
+
+  const label =
+    count === 0
+      ? "Calendar"
+      : `Calendar, ${count} upcoming meal${count === 1 ? "" : "s"}`;
+
+  if (variant === "tab") {
+    return (
+      <button
+        type="button"
+        onClick={onToggle}
+        aria-expanded={calendarOpen ? "true" : "false"}
+        aria-controls={CALENDAR_DIALOG_ID}
+        aria-haspopup="dialog"
+        aria-label={label}
+        className={`${TAB_TARGET_CLASS} focus-visible:ring-[var(--plan)] ${className}`}
+      >
+        <TabBarItemBody
+          icon={<CalendarIcon size={TAB_ICON_SIZE} />}
+          label="Calendar"
+          active={calendarOpen}
+          tone="plan"
+          badge={count > 0 ? badge : undefined}
+        />
+      </button>
+    );
   }
 
   if (variant === "row") {
@@ -80,11 +112,7 @@ export function CalendarTrigger({
       aria-expanded={calendarOpen ? "true" : "false"}
       aria-controls={CALENDAR_DIALOG_ID}
       aria-haspopup="dialog"
-      aria-label={
-        count === 0
-          ? "Calendar"
-          : `Calendar, ${count} upcoming meal${count === 1 ? "" : "s"}`
-      }
+      aria-label={label}
       className={`relative z-10 outline-none focus-visible:ring-2 focus-visible:ring-[var(--plan)] ${
         calendarOpen ? "text-[var(--plan)]" : "text-[var(--muted)]"
       } ${className}`}
@@ -219,7 +247,7 @@ export function CalendarOverlay() {
   return createPortal(
     <>
       <div
-        className="fixed inset-x-0 top-0 bottom-14 z-[35] bg-[var(--ink)]/40 lg:inset-y-0 lg:left-60 lg:right-0"
+        className="fixed inset-x-0 top-0 bottom-0 z-[35] bg-[var(--ink)]/40 lg:inset-y-0 lg:left-60 lg:right-0"
         aria-hidden="true"
         onClick={closeCalendar}
         style={{
@@ -242,9 +270,12 @@ export function CalendarOverlay() {
         onScroll={(e) => {
           e.currentTarget.scrollTop = 0;
         }}
-        className="fixed z-[35] flex flex-col overflow-hidden bg-[var(--card)] shadow-lg overscroll-none outline-none max-lg:inset-x-0 max-lg:bottom-14 max-lg:h-[calc(100svh-3.5rem)] max-lg:rounded-t-3xl max-lg:border-t max-lg:border-[var(--line)] lg:top-0 lg:right-0 lg:bottom-0 lg:w-[28rem] lg:border-l lg:border-[var(--line)]"
+        className="fixed z-[35] flex flex-col overflow-hidden bg-[var(--card)] shadow-lg overscroll-none outline-none max-lg:inset-x-0 max-lg:bottom-0 max-lg:h-[100svh] max-lg:pb-[var(--tabbar-space)] max-lg:rounded-t-3xl max-lg:border-t max-lg:border-[var(--line)] lg:top-0 lg:right-0 lg:bottom-0 lg:w-[28rem] lg:border-l lg:border-[var(--line)]"
         style={{
-          ...(keyboard ? { bottom: keyboard.inset, height: keyboard.height } : null),
+          // The keyboard hides the tab bar, so drop the room kept for it.
+          ...(keyboard
+            ? { bottom: keyboard.inset, height: keyboard.height, paddingBottom: 0 }
+            : null),
           ...(dragY ? { transform: `translateY(${dragY}px)` } : null),
           transition: dragging ? "none" : "height 180ms, bottom 180ms, transform 180ms",
         }}

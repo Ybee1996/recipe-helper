@@ -16,7 +16,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
           <RecipeTimersProvider>
             <div className="lg:flex">
               <SideNav />
-              <div className="mx-auto min-h-dvh w-full max-w-lg pb-24 lg:mx-0 lg:max-w-none lg:flex-1 lg:pb-0">
+              <div className="mx-auto min-h-dvh w-full max-w-lg pb-[calc(var(--tabbar-h)+2rem)] lg:mx-0 lg:max-w-none lg:flex-1 lg:pb-0">
                 {children}
               </div>
             </div>

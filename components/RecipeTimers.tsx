@@ -511,7 +511,7 @@ function TimerFloatingStrip() {
   if (!mounted || chipHosts > 0 || !timers.length) return null;
 
   return createPortal(
-    <div className="pointer-events-none fixed inset-x-0 bottom-[4.75rem] z-40 flex justify-center px-3 lg:bottom-6">
+    <div className="pointer-events-none fixed inset-x-0 bottom-[calc(var(--tabbar-space)+0.75rem)] z-40 flex justify-center px-3 lg:bottom-6">
       <div className="pointer-events-auto max-w-full rounded-2xl bg-[var(--paper)]/95 p-1 shadow-md ring-1 ring-[var(--line)] backdrop-blur-md">
         <TimerChips />
       </div>

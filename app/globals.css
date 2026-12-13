@@ -17,6 +17,13 @@
   --got: #f3e9da;
   --danger: #b34434;
   --tint: #fbf5eb;
+
+  /* Floating phone tab bar. It sits just above the home indicator so taps
+     never land in the bottom safe area, which iOS reserves for its gestures. */
+  --tabbar-h: 4rem;
+  --tabbar-gap: max(0.75rem, calc(env(safe-area-inset-bottom) - 0.5rem));
+  /* Screen bottom to the top of the bar: clear this to sit above it. */
+  --tabbar-space: calc(var(--tabbar-h) + var(--tabbar-gap));
 }
 
 * {
