@@ -16,7 +16,8 @@ CREATE TABLE IF NOT EXISTS shopping_items (
   recipe_id text,
   recipe_title text,
   checked boolean NOT NULL DEFAULT false,
-  created_at timestamptz NOT NULL DEFAULT now()
+  created_at timestamptz NOT NULL DEFAULT now(),
+  sort_key bigint
 );
 
 CREATE TABLE IF NOT EXISTS calendar_entries (

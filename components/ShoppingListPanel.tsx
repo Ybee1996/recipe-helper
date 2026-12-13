@@ -13,7 +13,40 @@ const SUGGEST_LIST_ID = "shopping-suggest-list";
 const TICKED_TITLE_ID = "shopping-ticked-title";
 const UNDO_MS = 5000;
 
+const REORDER_HINT_ID = "shopping-reorder-hint";
+const AUTOSCROLL_EDGE_PX = 56;
+const AUTOSCROLL_MAX_PX = 14;
+const REORDER_SHIFT_MS = 150;
+
 type UndoState = { key: number; message: string; removed: RemovedShoppingItem[] };
+
+/** What rows need to render a reorder drag. */
+type ReorderView = { id: string; fromIndex: number; overIndex: number; dy: number; height: number };
+
+type ReorderMeta = {
+  id: string;
+  pointerId: number;
+  ids: string;
+  fromIndex: number;
+  overIndex: number;
+  startY: number;
+  lastY: number;
+  startScroll: number;
+  /** Row boxes in scroll-content coordinates, captured at drag start. */
+  rects: { top: number; height: number }[];
+  frame: number;
+};
+
+/** Props a to-buy row gets for its drag handle. */
+type ReorderHandle = {
+  offset: number;
+  active: boolean;
+  shifting: boolean;
+  onPointerDown: (e: React.PointerEvent<HTMLButtonElement>) => void;
+  onPointerMove: (e: React.PointerEvent<HTMLButtonElement>) => void;
+  onPointerEnd: (e: React.PointerEvent<HTMLButtonElement>, cancelled: boolean) => void;
+  onKeyDown: (e: React.KeyboardEvent<HTMLButtonElement>) => void;
+};
 
 const DISPLAY_FONT = "var(--font-display), Georgia, serif";
 
@@ -25,6 +58,7 @@ export function ShoppingListPanel({ onNavigate }: { onNavigate?: () => void }) {
     setChecked,
     clearChecked,
     restoreItems,
+    moveItem,
     clearAll,
   } = useShoppingList();
   const [name, setName] = useState("");
@@ -65,6 +99,162 @@ export function ShoppingListPanel({ onNavigate }: { onNavigate?: () => void }) {
   }
 
   const dismissUndo = useCallback(() => setUndo(null), []);
+
+  // ---- Reorder (drag handle + keyboard) -------------------------------------
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const reorderMeta = useRef<ReorderMeta | null>(null);
+  const [reorder, setReorder] = useState<ReorderView | null>(null);
+  const [announcement, setAnnouncement] = useState("");
+
+  /** Move within the to-buy list; ticked items keep their underlying slots. */
+  function moveToBuy(id: string, toBuyIndex: number) {
+    const others = toBuy.filter((item) => item.id !== id);
+    const target = Math.max(0, Math.min(toBuyIndex, others.length));
+    const without = items.filter((item) => item.id !== id);
+    const fullIndex =
+      target === 0
+        ? others.length
+          ? without.indexOf(others[0])
+          : 0
+        : without.indexOf(others[target - 1]) + 1;
+    moveItem(id, fullIndex);
+    const moved = items.find((item) => item.id === id);
+    if (moved) {
+      setAnnouncement(`${moved.name} moved to position ${target + 1} of ${toBuy.length}`);
+    }
+  }
+
+  function updateReorder() {
+    const meta = reorderMeta.current;
+    const scroller = scrollRef.current;
+    if (!meta || !scroller) return;
+    const dy = meta.lastY - meta.startY + (scroller.scrollTop - meta.startScroll);
+    const box = meta.rects[meta.fromIndex];
+    const center = box.top + box.height / 2 + dy;
+    let over = 0;
+    meta.rects.forEach((r, i) => {
+      if (i !== meta.fromIndex && r.top + r.height / 2 < center) over++;
+    });
+    meta.overIndex = over;
+    setReorder({ id: meta.id, fromIndex: meta.fromIndex, overIndex: over, dy, height: box.height });
+  }
+
+  function autoScroll() {
+    const meta = reorderMeta.current;
+    const scroller = scrollRef.current;
+    if (!meta || !scroller) return;
+    const bounds = scroller.getBoundingClientRect();
+    const fromTop = meta.lastY - bounds.top;
+    const fromBottom = bounds.bottom - meta.lastY;
+    let step = 0;
+    if (fromTop < AUTOSCROLL_EDGE_PX) {
+      step = -AUTOSCROLL_MAX_PX * (1 - Math.max(0, fromTop) / AUTOSCROLL_EDGE_PX);
+    } else if (fromBottom < AUTOSCROLL_EDGE_PX) {
+      step = AUTOSCROLL_MAX_PX * (1 - Math.max(0, fromBottom) / AUTOSCROLL_EDGE_PX);
+    }
+    if (step) {
+      const before = scroller.scrollTop;
+      scroller.scrollTop += step;
+      if (scroller.scrollTop !== before) updateReorder();
+    }
+    meta.frame = window.requestAnimationFrame(autoScroll);
+  }
+
+  function startReorder(id: string, e: React.PointerEvent<HTMLButtonElement>) {
+    if (reorderMeta.current || (e.pointerType === "mouse" && e.button !== 0)) return;
+    const scroller = scrollRef.current;
+    const fromIndex = toBuy.findIndex((item) => item.id === id);
+    if (!scroller || fromIndex < 0) return;
+    e.preventDefault();
+    e.currentTarget.setPointerCapture(e.pointerId);
+    const origin = scroller.getBoundingClientRect().top - scroller.scrollTop;
+    const rects = Array.from(
+      scroller.querySelectorAll<HTMLElement>("[data-to-buy-row]"),
+      (el) => {
+        const r = el.getBoundingClientRect();
+        return { top: r.top - origin, height: r.height };
+      },
+    );
+    if (rects.length !== toBuy.length) return;
+    reorderMeta.current = {
+      id,
+      pointerId: e.pointerId,
+      ids: toBuy.map((item) => item.id).join(","),
+      fromIndex,
+      overIndex: fromIndex,
+      startY: e.clientY,
+      lastY: e.clientY,
+      startScroll: scroller.scrollTop,
+      rects,
+      frame: window.requestAnimationFrame(autoScroll),
+    };
+    updateReorder();
+  }
+
+  function moveReorder(e: React.PointerEvent<HTMLButtonElement>) {
+    const meta = reorderMeta.current;
+    if (!meta || meta.pointerId !== e.pointerId) return;
+    meta.lastY = e.clientY;
+    updateReorder();
+  }
+
+  function endReorder(e: React.PointerEvent<HTMLButtonElement>, cancelled: boolean) {
+    const meta = reorderMeta.current;
+    if (!meta || meta.pointerId !== e.pointerId) return;
+    window.cancelAnimationFrame(meta.frame);
+    reorderMeta.current = null;
+    setReorder(null);
+    // If a sync changed the list mid-drag, the captured positions are stale.
+    const unchanged = meta.ids === toBuy.map((item) => item.id).join(",");
+    if (!cancelled && unchanged && meta.overIndex !== meta.fromIndex) {
+      moveToBuy(meta.id, meta.overIndex);
+    }
+  }
+
+  function reorderByKey(id: string, e: React.KeyboardEvent<HTMLButtonElement>) {
+    const index = toBuy.findIndex((item) => item.id === id);
+    let target = -1;
+    if (e.key === "ArrowUp") target = index - 1;
+    else if (e.key === "ArrowDown") target = index + 1;
+    else if (e.key === "Home") target = 0;
+    else if (e.key === "End") target = toBuy.length - 1;
+    else return;
+    e.preventDefault();
+    if (target < 0 || target >= toBuy.length || target === index) return;
+    moveToBuy(id, target);
+    // React moves the row's DOM node, which can drop focus; put it back.
+    window.requestAnimationFrame(() => {
+      scrollRef.current
+        ?.querySelector<HTMLElement>(`[data-reorder-handle="${CSS.escape(id)}"]`)
+        ?.focus();
+    });
+  }
+
+  function reorderHandle(id: string, index: number): ReorderHandle {
+    let offset = 0;
+    if (reorder) {
+      const { fromIndex, overIndex, height, dy } = reorder;
+      if (reorder.id === id) offset = dy;
+      else if (fromIndex < overIndex && index > fromIndex && index <= overIndex) offset = -height;
+      else if (fromIndex > overIndex && index >= overIndex && index < fromIndex) offset = height;
+    }
+    return {
+      offset,
+      active: reorder?.id === id,
+      shifting: reorder !== null,
+      onPointerDown: (e) => startReorder(id, e),
+      onPointerMove: moveReorder,
+      onPointerEnd: endReorder,
+      onKeyDown: (e) => reorderByKey(id, e),
+    };
+  }
+
+  useEffect(
+    () => () => {
+      if (reorderMeta.current) window.cancelAnimationFrame(reorderMeta.current.frame);
+    },
+    [],
+  );
 
   const excludeLower = useMemo(
     () =>
@@ -180,7 +370,8 @@ export function ShoppingListPanel({ onNavigate }: { onNavigate?: () => void }) {
 
       {total > 0 ? (
         <p data-sheet-chrome className="px-5 pb-3 text-base italic text-[var(--ink-faint)]">
-          Tap to tick off · swipe right to remove
+          Tap to tick · swipe to remove · drag{" "}
+          <GripIcon className="inline-block align-[-0.15em]" /> to reorder
         </p>
       ) : null}
 
@@ -296,6 +487,7 @@ export function ShoppingListPanel({ onNavigate }: { onNavigate?: () => void }) {
 
       <div className="relative flex min-h-0 flex-1 flex-col">
         <div
+          ref={scrollRef}
           data-sheet-scroll
           className={`min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 pt-2 ${undo ? "pb-20" : "pb-1"}`}
         >
@@ -309,12 +501,13 @@ export function ShoppingListPanel({ onNavigate }: { onNavigate?: () => void }) {
             <>
               {toBuy.length > 0 ? (
                 <ul aria-label="To buy">
-                  {toBuy.map((item) => (
+                  {toBuy.map((item, index) => (
                     <ShoppingRow
                       key={item.id}
                       item={item}
                       onToggle={() => setChecked(item.id, true)}
                       onRemove={() => handleRemove(item)}
+                      reorder={toBuy.length > 1 ? reorderHandle(item.id, index) : undefined}
                     />
                   ))}
                 </ul>
@@ -356,6 +549,13 @@ export function ShoppingListPanel({ onNavigate }: { onNavigate?: () => void }) {
             </>
           )}
         </div>
+
+        <p id={REORDER_HINT_ID} hidden>
+          Use the up and down arrow keys to move this item.
+        </p>
+        <p aria-live="polite" className="sr-only">
+          {announcement}
+        </p>
 
         {/* Always mounted so screen readers announce the message when it appears. */}
         <div
@@ -418,6 +618,26 @@ function UndoToast({
   );
 }
 
+function GripIcon({ className }: { className?: string }) {
+  return (
+    <svg
+      aria-hidden
+      viewBox="0 0 24 24"
+      width="18"
+      height="18"
+      fill="currentColor"
+      className={className}
+    >
+      <circle cx="9" cy="6" r="1.6" />
+      <circle cx="15" cy="6" r="1.6" />
+      <circle cx="9" cy="12" r="1.6" />
+      <circle cx="15" cy="12" r="1.6" />
+      <circle cx="9" cy="18" r="1.6" />
+      <circle cx="15" cy="18" r="1.6" />
+    </svg>
+  );
+}
+
 function formatSuggestQty(qty: string): string {
   const trimmed = qty.trim();
   if (!trimmed) return "";
@@ -441,10 +661,13 @@ function ShoppingRow({
   item,
   onToggle,
   onRemove,
+  reorder,
 }: {
   item: ShoppingItem;
   onToggle: () => void;
   onRemove: () => void;
+  /** Present on to-buy rows: shows the drag handle. */
+  reorder?: ReorderHandle;
 }) {
   const qty = item.qty.trim();
   const qtyLabel = qty ? (/^\d+(\.\d+)?$/.test(qty) ? `${qty}×` : qty) : "";
@@ -542,6 +765,8 @@ function ShoppingRow({
     };
 
     const onTouchStart = (e: TouchEvent) => {
+      // The drag handle reorders; it never starts a swipe.
+      if ((e.target as Element).closest("[data-reorder-handle]")) return;
       const active = swipe.current;
       if (active) {
         // A second finger means pinch/scroll, not a swipe.
@@ -586,6 +811,7 @@ function ShoppingRow({
   function onPointerDown(e: React.PointerEvent<HTMLLIElement>) {
     if (e.pointerType === "touch") return;
     if (e.pointerType === "mouse" && e.button !== 0) return;
+    if ((e.target as Element).closest("[data-reorder-handle]")) return;
     beginSwipe(e.pointerId, e.clientX, e.clientY);
   }
 
@@ -624,11 +850,20 @@ function ShoppingRow({
       onPointerCancel={(e) => {
         if (e.pointerType !== "touch") endSwipe(e.pointerId, true);
       }}
+      data-to-buy-row={reorder ? "" : undefined}
       style={{
         height: height ?? undefined,
-        transition: `height ${COLLAPSE_MS}ms ease-in-out`,
+        transform: reorder?.offset ? `translateY(${reorder.offset}px)` : undefined,
+        // Neighbours glide aside while dragging; nothing animates on drop, when
+        // the offsets clear in the same render as the new order.
+        transition:
+          reorder?.shifting && !reorder.active
+            ? `height ${COLLAPSE_MS}ms ease-in-out, transform ${REORDER_SHIFT_MS}ms ease`
+            : `height ${COLLAPSE_MS}ms ease-in-out`,
       }}
-      className="relative touch-pan-y select-none overflow-hidden rounded-[10px]"
+      className={`relative touch-pan-y select-none overflow-hidden rounded-[10px] ${
+        reorder?.active ? "z-10 shadow-lg" : ""
+      }`}
     >
       <div
         aria-hidden
@@ -657,6 +892,17 @@ function ShoppingRow({
         </svg>
       </div>
 
+      <div
+        className={`relative flex items-stretch rounded-[10px] ${
+          reorder?.active ? "bg-[var(--tint)]" : "bg-[var(--card)] lg:hover:bg-[var(--tint)]"
+        }`}
+        style={{
+          transform: dx ? `translateX(${dx}px)` : undefined,
+          transition: dragging
+            ? "none"
+            : `transform ${EXIT_MS}ms ease-out`,
+        }}
+      >
       <button
         type="button"
         role="checkbox"
@@ -666,13 +912,9 @@ function ShoppingRow({
         data-shopping-row
         onClick={onClick}
         onKeyDown={onKeyDown}
-        className="relative flex w-full items-center gap-3 rounded-[10px] bg-[var(--card)] px-2.5 py-3 text-left outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--accent)] active:bg-[var(--tint)] lg:hover:bg-[var(--tint)]"
-        style={{
-          transform: dx ? `translateX(${dx}px)` : undefined,
-          transition: dragging
-            ? "none"
-            : `transform ${EXIT_MS}ms ease-out`,
-        }}
+        className={`flex min-w-0 flex-1 items-center gap-3 rounded-[10px] py-3 pl-2.5 text-left outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--accent)] active:bg-[var(--tint)] ${
+          reorder ? "pr-1" : "pr-2.5"
+        }`}
       >
         <span
           aria-hidden
@@ -717,6 +959,28 @@ function ShoppingRow({
           </span>
         ) : null}
       </button>
+
+      {reorder ? (
+        <button
+          type="button"
+          data-reorder-handle={item.id}
+          aria-label={`Reorder ${item.name}`}
+          aria-describedby={REORDER_HINT_ID}
+          aria-keyshortcuts="ArrowUp ArrowDown"
+          onPointerDown={reorder.onPointerDown}
+          onPointerMove={reorder.onPointerMove}
+          onPointerUp={(e) => reorder.onPointerEnd(e, false)}
+          onPointerCancel={(e) => reorder.onPointerEnd(e, true)}
+          onLostPointerCapture={(e) => reorder.onPointerEnd(e, true)}
+          onKeyDown={reorder.onKeyDown}
+          className={`grid w-11 shrink-0 place-items-center rounded-[10px] text-[var(--muted)] outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--accent)] ${
+            reorder.active ? "cursor-grabbing" : "cursor-grab"
+          }`}
+        >
+          <GripIcon />
+        </button>
+      ) : null}
+      </div>
     </li>
   );
 }

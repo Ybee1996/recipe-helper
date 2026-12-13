@@ -5,9 +5,6 @@ export interface ShoppingItem {
   recipeId?: string;
   recipeTitle?: string;
   checked: boolean;
-  /** Server-assigned ISO timestamp; drives list order. Sent back on undo so a
-   * restored item returns to its original position. */
-  createdAt?: string;
 }
 
 /** A removed item and where it sat, so undo can put it back. */
@@ -18,6 +15,8 @@ export type ShoppingQtyUpdate = { id: string; qty: string };
 export type ShoppingListOp =
   | { op: "add"; items: ShoppingItem[] }
   | { op: "remove"; ids: string[] }
+  /** Full list order, top to bottom. Ids not listed keep their place after these. */
+  | { op: "reorder"; ids: string[] }
   | { op: "setChecked"; id: string; checked: boolean }
   | { op: "updateQtys"; updates: ShoppingQtyUpdate[] }
   | { op: "removeByRecipe"; recipeId: string }
@@ -70,9 +69,7 @@ export function isShoppingItem(value: unknown): value is ShoppingItem {
     typeof item.qty === "string" &&
     typeof item.checked === "boolean" &&
     (item.recipeId === undefined || typeof item.recipeId === "string") &&
-    (item.recipeTitle === undefined || typeof item.recipeTitle === "string") &&
-    (item.createdAt === undefined ||
-      (typeof item.createdAt === "string" && item.createdAt.length <= 40))
+    (item.recipeTitle === undefined || typeof item.recipeTitle === "string")
   );
 }
 

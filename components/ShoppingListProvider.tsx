@@ -40,6 +40,8 @@ interface ShoppingListContextValue {
   setChecked: (id: string, checked: boolean) => void;
   clearChecked: () => RemovedShoppingItem[];
   restoreItems: (removed: RemovedShoppingItem[]) => void;
+  /** Move an item so it sits at `toIndex` in the full list order. */
+  moveItem: (id: string, toIndex: number) => void;
   removeByRecipe: (recipeId: string) => void;
   removeByRecipeName: (recipeId: string, name: string) => void;
   updateItemQtys: (updates: { id: string; qty: string }[]) => void;
@@ -222,7 +224,7 @@ export function ShoppingListProvider({
     return removed;
   }, [persist, sendOp]);
 
-  /** Undo: put removed items back at their old positions (server keeps createdAt). */
+  /** Undo: put removed items back at their old positions. */
   const restoreItems = useCallback(
     (removed: RemovedShoppingItem[]) => {
       const present = new Set(itemsRef.current.map((item) => item.id));
@@ -236,6 +238,24 @@ export function ShoppingListProvider({
       }
       persist(next);
       sendOp({ op: "add", items: toRestore.map(({ item }) => item) });
+      // The server appends adds; send the full order so they land back in place.
+      sendOp({ op: "reorder", ids: next.map((item) => item.id) });
+    },
+    [persist, sendOp],
+  );
+
+  const moveItem = useCallback(
+    (id: string, toIndex: number) => {
+      const current = itemsRef.current;
+      const from = current.findIndex((item) => item.id === id);
+      if (from < 0) return;
+      const to = Math.max(0, Math.min(toIndex, current.length - 1));
+      if (from === to) return;
+      const next = [...current];
+      const [moved] = next.splice(from, 1);
+      next.splice(to, 0, moved);
+      persist(next);
+      sendOp({ op: "reorder", ids: next.map((item) => item.id) });
     },
     [persist, sendOp],
   );
@@ -320,6 +340,7 @@ export function ShoppingListProvider({
       setChecked,
       clearChecked,
       restoreItems,
+      moveItem,
       removeByRecipe,
       removeByRecipeName,
       updateItemQtys,
@@ -338,6 +359,7 @@ export function ShoppingListProvider({
       setChecked,
       clearChecked,
       restoreItems,
+      moveItem,
       removeByRecipe,
       removeByRecipeName,
       updateItemQtys,

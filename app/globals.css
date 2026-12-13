@@ -79,6 +79,12 @@ a:active,
   opacity: 1;
 }
 
+/* Reorder handles own the vertical drag; the list must not scroll under them.
+   (Beats the touch-action: manipulation rule for buttons above.) */
+[data-reorder-handle] {
+  touch-action: none;
+}
+
 /* Swipeable list rows: dimming would show the delete layer underneath. */
 [data-shopping-row]:not(:disabled):active {
   opacity: 1;
