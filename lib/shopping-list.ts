@@ -36,6 +36,8 @@ export type ShoppingListOp =
    * items to it. Re-sending the same id just updates the label.
    */
   | { op: "addAisle"; aisle: CustomAisle; names: string[] }
+  /** Rename an aisle / replace its keywords, and send more items to it. */
+  | { op: "updateAisle"; aisle: CustomAisle; names: string[] }
   /** Delete a household aisle; its items go back to the built-in guess. */
   | { op: "deleteAisle"; id: CustomAisleId }
   | { op: "updateQtys"; updates: ShoppingQtyUpdate[] }

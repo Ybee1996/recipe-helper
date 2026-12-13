@@ -17,6 +17,7 @@ import {
   type CustomAisleId,
 } from "@/lib/aisles";
 import { AisleOrderEditor } from "./AisleOrderEditor";
+import type { AisleCandidate } from "./AisleForm";
 
 export const SHOPPING_LIST_TITLE_ID = "shopping-list-title";
 const SUGGEST_LIST_ID = "shopping-suggest-list";
@@ -101,6 +102,7 @@ export function ShoppingListPanel({ onNavigate }: { onNavigate?: () => void }) {
     setAisleOrder,
     customAisles,
     addCustomAisle,
+    updateCustomAisle,
     deleteCustomAisle,
     restoreCustomAisle,
   } = useShoppingList();
@@ -171,20 +173,20 @@ export function ShoppingListPanel({ onNavigate }: { onNavigate?: () => void }) {
   /** To-buy items the new-aisle form can move, one per name. */
   const aisleCandidates = useMemo(() => {
     const seen = new Set<string>();
-    const out: { name: string; aisleLabel: string }[] = [];
+    const out: AisleCandidate[] = [];
     for (const section of sections) {
       for (const item of section.items) {
         const key = aisleKey(item.name);
         if (!key || seen.has(key)) continue;
         seen.add(key);
-        out.push({ name: item.name, aisleLabel: section.label });
+        out.push({ name: item.name, aisleId: section.id, aisleLabel: section.label });
       }
     }
     return out;
   }, [sections]);
 
-  function createAisle(label: string, names: string[]): AisleId | null {
-    const aisle = addCustomAisle(label, names);
+  function createAisle(label: string, keywords: string[], names: string[]): AisleId | null {
+    const aisle = addCustomAisle(label, keywords, names);
     if (!aisle) return null;
     const count = names.length;
     offerUndo(
@@ -745,13 +747,14 @@ export function ShoppingListPanel({ onNavigate }: { onNavigate?: () => void }) {
             <AisleOrderEditor
               order={aisleOrder}
               labelOf={labelOf}
-              customIds={customAisles.map((a) => a.id)}
+              customAisles={customAisles}
               counts={aisleCounts}
               isDefault={isDefaultAisleOrder(aisleOrder, customAisles)}
               candidates={aisleCandidates}
               onChange={setAisleOrder}
               onReset={resetAisleOrder}
               onCreate={createAisle}
+              onUpdate={updateCustomAisle}
               onDelete={deleteAisle}
             />
           ) : total === 0 ? (

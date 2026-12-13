@@ -7,7 +7,9 @@ import {
   aisleFor,
   aisleKey,
   classifyAisle,
+  cleanKeywords,
   defaultAisleOrder,
+  guessAisle,
   isAisleId,
   isDefaultAisleOrder,
   normalizeAisleOrder,
@@ -167,8 +169,8 @@ test("aisle order: a missing aisle slots in after its default neighbour", () => 
   assert.equal(result.length, DEFAULT_AISLE_ORDER.length);
 });
 
-const PET: CustomAisle = { id: "c-pet123", label: "Pet" };
-const WORLD: CustomAisle = { id: "c-world1", label: "World foods" };
+const PET: CustomAisle = { id: "c-pet123", label: "Pet", keywords: [] };
+const WORLD: CustomAisle = { id: "c-world1", label: "World foods", keywords: [] };
 
 test("custom aisles: ids and parsing", () => {
   assert.ok(isAisleId("c-pet123"));
@@ -184,7 +186,7 @@ test("custom aisles: ids and parsing", () => {
       { id: "c-long12", label: "  Very   long " + "x".repeat(40) },
       "junk",
     ]),
-    [PET, { id: "c-long12", label: ("Very long " + "x".repeat(40)).slice(0, 30) }],
+    [PET, { id: "c-long12", label: ("Very long " + "x".repeat(40)).slice(0, 30), keywords: [] }],
   );
 });
 
@@ -208,4 +210,39 @@ test("custom aisles: new ones go just before Other; deleted ones drop out", () =
   assert.ok(!isDefaultAisleOrder(result, [PET, WORLD]));
   // ...and forgets it once the aisle is deleted.
   assert.deepEqual(normalizeAisleOrder(saved, [PET]), defaultAisleOrder([PET]));
+});
+
+test("keywords: cleaned like item names", () => {
+  assert.deepEqual(cleanKeywords(["  Dog Food ", "dog food", "", 7, "Cat-litter!", "Jalapeño"]), [
+    "dog food",
+    "cat litter",
+    "jalapeno",
+  ]);
+  assert.deepEqual(cleanKeywords("nope"), []);
+});
+
+test("keywords: whole words, plurals, and they beat the built-in guess", () => {
+  const pet = { ...PET, keywords: ["dog food", "cat litter", "treat"] };
+  const custom = [pet];
+  assert.equal(guessAisle("Pedigree dog food", custom), pet.id);
+  assert.equal(guessAisle("Dog foods", custom), pet.id);
+  assert.equal(guessAisle("Cat litter (10kg)", custom), pet.id);
+  assert.equal(guessAisle("Frozen dog food", custom), pet.id, "keywords beat the frozen rule");
+  assert.equal(guessAisle("Dog treats", custom), pet.id);
+  // Whole words only: "treat" isn't in "treacle".
+  assert.equal(guessAisle("Black treacle", custom), classifyAisle("Black treacle"));
+  assert.equal(guessAisle("Milk", custom), "dairy");
+});
+
+test("keywords: the best fit wins across household aisles; corrections still win", () => {
+  const world = { ...WORLD, keywords: ["sauce", "soy sauce"] };
+  const asian = { id: "c-asian1" as const, label: "Asian", keywords: ["soy"] };
+  const custom = [world, asian];
+  // "sauce" ends the name, so it beats "soy" earlier in it; longer beats shorter.
+  assert.equal(guessAisle("Dark soy sauce", custom), world.id);
+  assert.equal(guessAisle("Soy milk", custom), asian.id);
+  const overrides = { [aisleKey("Dark soy sauce")]: "cupboard" as AisleId };
+  assert.equal(aisleFor("Dark soy sauce", overrides, custom), "cupboard");
+  // Deleting the aisle drops its keywords.
+  assert.equal(aisleFor("Soy milk", {}, [world]), classifyAisle("Soy milk"));
 });
