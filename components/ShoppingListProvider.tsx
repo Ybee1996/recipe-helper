@@ -14,9 +14,11 @@ import {
   hasSyncedShoppingList,
   loadAisleOrder,
   loadAisleOverrides,
+  loadCustomAisles,
   loadShoppingItems,
   saveAisleOrder,
   saveAisleOverrides,
+  saveCustomAisles,
   markShoppingListSynced,
   mergeShoppingLists,
   newShoppingItem,
@@ -31,13 +33,25 @@ import {
 } from "@/lib/shopping-list";
 import { recordShoppingHistory } from "@/lib/shopping-history";
 import {
-  DEFAULT_AISLE_ORDER,
+  MAX_CUSTOM_AISLES,
   aisleKey,
   classifyAisle,
+  cleanAisleLabel,
+  newCustomAisleId,
   normalizeAisleOrder,
   type AisleId,
   type AisleOverrides,
+  type CustomAisle,
+  type CustomAisleId,
 } from "@/lib/aisles";
+
+/** What deleting a household aisle took away, so Undo can put it all back. */
+export type DeletedAisle = {
+  aisle: CustomAisle;
+  /** aisleKey()s of the item names that were sent to it. */
+  names: string[];
+  order: AisleId[];
+};
 
 interface ShoppingListContextValue {
   items: ShoppingItem[];
@@ -47,6 +61,12 @@ interface ShoppingListContextValue {
   /** Household walk order through the shop; every aisle exactly once. */
   aisleOrder: AisleId[];
   setAisleOrder: (order: AisleId[]) => void;
+  /** Aisles the household added, oldest first. */
+  customAisles: CustomAisle[];
+  /** Add an aisle (just before Other) and send these item names to it. */
+  addCustomAisle: (label: string, names: string[]) => CustomAisle | null;
+  deleteCustomAisle: (id: CustomAisleId) => DeletedAisle | null;
+  restoreCustomAisle: (deleted: DeletedAisle) => void;
   /** Items still to buy (unticked). */
   itemCount: number;
   listOpen: boolean;
@@ -90,8 +110,16 @@ export function ShoppingListProvider({
   const [items, setItems] = useState<ShoppingItem[]>(initialItems);
   const [aisleOverrides, setAisleOverrides] = useState<AisleOverrides>({});
   const overridesRef = useRef<AisleOverrides>({});
-  const [aisleOrder, setAisleOrderState] = useState<AisleId[]>(DEFAULT_AISLE_ORDER);
-  const aisleOrderRef = useRef<AisleId[]>(DEFAULT_AISLE_ORDER);
+  // The stored order may lack aisles (new ones, or none saved yet); the
+  // exposed order is always normalised against the current custom aisles.
+  const [rawAisleOrder, setRawAisleOrder] = useState<AisleId[]>([]);
+  const aisleOrderRef = useRef<AisleId[]>([]);
+  const [customAisles, setCustomAisles] = useState<CustomAisle[]>([]);
+  const customAislesRef = useRef<CustomAisle[]>([]);
+  const aisleOrder = useMemo(
+    () => normalizeAisleOrder(rawAisleOrder, customAisles),
+    [rawAisleOrder, customAisles],
+  );
   const [listOpen, setListOpen] = useState(false);
   const itemsRef = useRef(items);
   const pendingRef = useRef(0);
@@ -115,17 +143,25 @@ export function ShoppingListProvider({
   const persistAisleOrder = useCallback((next: AisleId[]) => {
     if (aisleOrderRef.current.join() === next.join()) return;
     aisleOrderRef.current = next;
-    setAisleOrderState(next);
+    setRawAisleOrder(next);
     saveAisleOrder(next);
+  }, []);
+
+  const persistCustomAisles = useCallback((next: CustomAisle[]) => {
+    if (JSON.stringify(customAislesRef.current) === JSON.stringify(next)) return;
+    customAislesRef.current = next;
+    setCustomAisles(next);
+    saveCustomAisles(next);
   }, []);
 
   const applySnapshot = useCallback(
     (snapshot: ShoppingSnapshot) => {
       persist(snapshot.items);
+      if (snapshot.customAisles) persistCustomAisles(snapshot.customAisles);
       if (snapshot.aisleOverrides) persistOverrides(snapshot.aisleOverrides);
       if (snapshot.aisleOrder) persistAisleOrder(snapshot.aisleOrder);
     },
-    [persist, persistOverrides, persistAisleOrder],
+    [persist, persistOverrides, persistAisleOrder, persistCustomAisles],
   );
 
   const sendOp = useCallback(
@@ -162,6 +198,7 @@ export function ShoppingListProvider({
       }
       const remote = await fetchShoppingList();
       if (pendingRef.current > 0) return;
+      if (remote.customAisles) persistCustomAisles(remote.customAisles);
       if (remote.aisleOverrides) persistOverrides(remote.aisleOverrides);
       if (remote.aisleOrder) persistAisleOrder(remote.aisleOrder);
       if (!hasSyncedShoppingList()) {
@@ -175,10 +212,11 @@ export function ShoppingListProvider({
     } catch {
       // Stay on the cached list when offline.
     }
-  }, [persist, persistOverrides, persistAisleOrder, sendOp]);
+  }, [persist, persistOverrides, persistAisleOrder, persistCustomAisles, sendOp]);
 
   useEffect(() => {
     persist(loadShoppingItems());
+    persistCustomAisles(loadCustomAisles());
     persistOverrides(loadAisleOverrides());
     persistAisleOrder(loadAisleOrder());
     void pull();
@@ -388,12 +426,74 @@ export function ShoppingListProvider({
 
   const setAisleOrder = useCallback(
     (order: AisleId[]) => {
-      const next = normalizeAisleOrder(order);
-      if (next.join() === aisleOrderRef.current.join()) return;
+      const custom = customAislesRef.current;
+      const next = normalizeAisleOrder(order, custom);
+      if (next.join() === normalizeAisleOrder(aisleOrderRef.current, custom).join()) return;
       persistAisleOrder(next);
       sendOp({ op: "setAisleOrder", order: next });
     },
     [persistAisleOrder, sendOp],
+  );
+
+  /** Point each name at the aisle (optimistic; the server does the same). */
+  const assignNames = useCallback(
+    (names: string[], aisle: AisleId) => {
+      const next = { ...overridesRef.current };
+      for (const name of names) {
+        const key = aisleKey(name);
+        if (key) next[key] = aisle;
+      }
+      persistOverrides(next);
+    },
+    [persistOverrides],
+  );
+
+  const addCustomAisle = useCallback(
+    (label: string, names: string[]) => {
+      const clean = cleanAisleLabel(label);
+      if (!clean || customAislesRef.current.length >= MAX_CUSTOM_AISLES) return null;
+      const aisle: CustomAisle = { id: newCustomAisleId(), label: clean };
+      persistCustomAisles([...customAislesRef.current, aisle]);
+      assignNames(names, aisle.id);
+      sendOp({ op: "addAisle", aisle, names });
+      return aisle;
+    },
+    [assignNames, persistCustomAisles, sendOp],
+  );
+
+  const deleteCustomAisle = useCallback(
+    (id: CustomAisleId) => {
+      const aisle = customAislesRef.current.find((a) => a.id === id);
+      if (!aisle) return null;
+      const deleted: DeletedAisle = {
+        aisle,
+        names: Object.keys(overridesRef.current).filter(
+          (key) => overridesRef.current[key] === id,
+        ),
+        order: normalizeAisleOrder(aisleOrderRef.current, customAislesRef.current),
+      };
+      const overrides = { ...overridesRef.current };
+      for (const key of deleted.names) delete overrides[key];
+      persistOverrides(overrides);
+      persistCustomAisles(customAislesRef.current.filter((a) => a.id !== id));
+      sendOp({ op: "deleteAisle", id });
+      return deleted;
+    },
+    [persistCustomAisles, persistOverrides, sendOp],
+  );
+
+  const restoreCustomAisle = useCallback(
+    (deleted: DeletedAisle) => {
+      const { aisle, names, order } = deleted;
+      if (!customAislesRef.current.some((a) => a.id === aisle.id)) {
+        persistCustomAisles([...customAislesRef.current, aisle]);
+      }
+      assignNames(names, aisle.id);
+      persistAisleOrder(order);
+      sendOp({ op: "addAisle", aisle, names });
+      sendOp({ op: "setAisleOrder", order });
+    },
+    [assignNames, persistAisleOrder, persistCustomAisles, sendOp],
   );
 
   const openList = useCallback(() => setListOpen(true), []);
@@ -407,6 +507,10 @@ export function ShoppingListProvider({
       setAisle,
       aisleOrder,
       setAisleOrder,
+      customAisles,
+      addCustomAisle,
+      deleteCustomAisle,
+      restoreCustomAisle,
       itemCount,
       listOpen,
       openList,
@@ -430,6 +534,10 @@ export function ShoppingListProvider({
       setAisle,
       aisleOrder,
       setAisleOrder,
+      customAisles,
+      addCustomAisle,
+      deleteCustomAisle,
+      restoreCustomAisle,
       itemCount,
       listOpen,
       openList,

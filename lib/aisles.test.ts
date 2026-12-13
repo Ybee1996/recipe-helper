@@ -7,8 +7,13 @@ import {
   aisleFor,
   aisleKey,
   classifyAisle,
+  defaultAisleOrder,
+  isAisleId,
+  isDefaultAisleOrder,
   normalizeAisleOrder,
+  parseCustomAisles,
   type AisleId,
+  type CustomAisle,
 } from "./aisles";
 
 const EXPECTED: Record<string, AisleId> = {
@@ -132,9 +137,9 @@ test("every ingredient in the bundled recipes lands in a real aisle", () => {
 
 test("household overrides beat the built-in guess, matched loosely", () => {
   const overrides = { [aisleKey("Feta")]: "cupboard" as AisleId };
-  assert.equal(aisleFor("feta", overrides), "cupboard");
-  assert.equal(aisleFor("  FETA ", overrides), "cupboard");
-  assert.equal(aisleFor("Halloumi", overrides), "dairy");
+  assert.equal(aisleFor("feta", overrides, []), "cupboard");
+  assert.equal(aisleFor("  FETA ", overrides, []), "cupboard");
+  assert.equal(aisleFor("Halloumi", overrides, []), "dairy");
 });
 
 test("aisle order: keeps a valid custom order as is", () => {
@@ -160,4 +165,47 @@ test("aisle order: a missing aisle slots in after its default neighbour", () => 
   assert.equal(result[0], "frozen");
   assert.equal(result.indexOf("alcohol"), result.indexOf("bakery") + 1);
   assert.equal(result.length, DEFAULT_AISLE_ORDER.length);
+});
+
+const PET: CustomAisle = { id: "c-pet123", label: "Pet" };
+const WORLD: CustomAisle = { id: "c-world1", label: "World foods" };
+
+test("custom aisles: ids and parsing", () => {
+  assert.ok(isAisleId("c-pet123"));
+  assert.ok(!isAisleId("c-"));
+  assert.ok(!isAisleId("c-Bad Id"));
+  assert.ok(!isAisleId("pet"));
+  assert.deepEqual(
+    parseCustomAisles([
+      PET,
+      { id: "c-pet123", label: "Duplicate" },
+      { id: "nope", label: "Bad id" },
+      { id: "c-blank1", label: "   " },
+      { id: "c-long12", label: "  Very   long " + "x".repeat(40) },
+      "junk",
+    ]),
+    [PET, { id: "c-long12", label: ("Very long " + "x".repeat(40)).slice(0, 30) }],
+  );
+});
+
+test("custom aisles: an item sent to one stays there until it's deleted", () => {
+  const overrides = { [aisleKey("Dog food")]: PET.id as AisleId };
+  assert.equal(aisleFor("Dog food", overrides, [PET]), PET.id);
+  // Aisle gone: back to the built-in guess rather than vanishing.
+  assert.equal(aisleFor("Dog food", overrides, []), classifyAisle("Dog food"));
+});
+
+test("custom aisles: new ones go just before Other; deleted ones drop out", () => {
+  const order = defaultAisleOrder([PET, WORLD]);
+  assert.deepEqual(order.slice(-3), [PET.id, WORLD.id, "other"]);
+  assert.ok(isDefaultAisleOrder(order, [PET, WORLD]));
+
+  // A saved order keeps where the household put an aisle...
+  const saved = [WORLD.id, ...DEFAULT_AISLE_ORDER];
+  const result = normalizeAisleOrder(saved, [PET, WORLD]);
+  assert.equal(result[0], WORLD.id);
+  assert.equal(result.indexOf(PET.id), result.indexOf("other") - 1);
+  assert.ok(!isDefaultAisleOrder(result, [PET, WORLD]));
+  // ...and forgets it once the aisle is deleted.
+  assert.deepEqual(normalizeAisleOrder(saved, [PET]), defaultAisleOrder([PET]));
 });

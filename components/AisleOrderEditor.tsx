@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { aisleLabel, isDefaultAisleOrder, type AisleId } from "@/lib/aisles";
+import { MAX_CUSTOM_AISLES, type AisleId, type CustomAisleId } from "@/lib/aisles";
+import { NewAisleForm, type NewAisleCandidate } from "./NewAisleForm";
 
 const AUTOSCROLL_EDGE_PX = 56;
 const AUTOSCROLL_MAX_PX = 14;
@@ -27,26 +28,45 @@ type DragMeta = {
 type DragView = { id: AisleId; from: number; to: number; dy: number; height: number };
 
 /**
- * Arrange the household's walk order through the shop. Rows drag by the grip;
- * the arrow buttons do the same job for keyboard, switch and one-tap users.
+ * Arrange the household's walk order through the shop, and add or delete the
+ * household's own aisles. Rows drag by the grip; the arrow buttons do the same
+ * job for keyboard, switch and one-tap users.
  */
 export function AisleOrderEditor({
   order,
+  labelOf,
+  customIds,
   counts,
+  isDefault,
+  candidates,
   onChange,
   onReset,
+  onCreate,
+  onDelete,
 }: {
   order: AisleId[];
+  labelOf: (id: AisleId) => string;
+  /** Household aisles, which can be deleted. */
+  customIds: readonly CustomAisleId[];
   /** Items on the list per aisle, shown so it's clear which aisles matter today. */
   counts: Partial<Record<AisleId, number>>;
+  isDefault: boolean;
+  /** Items the new-aisle form offers to move. */
+  candidates: NewAisleCandidate[];
   onChange: (order: AisleId[]) => void;
   onReset: () => void;
+  /** Returns the new aisle's id, or null if it couldn't be added. */
+  onCreate: (label: string, names: string[]) => AisleId | null;
+  onDelete: (id: CustomAisleId) => void;
 }) {
   const listRef = useRef<HTMLOListElement>(null);
   const headingRef = useRef<HTMLHeadingElement>(null);
   const meta = useRef<DragMeta | null>(null);
   const [drag, setDrag] = useState<DragView | null>(null);
   const [announcement, setAnnouncement] = useState("");
+  const [adding, setAdding] = useState(false);
+  const addButtonRef = useRef<HTMLButtonElement>(null);
+  const canAdd = customIds.length < MAX_CUSTOM_AISLES;
 
   useEffect(() => {
     headingRef.current?.focus({ preventScroll: true });
@@ -61,7 +81,7 @@ export function AisleOrderEditor({
     const next = order.filter((a) => a !== id);
     next.splice(to, 0, id);
     onChange(next);
-    setAnnouncement(`${aisleLabel(id)}, position ${to + 1} of ${order.length}`);
+    setAnnouncement(`${labelOf(id)}, position ${to + 1} of ${order.length}`);
   }
 
   function step(id: AisleId, delta: -1 | 1) {
@@ -192,7 +212,29 @@ export function AisleOrderEditor({
     return 0;
   }
 
-  const isDefault = isDefaultAisleOrder(order);
+  function create(label: string, names: string[]) {
+    const id = onCreate(label, names);
+    setAdding(false);
+    if (!id) return;
+    // Show the new row and put focus on it, ready to be moved into place.
+    requestAnimationFrame(() => {
+      const row = listRef.current?.querySelector<HTMLElement>(`[data-aisle-order-row="${id}"]`);
+      row?.scrollIntoView({ block: "nearest" });
+      row?.querySelector<HTMLButtonElement>("[data-aisle-move]:not(:disabled)")?.focus({
+        preventScroll: true,
+      });
+    });
+  }
+
+  function cancelAdd() {
+    setAdding(false);
+    requestAnimationFrame(() => addButtonRef.current?.focus());
+  }
+
+  function remove(id: CustomAisleId) {
+    onDelete(id);
+    requestAnimationFrame(() => headingRef.current?.focus({ preventScroll: true }));
+  }
 
   return (
     <div className="px-2.5 pb-3">
@@ -209,7 +251,8 @@ export function AisleOrderEditor({
 
       <ol ref={listRef} aria-label="Aisles, in walk order" className="relative">
         {order.map((id, index) => {
-          const label = aisleLabel(id);
+          const label = labelOf(id);
+          const custom = customIds.includes(id as CustomAisleId);
           const count = counts[id] ?? 0;
           const dragging = drag?.id === id;
           return (
@@ -247,6 +290,16 @@ export function AisleOrderEditor({
                   </span>
                 ) : null}
               </span>
+              {custom ? (
+                <button
+                  type="button"
+                  aria-label={`Delete ${label} aisle`}
+                  onClick={() => remove(id as CustomAisleId)}
+                  className="grid h-11 w-9 shrink-0 place-items-center rounded-md text-[var(--ink-faint)] outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] lg:hover:text-[var(--danger)]"
+                >
+                  <TrashIcon />
+                </button>
+              ) : null}
               <ArrowButton
                 id={id}
                 dir="up"
@@ -266,11 +319,33 @@ export function AisleOrderEditor({
         })}
       </ol>
 
+      {adding ? (
+        <div className="pt-3">
+          <NewAisleForm
+            candidates={candidates}
+            existingLabels={order.map(labelOf)}
+            onCreate={create}
+            onCancel={cancelAdd}
+          />
+        </div>
+      ) : (
+        <button
+          ref={addButtonRef}
+          type="button"
+          onClick={() => setAdding(true)}
+          disabled={!canAdd}
+          className="mt-2 flex min-h-11 w-full items-center gap-2 rounded-lg border border-dashed border-[var(--line)] px-3 text-left text-base font-semibold text-[var(--accent)] outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] disabled:text-[var(--ink-faint)] lg:hover:bg-[var(--tint)]"
+        >
+          <span aria-hidden className="text-xl leading-none">+</span>
+          {canAdd ? "New aisle" : `New aisle (limit of ${MAX_CUSTOM_AISLES} reached)`}
+        </button>
+      )}
+
       <button
         type="button"
         onClick={onReset}
         disabled={isDefault}
-        className="mt-3 min-h-11 rounded-md px-1 text-[0.84rem] font-semibold text-[var(--accent)] outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] disabled:text-[var(--ink-faint)] disabled:opacity-60 lg:hover:text-[var(--accent-dark)]"
+        className="mt-1 min-h-11 rounded-md px-1 text-[0.84rem] font-semibold text-[var(--accent)] outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] disabled:text-[var(--ink-faint)] disabled:opacity-60 lg:hover:text-[var(--accent-dark)]"
       >
         Reset to default order
       </button>
@@ -319,6 +394,24 @@ function ArrowButton({
         <path d="M12 19V5M5.5 11.5 12 5l6.5 6.5" />
       </svg>
     </button>
+  );
+}
+
+function TrashIcon() {
+  return (
+    <svg
+      aria-hidden
+      viewBox="0 0 24 24"
+      width="18"
+      height="18"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3" />
+    </svg>
   );
 }
 

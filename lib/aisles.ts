@@ -16,25 +16,70 @@ export const AISLES = [
   { id: "other", label: "Other" },
 ] as const;
 
-export type AisleId = (typeof AISLES)[number]["id"];
+export type BuiltInAisleId = (typeof AISLES)[number]["id"];
+/** Aisles a household adds itself ("Pet", "World foods"…). */
+export type CustomAisleId = `c-${string}`;
+export type AisleId = BuiltInAisleId | CustomAisleId;
+export type CustomAisle = { id: CustomAisleId; label: string };
 
-/** Walk order when the household hasn't set its own. */
-export const DEFAULT_AISLE_ORDER: AisleId[] = AISLES.map((aisle) => aisle.id);
+export const MAX_CUSTOM_AISLES = 20;
+export const MAX_AISLE_LABEL = 30;
+
+/** Walk order when the household hasn't set its own (built-in aisles only). */
+export const DEFAULT_AISLE_ORDER: BuiltInAisleId[] = AISLES.map((aisle) => aisle.id);
 
 /** Household corrections, keyed by aisleKey(name). */
 export type AisleOverrides = Record<string, AisleId>;
 
 const AISLE_IDS = new Set<string>(AISLES.map((aisle) => aisle.id));
+const CUSTOM_ID = /^c-[a-z0-9]{4,24}$/;
 
-export function isAisleId(value: unknown): value is AisleId {
+export function isBuiltInAisleId(value: unknown): value is BuiltInAisleId {
   return typeof value === "string" && AISLE_IDS.has(value);
+}
+
+export function isCustomAisleId(value: unknown): value is CustomAisleId {
+  return typeof value === "string" && CUSTOM_ID.test(value);
+}
+
+/** Well-formed id. Whether a custom aisle still exists is checked separately. */
+export function isAisleId(value: unknown): value is AisleId {
+  return isBuiltInAisleId(value) || isCustomAisleId(value);
+}
+
+export function newCustomAisleId(): CustomAisleId {
+  const random =
+    typeof crypto !== "undefined" && "randomUUID" in crypto
+      ? crypto.randomUUID().replace(/-/g, "").slice(0, 12)
+      : Math.random().toString(36).slice(2, 14).padEnd(12, "0");
+  return `c-${random}`;
+}
+
+/** Collapse whitespace and cap the length; "" means unusable. */
+export function cleanAisleLabel(value: unknown): string {
+  if (typeof value !== "string") return "";
+  return value.replace(/\s+/g, " ").trim().slice(0, MAX_AISLE_LABEL);
+}
+
+export function parseCustomAisles(value: unknown): CustomAisle[] {
+  if (!Array.isArray(value)) return [];
+  const out: CustomAisle[] = [];
+  for (const entry of value) {
+    if (!entry || typeof entry !== "object") continue;
+    const { id, label } = entry as { id?: unknown; label?: unknown };
+    const clean = cleanAisleLabel(label);
+    if (!isCustomAisleId(id) || !clean || out.some((a) => a.id === id)) continue;
+    out.push({ id, label: clean });
+    if (out.length >= MAX_CUSTOM_AISLES) break;
+  }
+  return out;
 }
 
 /**
  * Phrases per aisle, written singular and lowercase. A plural "s"/"es" on the
  * last word is matched automatically. See classifyAisle for which match wins.
  */
-const RULES: Record<Exclude<AisleId, "other">, string[]> = {
+const RULES: Record<Exclude<BuiltInAisleId, "other">, string[]> = {
   "fruit-veg": [
     "apple", "banana", "orange", "satsuma", "clementine", "lemon", "lime", "grape",
     "pear", "peach", "nectarine", "plum", "apricot", "mango", "pineapple", "melon",
@@ -159,13 +204,13 @@ function escapeRegExp(text: string): string {
   return text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
 
-type CompiledRule = { aisle: AisleId; length: number; anywhere: RegExp; atEnd: RegExp };
+type CompiledRule = { aisle: BuiltInAisleId; length: number; anywhere: RegExp; atEnd: RegExp };
 
 const COMPILED: CompiledRule[] = Object.entries(RULES).flatMap(([aisle, phrases]) =>
   phrases.map((phrase) => {
     const body = `(?:^| )${escapeRegExp(phrase)}(?:e?s)?`;
     return {
-      aisle: aisle as AisleId,
+      aisle: aisle as BuiltInAisleId,
       length: phrase.length,
       anywhere: new RegExp(`${body}(?= |$)`),
       atEnd: new RegExp(`${body}$`),
@@ -180,12 +225,12 @@ const COMPILED: CompiledRule[] = Object.entries(RULES).flatMap(([aisle, phrases]
  * is ("sweet chilli sauce" is a sauce, "chicken stock paste" a paste). Among
  * those, or if none ends it, the longest wins, so "coconut milk" beats "milk".
  */
-export function classifyAisle(name: string): AisleId {
+export function classifyAisle(name: string): BuiltInAisleId {
   const key = aisleKey(name);
   if (!key) return "other";
   // "Frozen" anything goes to the freezers, whatever else the name says.
   if (/(?:^| )frozen(?= |$)/.test(key)) return "frozen";
-  let best: AisleId = "other";
+  let best: BuiltInAisleId = "other";
   let bestScore = 0;
   for (const rule of COMPILED) {
     const score = rule.atEnd.test(key)
@@ -201,21 +246,37 @@ export function classifyAisle(name: string): AisleId {
   return best;
 }
 
-/** A household correction wins over the built-in guess. */
-export function aisleFor(name: string, overrides: AisleOverrides): AisleId {
-  return overrides[aisleKey(name)] ?? classifyAisle(name);
+/**
+ * A household correction wins over the built-in guess, unless it points at a
+ * custom aisle that has since been deleted.
+ */
+export function aisleFor(
+  name: string,
+  overrides: AisleOverrides,
+  custom: readonly CustomAisle[],
+): AisleId {
+  const chosen = overrides[aisleKey(name)];
+  if (chosen && (isBuiltInAisleId(chosen) || custom.some((a) => a.id === chosen))) {
+    return chosen;
+  }
+  return classifyAisle(name);
 }
 
 /**
  * Clean up a stored order: keep known ids once each, then slot in any aisle it
- * doesn't mention (e.g. one added in a later release) after its default
- * neighbour, so new aisles appear somewhere sensible.
+ * doesn't mention. A missing built-in (e.g. one added in a later release) goes
+ * after its default neighbour; a missing custom aisle goes just before Other.
  */
-export function normalizeAisleOrder(value: unknown): AisleId[] {
+export function normalizeAisleOrder(
+  value: unknown,
+  custom: readonly CustomAisle[] = [],
+): AisleId[] {
+  const known = (id: unknown): id is AisleId =>
+    isBuiltInAisleId(id) || custom.some((a) => a.id === id);
   const order: AisleId[] = [];
   if (Array.isArray(value)) {
     for (const id of value) {
-      if (isAisleId(id) && !order.includes(id)) order.push(id);
+      if (known(id) && !order.includes(id)) order.push(id);
     }
   }
   DEFAULT_AISLE_ORDER.forEach((id, defaultIndex) => {
@@ -223,13 +284,29 @@ export function normalizeAisleOrder(value: unknown): AisleId[] {
     const before = DEFAULT_AISLE_ORDER.slice(0, defaultIndex).reverse().find((d) => order.includes(d));
     order.splice(before ? order.indexOf(before) + 1 : 0, 0, id);
   });
+  for (const aisle of custom) {
+    if (order.includes(aisle.id)) continue;
+    order.splice(order.indexOf("other"), 0, aisle.id);
+  }
   return order;
 }
 
-export function isDefaultAisleOrder(order: AisleId[]): boolean {
-  return order.length === DEFAULT_AISLE_ORDER.length && order.every((id, i) => id === DEFAULT_AISLE_ORDER[i]);
+/** Built-ins in their default order, custom aisles just before Other. */
+export function defaultAisleOrder(custom: readonly CustomAisle[] = []): AisleId[] {
+  return normalizeAisleOrder(null, custom);
 }
 
-export function aisleLabel(id: AisleId): string {
-  return AISLES.find((aisle) => aisle.id === id)?.label ?? "Other";
+export function isDefaultAisleOrder(
+  order: readonly AisleId[],
+  custom: readonly CustomAisle[] = [],
+): boolean {
+  return order.join() === defaultAisleOrder(custom).join();
+}
+
+export function aisleLabel(id: AisleId, custom: readonly CustomAisle[] = []): string {
+  return (
+    AISLES.find((aisle) => aisle.id === id)?.label ??
+    custom.find((aisle) => aisle.id === id)?.label ??
+    "Other"
+  );
 }

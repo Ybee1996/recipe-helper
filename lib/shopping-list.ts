@@ -1,9 +1,10 @@
 import {
-  DEFAULT_AISLE_ORDER,
   isAisleId,
-  normalizeAisleOrder,
+  parseCustomAisles,
   type AisleId,
   type AisleOverrides,
+  type CustomAisle,
+  type CustomAisleId,
 } from "./aisles";
 
 export interface ShoppingItem {
@@ -30,6 +31,13 @@ export type ShoppingListOp =
   | { op: "setAisle"; name: string; aisle: AisleId }
   /** Household walk order through the shop, first aisle first. */
   | { op: "setAisleOrder"; order: AisleId[] }
+  /**
+   * Create a household aisle (or restore one after Undo) and send the named
+   * items to it. Re-sending the same id just updates the label.
+   */
+  | { op: "addAisle"; aisle: CustomAisle; names: string[] }
+  /** Delete a household aisle; its items go back to the built-in guess. */
+  | { op: "deleteAisle"; id: CustomAisleId }
   | { op: "updateQtys"; updates: ShoppingQtyUpdate[] }
   | { op: "removeByRecipe"; recipeId: string }
   | { op: "removeByRecipeName"; recipeId: string; name: string }
@@ -39,6 +47,7 @@ export type ShoppingListOp =
 export const SHOPPING_LIST_STORAGE_KEY = "recipe-box-shopping-list";
 const AISLE_OVERRIDES_KEY = "recipe-box-aisle-overrides";
 const AISLE_ORDER_KEY = "recipe-box-aisle-order";
+const CUSTOM_AISLES_KEY = "recipe-box-custom-aisles";
 
 /** What the server sends back: the list plus the household's aisle corrections. */
 export type ShoppingSnapshot = {
@@ -47,6 +56,8 @@ export type ShoppingSnapshot = {
   aisleOverrides?: AisleOverrides;
   /** Missing when talking to a server that predates custom aisle order. */
   aisleOrder?: AisleId[];
+  /** Missing when talking to a server that predates household aisles. */
+  customAisles?: CustomAisle[];
 };
 const SYNCED_KEY = "recipe-box-shopping-list-synced";
 
@@ -89,14 +100,31 @@ export function saveAisleOverrides(overrides: AisleOverrides): void {
   localStorage.setItem(AISLE_OVERRIDES_KEY, JSON.stringify(overrides));
 }
 
-export function loadAisleOrder(): AisleId[] {
-  if (typeof window === "undefined") return DEFAULT_AISLE_ORDER;
+/** Well-formed ids only; the caller normalises against the aisles it knows. */
+export function parseAisleIdList(value: unknown): AisleId[] {
+  return Array.isArray(value) ? value.filter(isAisleId) : [];
+}
+
+function loadJson(key: string): unknown {
+  if (typeof window === "undefined") return null;
   try {
-    const raw = localStorage.getItem(AISLE_ORDER_KEY);
-    return normalizeAisleOrder(raw ? JSON.parse(raw) : null);
+    const raw = localStorage.getItem(key);
+    return raw ? JSON.parse(raw) : null;
   } catch {
-    return DEFAULT_AISLE_ORDER;
+    return null;
   }
+}
+
+export function loadAisleOrder(): AisleId[] {
+  return parseAisleIdList(loadJson(AISLE_ORDER_KEY));
+}
+
+export function loadCustomAisles(): CustomAisle[] {
+  return parseCustomAisles(loadJson(CUSTOM_AISLES_KEY));
+}
+
+export function saveCustomAisles(aisles: CustomAisle[]): void {
+  localStorage.setItem(CUSTOM_AISLES_KEY, JSON.stringify(aisles));
 }
 
 export function saveAisleOrder(order: AisleId[]): void {
@@ -184,16 +212,18 @@ export function mergeShoppingLists(
 
 function parseSnapshot(value: unknown): ShoppingSnapshot {
   if (!value || typeof value !== "object") return { items: [] };
-  const { items, aisleOverrides, aisleOrder } = value as {
+  const { items, aisleOverrides, aisleOrder, customAisles } = value as {
     items?: unknown;
     aisleOverrides?: unknown;
     aisleOrder?: unknown;
+    customAisles?: unknown;
   };
   return {
     items: Array.isArray(items) ? items.filter(isShoppingItem) : [],
     aisleOverrides:
       aisleOverrides === undefined ? undefined : parseAisleOverrides(aisleOverrides),
-    aisleOrder: aisleOrder === undefined ? undefined : normalizeAisleOrder(aisleOrder),
+    aisleOrder: aisleOrder === undefined ? undefined : parseAisleIdList(aisleOrder),
+    customAisles: customAisles === undefined ? undefined : parseCustomAisles(customAisles),
   };
 }
 
