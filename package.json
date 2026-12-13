@@ -12,7 +12,8 @@
     "lint": "next lint",
     "ingest": "python scripts/ingest.py",
     "db:push": "tsx scripts/db-push.ts",
-    "db:seed": "tsx scripts/db-seed.ts"
+    "db:seed": "tsx scripts/db-seed.ts",
+    "test": "tsx --test lib/*.test.ts"
   },
   "dependencies": {
     "@neondatabase/serverless": "^1.1.0",

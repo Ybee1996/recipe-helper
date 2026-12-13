@@ -1,0 +1,106 @@
+import assert from "node:assert/strict";
+import { readdirSync, readFileSync } from "node:fs";
+import path from "node:path";
+import { test } from "node:test";
+import { aisleFor, aisleKey, classifyAisle, type AisleId } from "./aisles";
+
+const EXPECTED: Record<string, AisleId> = {
+  // Everyday list items
+  Bananas: "fruit-veg",
+  "Red onions": "fruit-veg",
+  Peppers: "fruit-veg",
+  "Baby plum tomatoes": "fruit-veg",
+  Potatoes: "fruit-veg",
+  Coriander: "fruit-veg",
+  Sourdough: "bakery",
+  "Burger buns": "bakery",
+  "Garlic bread": "bakery",
+  "Beef mince": "meat-fish",
+  "Chicken thighs": "meat-fish",
+  "King prawns": "meat-fish",
+  Salmon: "meat-fish",
+  Milk: "dairy",
+  "Semi skimmed milk": "dairy",
+  Eggs: "dairy",
+  "Greek yoghurt": "dairy",
+  "Crème fraîche": "dairy",
+  "Goat's cheese": "dairy",
+  Halloumi: "dairy",
+  Pasta: "cupboard",
+  "Basmati rice": "cupboard",
+  "Chopped tomatoes": "cupboard",
+  "Black pepper": "cupboard",
+  Cereal: "cupboard",
+  "Frozen peas": "frozen",
+  "Frozen berries": "frozen",
+  "Ice cream": "frozen",
+  "Oven chips": "frozen",
+  "Orange juice": "drinks",
+  "Tea bags": "drinks",
+  Wine: "drinks",
+  "Toilet roll": "household",
+  "Kitchen roll": "household",
+  "Washing up liquid": "household",
+  // Traps: the longer, more specific phrase must win
+  "Coconut milk": "cupboard",
+  "Peanut butter": "cupboard",
+  "Butter beans": "cupboard",
+  "Chicken stock paste": "cupboard",
+  "Beef stock paste": "cupboard",
+  "Egg noodle nest": "cupboard",
+  "Glazed burger bun": "bakery",
+  "Tortilla chips": "cupboard",
+  "Panko breadcrumbs": "cupboard",
+  "Sugar snap peas": "fruit-veg",
+  Chickpeas: "cupboard",
+  "Cider vinegar": "cupboard",
+  "Red wine vinegar dressing": "cupboard",
+  "Red wine jus paste": "cupboard",
+  "Ground coriander": "cupboard",
+  "Chilli flakes": "cupboard",
+  "Sweet chilli sauce": "cupboard",
+  "Ginger, garlic & lemongrass puree": "cupboard",
+  "Sun-dried tomato paste": "cupboard",
+  "Finely chopped tomatoes with basil": "cupboard",
+  "Butternut squash": "fruit-veg",
+  "Cream cheese": "dairy",
+  "Ice cream sandwich": "frozen",
+  "Olive oil for the dressing": "cupboard",
+  "Sugar for the sauce": "cupboard",
+  // Unknown words fall through
+  Zzyzx: "other",
+  "": "other",
+};
+
+test("classifies everyday items and compound-name traps", () => {
+  const wrong = Object.entries(EXPECTED)
+    .map(([name, aisle]) => ({ name, expected: aisle, got: classifyAisle(name) }))
+    .filter((r) => r.got !== r.expected);
+  assert.deepEqual(wrong, []);
+});
+
+test("every ingredient in the bundled recipes lands in a real aisle", () => {
+  const dir = path.join(__dirname, "..", "data", "recipes");
+  const names = new Set<string>();
+  for (const file of readdirSync(dir).filter((f) => f.endsWith(".json"))) {
+    const recipes = JSON.parse(readFileSync(path.join(dir, file), "utf8")) as {
+      ingredients?: { name?: string }[];
+      pantry?: { name?: string }[];
+    }[];
+    for (const recipe of recipes) {
+      for (const item of [...(recipe.ingredients ?? []), ...(recipe.pantry ?? [])]) {
+        if (item.name?.trim()) names.add(item.name.trim());
+      }
+    }
+  }
+  assert.ok(names.size > 50, "expected the recipe data to load");
+  const unmatched = [...names].filter((name) => classifyAisle(name) === "other");
+  assert.deepEqual(unmatched, []);
+});
+
+test("household overrides beat the built-in guess, matched loosely", () => {
+  const overrides = { [aisleKey("Feta")]: "cupboard" as AisleId };
+  assert.equal(aisleFor("feta", overrides), "cupboard");
+  assert.equal(aisleFor("  FETA ", overrides), "cupboard");
+  assert.equal(aisleFor("Halloumi", overrides), "dairy");
+});

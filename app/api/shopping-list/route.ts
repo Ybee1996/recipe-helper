@@ -1,8 +1,6 @@
 import { NextResponse } from "next/server";
-import {
-  applyShoppingListOp,
-  loadShoppingItemsFromDb,
-} from "@/lib/shopping-list-store";
+import { isAisleId } from "@/lib/aisles";
+import { applyShoppingListOp, loadShoppingSnapshot } from "@/lib/shopping-list-store";
 import { isShoppingItem, type ShoppingListOp } from "@/lib/shopping-list";
 
 export const dynamic = "force-dynamic";
@@ -43,6 +41,12 @@ function parseOp(body: unknown): ShoppingListOp | null {
         return null;
       }
       return { op: "reorder", ids };
+    }
+    case "setAisle": {
+      const { name, aisle } = raw as { name?: unknown; aisle?: unknown };
+      if (typeof name !== "string" || !name.trim() || name.length > 120) return null;
+      if (!isAisleId(aisle)) return null;
+      return { op: "setAisle", name: name.trim(), aisle };
     }
     case "setChecked": {
       const { id, checked } = raw as { id?: unknown; checked?: unknown };
@@ -86,7 +90,7 @@ function parseOp(body: unknown): ShoppingListOp | null {
 }
 
 export async function GET() {
-  return NextResponse.json({ items: await loadShoppingItemsFromDb() });
+  return NextResponse.json(await loadShoppingSnapshot());
 }
 
 export async function POST(req: Request) {
@@ -94,5 +98,5 @@ export async function POST(req: Request) {
   if (!op) {
     return NextResponse.json({ error: "Invalid shopping list update" }, { status: 400 });
   }
-  return NextResponse.json({ items: await applyShoppingListOp(op) });
+  return NextResponse.json(await applyShoppingListOp(op));
 }

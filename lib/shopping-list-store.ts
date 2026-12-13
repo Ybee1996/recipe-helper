@@ -1,5 +1,12 @@
 import { getSql } from "./db";
-import { isShoppingItem, type ShoppingItem, type ShoppingListOp } from "./shopping-list";
+import { aisleKey, classifyAisle, type AisleOverrides } from "./aisles";
+import {
+  isShoppingItem,
+  parseAisleOverrides,
+  type ShoppingItem,
+  type ShoppingListOp,
+  type ShoppingSnapshot,
+} from "./shopping-list";
 
 type ShoppingRow = {
   id: string;
@@ -31,6 +38,14 @@ async function ensureShoppingItemsTable() {
   // set it keep working; their rows get keys below, after everything else.
   await sql`ALTER TABLE shopping_items ADD COLUMN IF NOT EXISTS sort_key bigint`;
   await backfillSortKeys();
+  // Household aisle corrections, keyed by aisleKey(name).
+  await sql`
+    CREATE TABLE IF NOT EXISTS shopping_aisle_overrides (
+      name_key text PRIMARY KEY,
+      aisle text NOT NULL,
+      updated_at timestamptz NOT NULL DEFAULT now()
+    )
+  `;
   tableReady = true;
 }
 
@@ -88,9 +103,26 @@ function addPayload(items: ShoppingItem[]) {
   }));
 }
 
+export async function loadAisleOverridesFromDb(): Promise<AisleOverrides> {
+  await ensureShoppingItemsTable();
+  const sql = getSql();
+  const rows = (await sql`
+    SELECT name_key, aisle FROM shopping_aisle_overrides
+  `) as { name_key: string; aisle: string }[];
+  return parseAisleOverrides(Object.fromEntries(rows.map((r) => [r.name_key, r.aisle])));
+}
+
+export async function loadShoppingSnapshot(): Promise<ShoppingSnapshot> {
+  const [items, aisleOverrides] = await Promise.all([
+    loadShoppingItemsFromDb(),
+    loadAisleOverridesFromDb(),
+  ]);
+  return { items, aisleOverrides };
+}
+
 export async function applyShoppingListOp(
   op: ShoppingListOp,
-): Promise<ShoppingItem[]> {
+): Promise<ShoppingSnapshot> {
   await ensureShoppingItemsTable();
   const sql = getSql();
 
@@ -165,6 +197,22 @@ export async function applyShoppingListOp(
       }
       break;
     }
+    case "setAisle": {
+      const key = aisleKey(op.name);
+      if (!key) break;
+      // Agreeing with the built-in guess needs no correction on file.
+      if (op.aisle === classifyAisle(op.name)) {
+        await sql`DELETE FROM shopping_aisle_overrides WHERE name_key = ${key}`;
+      } else {
+        await sql`
+          INSERT INTO shopping_aisle_overrides (name_key, aisle)
+          VALUES (${key}, ${op.aisle})
+          ON CONFLICT (name_key) DO UPDATE
+            SET aisle = EXCLUDED.aisle, updated_at = now()
+        `;
+      }
+      break;
+    }
     case "setChecked": {
       await sql`
         UPDATE shopping_items
@@ -216,5 +264,5 @@ export async function applyShoppingListOp(
     }
   }
 
-  return loadShoppingItemsFromDb();
+  return loadShoppingSnapshot();
 }
