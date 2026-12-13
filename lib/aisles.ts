@@ -18,6 +18,9 @@ export const AISLES = [
 
 export type AisleId = (typeof AISLES)[number]["id"];
 
+/** Walk order when the household hasn't set its own. */
+export const DEFAULT_AISLE_ORDER: AisleId[] = AISLES.map((aisle) => aisle.id);
+
 /** Household corrections, keyed by aisleKey(name). */
 export type AisleOverrides = Record<string, AisleId>;
 
@@ -201,6 +204,30 @@ export function classifyAisle(name: string): AisleId {
 /** A household correction wins over the built-in guess. */
 export function aisleFor(name: string, overrides: AisleOverrides): AisleId {
   return overrides[aisleKey(name)] ?? classifyAisle(name);
+}
+
+/**
+ * Clean up a stored order: keep known ids once each, then slot in any aisle it
+ * doesn't mention (e.g. one added in a later release) after its default
+ * neighbour, so new aisles appear somewhere sensible.
+ */
+export function normalizeAisleOrder(value: unknown): AisleId[] {
+  const order: AisleId[] = [];
+  if (Array.isArray(value)) {
+    for (const id of value) {
+      if (isAisleId(id) && !order.includes(id)) order.push(id);
+    }
+  }
+  DEFAULT_AISLE_ORDER.forEach((id, defaultIndex) => {
+    if (order.includes(id)) return;
+    const before = DEFAULT_AISLE_ORDER.slice(0, defaultIndex).reverse().find((d) => order.includes(d));
+    order.splice(before ? order.indexOf(before) + 1 : 0, 0, id);
+  });
+  return order;
+}
+
+export function isDefaultAisleOrder(order: AisleId[]): boolean {
+  return order.length === DEFAULT_AISLE_ORDER.length && order.every((id, i) => id === DEFAULT_AISLE_ORDER[i]);
 }
 
 export function aisleLabel(id: AisleId): string {

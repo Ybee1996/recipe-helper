@@ -1,5 +1,13 @@
 import { getSql } from "./db";
-import { aisleKey, classifyAisle, type AisleOverrides } from "./aisles";
+import {
+  DEFAULT_AISLE_ORDER,
+  aisleKey,
+  classifyAisle,
+  isDefaultAisleOrder,
+  normalizeAisleOrder,
+  type AisleId,
+  type AisleOverrides,
+} from "./aisles";
 import {
   isShoppingItem,
   parseAisleOverrides,
@@ -18,6 +26,9 @@ type ShoppingRow = {
 };
 
 let tableReady = false;
+
+/** Row in app_settings (shared with categories) holding the walk order. */
+const AISLE_ORDER_SETTING = "shopping_aisle_order";
 
 async function ensureShoppingItemsTable() {
   if (tableReady) return;
@@ -44,6 +55,13 @@ async function ensureShoppingItemsTable() {
       name_key text PRIMARY KEY,
       aisle text NOT NULL,
       updated_at timestamptz NOT NULL DEFAULT now()
+    )
+  `;
+  // Same definition as lib/categories.ts; whichever runs first creates it.
+  await sql`
+    CREATE TABLE IF NOT EXISTS app_settings (
+      key text PRIMARY KEY,
+      value jsonb NOT NULL
     )
   `;
   tableReady = true;
@@ -112,12 +130,22 @@ export async function loadAisleOverridesFromDb(): Promise<AisleOverrides> {
   return parseAisleOverrides(Object.fromEntries(rows.map((r) => [r.name_key, r.aisle])));
 }
 
+export async function loadAisleOrderFromDb(): Promise<AisleId[]> {
+  await ensureShoppingItemsTable();
+  const sql = getSql();
+  const rows = (await sql`
+    SELECT value FROM app_settings WHERE key = ${AISLE_ORDER_SETTING}
+  `) as { value: unknown }[];
+  return rows.length ? normalizeAisleOrder(rows[0].value) : DEFAULT_AISLE_ORDER;
+}
+
 export async function loadShoppingSnapshot(): Promise<ShoppingSnapshot> {
-  const [items, aisleOverrides] = await Promise.all([
+  const [items, aisleOverrides, aisleOrder] = await Promise.all([
     loadShoppingItemsFromDb(),
     loadAisleOverridesFromDb(),
+    loadAisleOrderFromDb(),
   ]);
-  return { items, aisleOverrides };
+  return { items, aisleOverrides, aisleOrder };
 }
 
 export async function applyShoppingListOp(
@@ -209,6 +237,21 @@ export async function applyShoppingListOp(
           VALUES (${key}, ${op.aisle})
           ON CONFLICT (name_key) DO UPDATE
             SET aisle = EXCLUDED.aisle, updated_at = now()
+        `;
+      }
+      break;
+    }
+    case "setAisleOrder": {
+      const order = normalizeAisleOrder(op.order);
+      // No row means "default", so later changes to the default reach everyone
+      // who never customised it.
+      if (isDefaultAisleOrder(order)) {
+        await sql`DELETE FROM app_settings WHERE key = ${AISLE_ORDER_SETTING}`;
+      } else {
+        await sql`
+          INSERT INTO app_settings (key, value)
+          VALUES (${AISLE_ORDER_SETTING}, ${JSON.stringify(order)}::jsonb)
+          ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value
         `;
       }
       break;

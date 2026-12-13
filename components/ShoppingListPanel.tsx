@@ -7,7 +7,8 @@ import {
   type ShoppingHistoryEntry,
 } from "@/lib/shopping-history";
 import type { RemovedShoppingItem, ShoppingItem } from "@/lib/shopping-list";
-import { AISLES, aisleFor, aisleLabel, type AisleId } from "@/lib/aisles";
+import { AISLES, DEFAULT_AISLE_ORDER, aisleFor, aisleLabel, type AisleId } from "@/lib/aisles";
+import { AisleOrderEditor } from "./AisleOrderEditor";
 
 export const SHOPPING_LIST_TITLE_ID = "shopping-list-title";
 const SUGGEST_LIST_ID = "shopping-suggest-list";
@@ -47,6 +48,8 @@ type ReorderMeta = {
   startY: number;
   lastY: number;
   startScroll: number;
+  /** Scroll limit when the drag began; the moving row mustn't stretch it. */
+  maxScroll: number;
   frame: number;
 };
 
@@ -83,7 +86,11 @@ export function ShoppingListPanel({ onNavigate }: { onNavigate?: () => void }) {
     clearAll,
     aisleOverrides,
     setAisle,
+    aisleOrder,
+    setAisleOrder,
   } = useShoppingList();
+  const [arranging, setArranging] = useState(false);
+  const arrangeButtonRef = useRef<HTMLButtonElement>(null);
   const [name, setName] = useState("");
   const [qty, setQty] = useState("");
   const [highlight, setHighlight] = useState(-1);
@@ -106,12 +113,38 @@ export function ShoppingListPanel({ onNavigate }: { onNavigate?: () => void }) {
       if (list) list.push(item);
       else byAisle.set(aisle, [item]);
     }
-    return AISLES.filter((aisle) => byAisle.has(aisle.id)).map((aisle) => ({
-      id: aisle.id as AisleId,
-      label: aisle.label,
-      items: byAisle.get(aisle.id)!,
-    }));
-  }, [toBuy, aisleOverrides]);
+    return aisleOrder
+      .filter((id) => byAisle.has(id))
+      .map((id) => ({ id, label: aisleLabel(id), items: byAisle.get(id)! }));
+  }, [toBuy, aisleOverrides, aisleOrder]);
+
+  const aisleCounts = useMemo(
+    () =>
+      Object.fromEntries(sections.map((s) => [s.id, s.items.length])) as Partial<
+        Record<AisleId, number>
+      >,
+    [sections],
+  );
+
+  function openArrange() {
+    setPickerFor(null);
+    setArranging(true);
+  }
+
+  function closeArrange() {
+    setArranging(false);
+    requestAnimationFrame(() => {
+      const target =
+        arrangeButtonRef.current ?? document.getElementById(SHOPPING_LIST_TITLE_ID);
+      target?.focus();
+    });
+  }
+
+  function resetAisleOrder() {
+    const previous = aisleOrder;
+    setAisleOrder(DEFAULT_AISLE_ORDER);
+    offerUndo("Aisle order reset", () => setAisleOrder(previous));
+  }
 
   function offerUndo(message: string, undoAction: () => void) {
     setUndo({ key: Date.now(), message, undo: undoAction });
@@ -202,8 +235,19 @@ export function ShoppingListPanel({ onNavigate }: { onNavigate?: () => void }) {
     const meta = reorderMeta.current;
     const scroller = scrollRef.current;
     if (!meta || !scroller) return;
-    const dy = meta.lastY - meta.startY + (scroller.scrollTop - meta.startScroll);
     const dragged = meta.flow[meta.from];
+    const first = meta.flow[0];
+    const last = meta.flow[meta.flow.length - 1];
+    // Keep the row near the list so it can't grow the scroll area; half a row
+    // of slack lets its centre pass the last entry's midpoint.
+    const slack = dragged.height / 2;
+    const dy = Math.min(
+      Math.max(
+        meta.lastY - meta.startY + (scroller.scrollTop - meta.startScroll),
+        first.top - dragged.top - slack,
+      ),
+      last.top + last.height - (dragged.top + dragged.height) + slack,
+    );
     const center = dragged.top + dragged.height / 2 + dy;
     let insertAt = 0;
     meta.flow.forEach((entry, i) => {
@@ -239,7 +283,7 @@ export function ShoppingListPanel({ onNavigate }: { onNavigate?: () => void }) {
       }
       if (step) {
         const before = scroller.scrollTop;
-        scroller.scrollTop += step;
+        scroller.scrollTop = Math.min(meta.maxScroll, Math.max(0, before + step));
         if (scroller.scrollTop !== before) updateReorder();
       }
     }
@@ -281,6 +325,7 @@ export function ShoppingListPanel({ onNavigate }: { onNavigate?: () => void }) {
       startY: e.clientY,
       lastY: e.clientY,
       startScroll: scroller.scrollTop,
+      maxScroll: scroller.scrollHeight - scroller.clientHeight,
       frame: window.requestAnimationFrame(autoScroll),
     };
   }
@@ -490,25 +535,39 @@ export function ShoppingListPanel({ onNavigate }: { onNavigate?: () => void }) {
             Shopping list
           </h2>
         </div>
-        {total > 0 ? (
+        {arranging ? (
           <button
             type="button"
-            onClick={handleClearAll}
-            className="mt-1 shrink-0 whitespace-nowrap rounded-md px-1 py-1 text-[0.78rem] font-medium text-[var(--ink-faint)] outline-none transition-colors focus-visible:ring-2 focus-visible:ring-[var(--accent)] lg:hover:text-[var(--danger)]"
+            onClick={closeArrange}
+            className="-mr-1 mt-0.5 min-h-9 shrink-0 rounded-full bg-[var(--accent)] px-4 text-[0.84rem] font-semibold text-white outline-none focus-visible:ring-2 focus-visible:ring-[var(--ink)] lg:hover:bg-[var(--accent-dark)]"
           >
-            Clear all
+            Done
           </button>
-        ) : null}
+        ) : (
+          total > 0 ? (
+            <button
+              type="button"
+              onClick={handleClearAll}
+              className="mt-1 shrink-0 whitespace-nowrap rounded-md px-1 py-1 text-[0.78rem] font-medium text-[var(--ink-faint)] outline-none transition-colors focus-visible:ring-2 focus-visible:ring-[var(--accent)] lg:hover:text-[var(--danger)]"
+            >
+              Clear all
+            </button>
+          ) : null
+        )}
       </header>
 
-      {total > 0 ? (
+      {total > 0 && !arranging ? (
         <p data-sheet-chrome className="px-5 pb-3 text-base italic text-[var(--ink-faint)]">
           Tap to tick · swipe to remove ·{" "}
           <GripIcon className="inline-block align-[-0.15em]" /> to move
         </p>
       ) : null}
 
-      <div data-sheet-chrome className="flex shrink-0 gap-2 border-y border-[var(--line)] bg-[var(--tint)] px-5 py-3.5">
+      <div
+        data-sheet-chrome
+        hidden={arranging}
+        className="flex shrink-0 gap-2 border-y border-[var(--line)] bg-[var(--tint)] px-5 py-3.5"
+      >
         <input
           value={qty}
           onChange={(e) => setQty(e.target.value)}
@@ -555,7 +614,7 @@ export function ShoppingListPanel({ onNavigate }: { onNavigate?: () => void }) {
         </button>
       </div>
 
-      {suggestions.length > 0 ? (
+      {suggestions.length > 0 && !arranging ? (
         <div
           data-sheet-chrome
           className="relative shrink-0 border-b border-[var(--line)] bg-[var(--card)]"
@@ -624,7 +683,14 @@ export function ShoppingListPanel({ onNavigate }: { onNavigate?: () => void }) {
           data-sheet-scroll
           className={`min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 pt-2 ${undo ? "pb-20" : "pb-1"}`}
         >
-          {total === 0 ? (
+          {arranging ? (
+            <AisleOrderEditor
+              order={aisleOrder}
+              counts={aisleCounts}
+              onChange={setAisleOrder}
+              onReset={resetAisleOrder}
+            />
+          ) : total === 0 ? (
             <p className="px-5 py-9 text-center text-lg leading-relaxed text-[var(--muted)]">
               No items yet.
               <br />
@@ -634,7 +700,11 @@ export function ShoppingListPanel({ onNavigate }: { onNavigate?: () => void }) {
             <>
               {toBuy.length > 0 ? (
                 sections.map((section, index) => (
-                  <section key={section.id} aria-labelledby={`aisle-${section.id}`}>
+                  <section
+                    key={section.id}
+                    aria-labelledby={`aisle-${section.id}`}
+                    className="relative"
+                  >
                     <h3
                       id={`aisle-${section.id}`}
                       data-flow-key={`aisle:${section.id}`}
@@ -646,6 +716,17 @@ export function ShoppingListPanel({ onNavigate }: { onNavigate?: () => void }) {
                     >
                       {section.label}
                     </h3>
+                    {index === 0 ? (
+                      <button
+                        ref={arrangeButtonRef}
+                        type="button"
+                        onClick={openArrange}
+                        className="absolute right-1 top-0 flex min-h-7 items-center gap-1 rounded-md px-1.5 text-[0.78rem] font-semibold text-[var(--accent)] outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] lg:hover:text-[var(--accent-dark)]"
+                      >
+                        <SortIcon />
+                        Aisle order
+                      </button>
+                    ) : null}
                     <ul aria-labelledby={`aisle-${section.id}`}>
                       {section.items.map((item) => (
                         <ShoppingRow
@@ -822,6 +903,24 @@ function AislePicker({
         );
       })}
     </div>
+  );
+}
+
+function SortIcon() {
+  return (
+    <svg
+      aria-hidden
+      viewBox="0 0 24 24"
+      width="15"
+      height="15"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2.2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <path d="M7 20V4M3.5 7.5 7 4l3.5 3.5M17 4v16M13.5 16.5 17 20l3.5-3.5" />
+    </svg>
   );
 }
 

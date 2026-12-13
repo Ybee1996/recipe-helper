@@ -81,7 +81,8 @@ a:active,
 
 /* Reorder handles own the vertical drag; the list must not scroll under them.
    (Beats the touch-action: manipulation rule for buttons above.) */
-[data-reorder-handle] {
+[data-reorder-handle],
+[data-aisle-order-handle] {
   touch-action: none;
 }
 
