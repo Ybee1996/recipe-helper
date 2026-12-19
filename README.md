@@ -41,6 +41,17 @@ Use the **Add** tab in the app: paste a recipe URL, photograph a recipe card or 
 
 Each PDF page is treated as one recipe card.
 
+## Check HelloFresh recipes against the printed cards
+
+The automated PDF reading sometimes dropped text (IMPORTANT safety notes, tips, whole sentences) or misread ingredients. `data/hf-cards/*.json` holds hand-checked transcriptions of the scanned card backs. Recipes are matched to cards by ingredients and method text, since the backs carry no title.
+
+```bash
+npm run hf:review                  # dry run: lists every difference, writes nothing
+npm run hf:review -- --apply       # restores steps and ingredients from the cards
+```
+
+`--apply` backs up every row it changes to `backups/` first and writes them in one transaction. If you edited a recipe's steps or ingredients in the app, your edit keeps showing; add `--replace-edits` to replace those edits with the card. `--files` runs the same review on `data/recipes/*.json`.
+
 ## Deploy
 
 On Vercel, set `DATABASE_URL`, `OPENAI_API_KEY`, `AUTH_SECRET`, and `SITE_PASSWORD` (plus optional `SITE_PASSWORD_2`). Generate `AUTH_SECRET` with `openssl rand -base64 32`. After deploy, the site asks for the household password; the session stays valid for 90 days on that browser or Home Screen app.

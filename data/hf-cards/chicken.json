@@ -1,0 +1,1613 @@
+[
+  {
+    "key": "chicken-01",
+    "pdf": {
+      "file": "Chicken Recipes Hello Fresh.pdf",
+      "page": 1
+    },
+    "protein": "chicken",
+    "title": null,
+    "dishGuess": "Korma-style chicken curry with spinach, mango chutney and basmati rice",
+    "ingredients": [
+      {
+        "name": "Basmati Rice",
+        "qty2": "150g",
+        "qty3": "225g",
+        "qty4": "300g"
+      },
+      {
+        "name": "Onion",
+        "qty2": "1",
+        "qty3": "1",
+        "qty4": "2"
+      },
+      {
+        "name": "Garlic Clove",
+        "qty2": "1",
+        "qty3": "2",
+        "qty4": "2"
+      },
+      {
+        "name": "Green Chilli",
+        "qty2": "1/2",
+        "qty3": "1",
+        "qty4": "1"
+      },
+      {
+        "name": "Korma Style Paste",
+        "qty2": "1 sachet",
+        "qty3": "1 1/2 sachets",
+        "qty4": "2 sachets"
+      },
+      {
+        "name": "Garam Masala",
+        "qty2": "1 pot",
+        "qty3": "1 pot",
+        "qty4": "2 pots"
+      },
+      {
+        "name": "Diced Chicken Thigh",
+        "qty2": "280g",
+        "qty3": "420g",
+        "qty4": "560g"
+      },
+      {
+        "name": "Tomato Passata",
+        "qty2": "1 carton",
+        "qty3": "1 1/2 cartons",
+        "qty4": "2 cartons"
+      },
+      {
+        "name": "Chicken Stock Paste",
+        "qty2": "10g",
+        "qty3": "15g",
+        "qty4": "20g"
+      },
+      {
+        "name": "Baby Spinach",
+        "qty2": "100g",
+        "qty3": "150g",
+        "qty4": "200g"
+      },
+      {
+        "name": "Mango Chutney",
+        "qty2": "1 sachet",
+        "qty3": "2 sachets",
+        "qty4": "2 sachets"
+      }
+    ],
+    "addOns": [],
+    "pantry": [
+      {
+        "name": "Water for the Sauce",
+        "qty2": "100ml",
+        "qty3": "150ml",
+        "qty4": "200ml"
+      },
+      {
+        "name": "Butter",
+        "qty2": "20g",
+        "qty3": "30g",
+        "qty4": "40g"
+      }
+    ],
+    "steps": [
+      {
+        "n": 1,
+        "title": "Cook the Rice",
+        "text": "a) Boil a full kettle. b) When boiling, pour the water into a large saucepan with 1/4 tsp salt on high heat. Add the rice and cook for 10-12 mins. c) Once cooked, drain in a sieve and pop back in the pan. Cover with a lid and leave to the side until ready to serve."
+      },
+      {
+        "n": 2,
+        "title": "Get Prepped",
+        "text": "a) While the rice cooks, halve, peel and chop the onion into small pieces. b) Peel and grate the garlic (or use a garlic press). c) Halve the chilli lengthways, deseed, then finely chop."
+      },
+      {
+        "n": 3,
+        "title": "Fry the Onion",
+        "text": "a) Heat a drizzle of oil in a large frying pan on medium-high heat. b) Once hot, add the onion and cook, stirring, until softened, 3-4 mins."
+      },
+      {
+        "n": 4,
+        "title": "Build the Flavour",
+        "text": "a) Stir in the korma style paste, garam masala, garlic and half the green chilli (careful, it's hot - add less if you don't like heat). Cook, stirring, for 1 min. b) Add the chicken, passata, water for the sauce (see ingredients for amount) and chicken stock paste, then bring to the boil. IMPORTANT: Wash your hands and equipment after handling raw chicken and its packaging. c) Season with salt and pepper, then lower the heat and simmer until thickened, 8-10 mins."
+      },
+      {
+        "n": 5,
+        "title": "Finish Up",
+        "text": "a) Once thickened, add the spinach to the sauce a handful at a time until wilted and piping hot, 1-2 mins. b) Simmer until the sauce has reduced slightly and the chicken is cooked through, 3-4 mins. IMPORTANT: The chicken is cooked when no longer pink in the middle. c) Stir through the mango chutney and butter (see ingredients for amount). d) Taste and season with salt and pepper if needed."
+      },
+      {
+        "n": 6,
+        "title": "Serve",
+        "text": "a) Fluff up the rice with a fork, then divide between your bowls. b) Top with the chicken curry. c) Finish with a sprinkle of the remaining green chilli. Enjoy!"
+      }
+    ],
+    "tools": "Kettle, saucepan, lid, sieve, garlic press and frying pan.",
+    "allergens": [
+      "9) Mustard"
+    ],
+    "nutritionPerServing": {
+      "g": "539g",
+      "kj_kcal": "3254 /778",
+      "fat": "28.9",
+      "sat_fat": "9.9",
+      "carbs": "86.8",
+      "sugars": "21.7",
+      "protein": "41.1",
+      "salt": "3.48"
+    }
+  },
+  {
+    "key": "chicken-02",
+    "pdf": {
+      "file": "Chicken Recipes Hello Fresh.pdf",
+      "page": 2
+    },
+    "protein": "chicken",
+    "title": null,
+    "dishGuess": "Creamy coconut, ginger and tomato chicken stew with spinach, lime and rice",
+    "ingredients": [
+      {
+        "name": "Diced Chicken Breast",
+        "qty2": "260g",
+        "qty3": "390g",
+        "qty4": "520g"
+      },
+      {
+        "name": "Garlic Clove",
+        "qty2": "2",
+        "qty3": "3",
+        "qty4": "4"
+      },
+      {
+        "name": "Lime",
+        "qty2": "1/2",
+        "qty3": "1",
+        "qty4": "1"
+      },
+      {
+        "name": "Basmati Rice",
+        "qty2": "150g",
+        "qty3": "225g",
+        "qty4": "300g"
+      },
+      {
+        "name": "Ginger Puree",
+        "qty2": "1 sachet",
+        "qty3": "1 sachet",
+        "qty4": "2 sachets"
+      },
+      {
+        "name": "Tomato Puree",
+        "qty2": "1 sachet",
+        "qty3": "2 sachets",
+        "qty4": "2 sachets"
+      },
+      {
+        "name": "Coconut Milk",
+        "qty2": "200ml",
+        "qty3": "400ml",
+        "qty4": "400ml"
+      },
+      {
+        "name": "Chicken Stock Paste",
+        "qty2": "10g",
+        "qty3": "15g",
+        "qty4": "20g"
+      },
+      {
+        "name": "Baby Spinach",
+        "qty2": "100g",
+        "qty3": "150g",
+        "qty4": "200g"
+      },
+      {
+        "name": "Soy Sauce",
+        "qty2": "15ml",
+        "qty3": "15ml",
+        "qty4": "30ml"
+      }
+    ],
+    "addOns": [],
+    "pantry": [
+      {
+        "name": "Sugar for the Sauce",
+        "qty2": "1 tsp",
+        "qty3": "1 1/2 tsp",
+        "qty4": "2 tsp"
+      },
+      {
+        "name": "Water for the Sauce",
+        "qty2": "50ml",
+        "qty3": "75ml",
+        "qty4": "100ml"
+      }
+    ],
+    "steps": [
+      {
+        "n": 1,
+        "title": "Fry your Chicken",
+        "text": "a) Boil a full kettle. b) While it boils, heat a drizzle of oil in a frying pan on medium-high heat. c) Once hot, add the chicken and season with salt and pepper. Fry until golden brown on the outside and cooked through, 8-10 mins. IMPORTANT: Wash your hands and equipment after handling raw chicken and its packaging. The chicken is cooked when no longer pink in the middle."
+      },
+      {
+        "n": 2,
+        "title": "Prep Time",
+        "text": "a) While the chicken cooks, peel and grate the garlic (or use a garlic press). b) Zest and halve the lime."
+      },
+      {
+        "n": 3,
+        "title": "Cook the Rice",
+        "text": "a) Once the water has boiled, pour into a large saucepan with 1/4 tsp salt on high heat. b) Add the rice and cook for 10-12 mins. c) Once cooked, drain in a sieve and pop back into the pan. Cover with a lid and leave to the side until ready to serve."
+      },
+      {
+        "n": 4,
+        "title": "Simmer and Spice",
+        "text": "a) Once the chicken is cooked, stir in the garlic, ginger puree and tomato puree. Cook for 1 min. b) Pour in the coconut milk, chicken stock paste, sugar and water for the sauce (see pantry for both amounts), then stir together. c) Bring to the boil, then lower the heat and simmer until the sauce has thickened, 4-5 mins. Add a splash of water if it gets too thick."
+      },
+      {
+        "n": 5,
+        "title": "Add the Spinach",
+        "text": "a) Once the sauce has thickened, stir in the spinach into the stew a handful at a time until wilted and piping hot, 1-2 mins. b) Remove from the heat, squeeze in some of the lime juice and stir in the soy sauce. c) Taste and add more lime if needed and add a splash more water if it's a bit too thick."
+      },
+      {
+        "n": 6,
+        "title": "Serve",
+        "text": "a) Share the rice between your bowls and spoon the chicken stew on top. b) Finish with a sprinkling of lime zest. Enjoy!"
+      }
+    ],
+    "tools": "Kettle, frying pan, garlic press, fine grater, saucepan, sieve and lid.",
+    "allergens": [
+      "11) Soya",
+      "13) Cereals containing gluten"
+    ],
+    "nutritionPerServing": {
+      "g": "413g",
+      "kj_kcal": "2740 /655",
+      "fat": "20.9",
+      "sat_fat": "17.0",
+      "carbs": "75.3",
+      "sugars": "6.4",
+      "protein": "43.8",
+      "salt": "3.24"
+    }
+  },
+  {
+    "key": "chicken-03",
+    "pdf": {
+      "file": "Chicken Recipes Hello Fresh.pdf",
+      "page": 3
+    },
+    "protein": "chicken",
+    "title": null,
+    "dishGuess": "Bulgogi chicken noodles with green beans, pepper, peanuts and lime",
+    "ingredients": [
+      {
+        "name": "Green Pepper",
+        "qty2": "1",
+        "qty3": "2",
+        "qty4": "2"
+      },
+      {
+        "name": "Garlic Clove",
+        "qty2": "1",
+        "qty3": "1",
+        "qty4": "2"
+      },
+      {
+        "name": "Spring Onion",
+        "qty2": "2",
+        "qty3": "3",
+        "qty4": "4"
+      },
+      {
+        "name": "Lime",
+        "qty2": "1",
+        "qty3": "1",
+        "qty4": "1"
+      },
+      {
+        "name": "Salted Peanuts",
+        "qty2": "25g",
+        "qty3": "25g",
+        "qty4": "50g"
+      },
+      {
+        "name": "Green Beans",
+        "qty2": "80g",
+        "qty3": "120g",
+        "qty4": "150g"
+      },
+      {
+        "name": "Diced Chicken Thigh",
+        "qty2": "210g",
+        "qty3": "350g",
+        "qty4": "420g"
+      },
+      {
+        "name": "Egg Noodle Nest",
+        "qty2": "2 nests",
+        "qty3": "3 nests",
+        "qty4": "4 nests"
+      },
+      {
+        "name": "Bulgogi Sauce",
+        "qty2": "100g",
+        "qty3": "175g",
+        "qty4": "200g"
+      },
+      {
+        "name": "Soy Sauce",
+        "qty2": "25ml",
+        "qty3": "38ml",
+        "qty4": "50ml"
+      }
+    ],
+    "addOns": [],
+    "pantry": [],
+    "steps": [
+      {
+        "n": 1,
+        "title": "Prep Time",
+        "text": "Halve the pepper and discard the core and seeds. Slice into thin strips. Peel and grate the garlic (or use a garlic press). Trim and thinly slice the spring onions. Zest and cut the lime into wedges. Roughly chop the peanuts. Trim the green beans and chop into thirds."
+      },
+      {
+        "n": 2,
+        "title": "Fry the Chicken",
+        "text": "Bring a large saucepan of water to the boil with 1/4 tsp salt for the noodles. Heat a drizzle of oil in a large frying pan on medium-high heat. Once the oil is hot, add the diced chicken thigh to the pan and season with salt and pepper. Fry until golden brown on the outside, 5-6 mins. IMPORTANT: Wash your hands and equipment after handling raw chicken and its packaging."
+      },
+      {
+        "n": 3,
+        "title": "Cook the Noodles",
+        "text": "When the pan of water is boiling, add the noodles and cook until tender, 3-4 mins. Once cooked, drain in a colander. TIP: Run the noodles under cold water to stop them sticking together."
+      },
+      {
+        "n": 4,
+        "title": "Bring on the Veg",
+        "text": "Add the pepper and green beans to the chicken pan. Stir-fry until they begin to soften, 5-6 mins. Once the veg has softened, stir in the garlic, lime zest, bulgogi sauce and soy sauce. Stir-fry until piping hot, 1-2 mins. IMPORTANT: The chicken is cooked when no longer pink in the middle."
+      },
+      {
+        "n": 5,
+        "title": "Mix it Up",
+        "text": "Once the noodles have cooked, add them to the pan with the chicken. Toss to coat and cook until piping hot, 1-2 mins. TIP: Add a splash of water if the noodles look a little dry."
+      },
+      {
+        "n": 6,
+        "title": "Serve",
+        "text": "Share the bulgogi chicken noodles between your bowls and sprinkle over the peanuts and spring onion for those who'd like them. Serve with a lime wedge on the side for squeezing over. Enjoy!"
+      }
+    ],
+    "tools": "Garlic press, zester, saucepan, frying pan and colander.",
+    "allergens": [
+      "1) Peanut",
+      "8) Egg",
+      "11) Soya",
+      "13) Cereals containing gluten"
+    ],
+    "nutritionPerServing": {
+      "g": "427g",
+      "kj_kcal": "2664 /637",
+      "fat": "20",
+      "sat_fat": "4",
+      "carbs": "76",
+      "sugars": "23",
+      "protein": "37",
+      "salt": "3.95"
+    }
+  },
+  {
+    "key": "chicken-04",
+    "pdf": {
+      "file": "Chicken Recipes Hello Fresh.pdf",
+      "page": 4
+    },
+    "protein": "chicken",
+    "title": null,
+    "dishGuess": "Sweet chilli glazed chicken breast with roasted veg and potato wedges",
+    "ingredients": [
+      {
+        "name": "Potatoes",
+        "qty2": "450g",
+        "qty3": "700g",
+        "qty4": "900g"
+      },
+      {
+        "name": "Red Onion",
+        "qty2": "1",
+        "qty3": "1",
+        "qty4": "2"
+      },
+      {
+        "name": "Carrot",
+        "qty2": "2",
+        "qty3": "3",
+        "qty4": "4"
+      },
+      {
+        "name": "Green Pepper",
+        "qty2": "1",
+        "qty3": "2",
+        "qty4": "2"
+      },
+      {
+        "name": "Flat Leaf Parsley",
+        "qty2": "1 bunch",
+        "qty3": "1 bunch",
+        "qty4": "1 bunch"
+      },
+      {
+        "name": "Chicken Breast",
+        "qty2": "2",
+        "qty3": "3",
+        "qty4": "4"
+      },
+      {
+        "name": "Dried Thyme",
+        "qty2": "1 sachet",
+        "qty3": "1 sachet",
+        "qty4": "2 sachets"
+      },
+      {
+        "name": "Chicken Stock Paste",
+        "qty2": "10g",
+        "qty3": "15g",
+        "qty4": "20g"
+      },
+      {
+        "name": "Sweet Chilli Sauce",
+        "qty2": "32g",
+        "qty3": "64g",
+        "qty4": "64g"
+      }
+    ],
+    "addOns": [
+      {
+        "name": "Bacon Lardons",
+        "qty2": "90g",
+        "qty3": "120g",
+        "qty4": "180g"
+      }
+    ],
+    "pantry": [
+      {
+        "name": "Olive Oil",
+        "qty2": "1 tbsp",
+        "qty3": "1 1/2 tbsp",
+        "qty4": "2 tbsp"
+      },
+      {
+        "name": "Water for the Glaze",
+        "qty2": "50ml",
+        "qty3": "75ml",
+        "qty4": "100ml"
+      }
+    ],
+    "steps": [
+      {
+        "n": 1,
+        "title": "Cook the Wedges",
+        "text": "Preheat your oven to 200°C. Chop the potatoes into 2cm wide wedges (no need to peel). Pop the wedges onto a large baking tray. Drizzle with oil, season with salt and pepper then toss to coat. Spread out in a single layer. TIP: Use two baking trays if necessary. When the oven is hot, roast on the middle shelf until golden, 30-40 mins. Turn halfway through."
+      },
+      {
+        "n": 2,
+        "title": "Prep Time",
+        "text": "Meanwhile, halve and peel the red onion, then cut each half into 3 wedges. Trim the carrots, then halve lengthways (no need to peel). Chop into roughly 1cm wide, 5cm long batons. Halve the pepper and discard the core and seeds. Slice into 1cm wide strips. Roughly chop the parsley (stalks and all)."
+      },
+      {
+        "n": 3,
+        "title": "Marinate the Chicken",
+        "text": "Put the chicken into a bowl with the olive oil (see ingredients for amount) and half the dried thyme. Season with salt and pepper, mix together then set aside. IMPORTANT: Wash your hands and equipment after handling raw chicken and its packaging. Pop the onion, carrots and peppers onto a baking tray. Drizzle with oil, sprinkle on the remaining dried thyme and season with salt and pepper. Toss to coat, then roast on the top shelf of your oven until soft and golden, 25-30 mins. Turn halfway through."
+      },
+      {
+        "n": 4,
+        "title": "Fry the Chicken",
+        "text": "While the veg roasts, heat a drizzle of oil in a large frying pan on medium-high heat. When hot, lay in the chicken and cook until browned on both sides, 3-5 mins each side. Once the veg has been in the oven for 10 mins, pop the chicken on top and roast for the remaining 15-20 mins. Set your pan aside. Once cooked, transfer the chicken to a board. Cover loosely with foil and allow to rest. IMPORTANT: The chicken is cooked when no longer pink in the middle. CUSTOM RECIPE: If you've chosen to add bacon to your meal, add the lardons to the veg baking tray after 10 mins of roasting time. Pop the chicken on top and continue as instructed. IMPORTANT: Wash your hands and equipment after handling raw meat. Cook lardons thoroughly."
+      },
+      {
+        "n": 5,
+        "title": "Make the Glaze",
+        "text": "Meanwhile, pop the (now empty) frying pan back on medium heat. Add the water for the glaze (see ingredients for amount) and chicken stock paste. Bring to a boil, then reduce the heat and simmer for 1-2 mins. Add the sweet chilli sauce and stir well to combine (use a whisk if necessary). Simmer the mixture until thickened and glossy, 3-4 mins, then remove from the heat."
+      },
+      {
+        "n": 6,
+        "title": "Finish and Serve",
+        "text": "When ready, slice each chicken breast into 5 pieces. Add the roasted veg to the wedges' baking tray, sprinkle over the parsley and gently toss together. Transfer to your plates and arrange the chicken on top. Reheat the sweet chilli glaze if needed (add a splash of water if it needs loosening a little), then spoon over the chicken. Enjoy!"
+      }
+    ],
+    "tools": "Baking tray, bowl and frying pan.",
+    "allergens": [],
+    "nutritionPerServing": {
+      "g": "654g",
+      "kj_kcal": "2058 /492",
+      "fat": "8",
+      "sat_fat": "2",
+      "carbs": "61",
+      "sugars": "19",
+      "protein": "46",
+      "salt": "1.37"
+    }
+  },
+  {
+    "key": "chicken-05",
+    "pdf": {
+      "file": "Chicken Recipes Hello Fresh.pdf",
+      "page": 5
+    },
+    "protein": "chicken",
+    "title": null,
+    "dishGuess": "Indonesian-style coconut chicken curry with courgette, ketjap manis and jasmine rice",
+    "ingredients": [
+      {
+        "name": "Echalion Shallot",
+        "qty2": "1",
+        "qty3": "1",
+        "qty4": "2"
+      },
+      {
+        "name": "Courgette",
+        "qty2": "1",
+        "qty3": "2",
+        "qty4": "2"
+      },
+      {
+        "name": "Garlic Clove",
+        "qty2": "1",
+        "qty3": "2",
+        "qty4": "2"
+      },
+      {
+        "name": "Lime",
+        "qty2": "1",
+        "qty3": "1",
+        "qty4": "1"
+      },
+      {
+        "name": "Jasmine Rice",
+        "qty2": "150g",
+        "qty3": "225g",
+        "qty4": "300g"
+      },
+      {
+        "name": "Diced Chicken Thigh",
+        "qty2": "260g",
+        "qty3": "390g",
+        "qty4": "520g"
+      },
+      {
+        "name": "Indonesian Style Spice Mix",
+        "qty2": "2 sachets",
+        "qty3": "2 sachets",
+        "qty4": "4 sachets"
+      },
+      {
+        "name": "Coconut Milk",
+        "qty2": "200ml",
+        "qty3": "400ml",
+        "qty4": "400ml"
+      },
+      {
+        "name": "Ketjap Manis",
+        "qty2": "1 sachet",
+        "qty3": "1 sachet",
+        "qty4": "2 sachets"
+      }
+    ],
+    "addOns": [
+      {
+        "name": "Diced Chicken Breast",
+        "qty2": "260g",
+        "qty3": "390g",
+        "qty4": "520g"
+      }
+    ],
+    "pantry": [
+      {
+        "name": "Water for the Rice",
+        "qty2": "300ml",
+        "qty3": "450ml",
+        "qty4": "600ml"
+      },
+      {
+        "name": "Water for the Curry",
+        "qty2": "50ml",
+        "qty3": "75ml",
+        "qty4": "100ml"
+      }
+    ],
+    "steps": [
+      {
+        "n": 1,
+        "title": "Get Prepped",
+        "text": "Halve, peel and chop the shallot into small pieces. Trim the courgette, then quarter lengthways. Chop widthways into small pieces. Peel and grate the garlic (or use a garlic press). Zest the lime and cut into wedges."
+      },
+      {
+        "n": 2,
+        "title": "Cook the Rice",
+        "text": "Pour the water for the rice (see pantry for amount) into a medium saucepan with a tight-fitting lid. Stir in the rice and 1/4 tsp salt and bring to the boil. Once boiling, turn the heat down to medium and cover with the lid. Leave to cook for 10 mins, then remove the pan from the heat (still covered) and leave to the side for another 10 mins or until ready to serve (the rice will continue to cook in its own steam)."
+      },
+      {
+        "n": 3,
+        "title": "Start the Curry",
+        "text": "Meanwhile, heat a drizzle of oil in a large frying pan on medium-high heat. Once hot, add the diced chicken and season with salt and pepper. Cook until browned all over, 5-6 mins. Turn occasionally. IMPORTANT: Wash your hands and equipment after handling raw chicken and its packaging. Add the shallot and cook until softened, 4-5 mins. Stir in the Indonesian style spice mix and garlic. Cook, stirring, for 1 min. CUSTOM RECIPE: If you've chosen to get diced chicken breast instead of thigh, cook the recipe in the same way."
+      },
+      {
+        "n": 4,
+        "title": "Simmer the Sauce",
+        "text": "Stir in the coconut milk, water for the curry (see pantry for amount) and courgette, then season with salt and pepper. Bring to the boil, then reduce the heat slightly and simmer until the sauce has thickened, the courgette is tender and the chicken is cooked through, 8-10 mins. Stir occasionally. IMPORTANT: The chicken is cooked when no longer pink in the middle."
+      },
+      {
+        "n": 5,
+        "title": "Finish Up",
+        "text": "When the curry is cooked, stir in the ketjap manis, a squeeze of juice from a lime wedge and half the coriander. Add a splash of water if it's a little thick. Taste and season with salt and pepper if needed. Fluff up the rice with a fork and stir through the lime zest."
+      },
+      {
+        "n": 6,
+        "title": "Serve",
+        "text": "When ready, share the rice between your bowls. Top with the chicken curry and serve with the remaining lime wedges for squeezing over. Enjoy!"
+      }
+    ],
+    "tools": "Garlic press, fine grater, saucepan, lid and frying pan.",
+    "allergens": [
+      "11) Soya"
+    ],
+    "nutritionPerServing": {
+      "g": "557g",
+      "kj_kcal": "3131 /748",
+      "fat": "31.2",
+      "sat_fat": "19.6",
+      "carbs": "84.5",
+      "sugars": "16.2",
+      "protein": "40.0",
+      "salt": "1.13"
+    }
+  },
+  {
+    "key": "chicken-06",
+    "pdf": {
+      "file": "Chicken Recipes Hello Fresh.pdf",
+      "page": 6
+    },
+    "protein": "chicken",
+    "title": null,
+    "dishGuess": "Teriyaki chicken stir-fry with green beans and rice",
+    "ingredients": [
+      {
+        "name": "Basmati Rice",
+        "qty2": "150g",
+        "qty3": "225g",
+        "qty4": "300g"
+      },
+      {
+        "name": "Diced Chicken Thigh",
+        "qty2": "280g",
+        "qty3": "420g",
+        "qty4": "560g"
+      },
+      {
+        "name": "Red Onion",
+        "qty2": "1",
+        "qty3": "1",
+        "qty4": "2"
+      },
+      {
+        "name": "Green Beans",
+        "qty2": "80g",
+        "qty3": "150g",
+        "qty4": "150g"
+      },
+      {
+        "name": "Garlic Clove",
+        "qty2": "1",
+        "qty3": "2",
+        "qty4": "2"
+      },
+      {
+        "name": "Teriyaki Sauce",
+        "qty2": "150g",
+        "qty3": "200g",
+        "qty4": "300g"
+      },
+      {
+        "name": "Red Chilli",
+        "qty2": "1/2",
+        "qty3": "3/4",
+        "qty4": "1"
+      },
+      {
+        "name": "Spring Onion",
+        "qty2": "1",
+        "qty3": "2",
+        "qty4": "2"
+      },
+      {
+        "name": "Roasted White Sesame Seeds",
+        "qty2": "5g",
+        "qty3": "7g",
+        "qty4": "10g"
+      }
+    ],
+    "addOns": [],
+    "pantry": [
+      {
+        "name": "Water for the Sauce",
+        "qty2": "50ml",
+        "qty3": "75ml",
+        "qty4": "125ml"
+      }
+    ],
+    "steps": [
+      {
+        "n": 1,
+        "title": "Cook the Rice",
+        "text": "a) Boil a full kettle. When boiling, pour the water into a large saucepan with 1/4 tsp salt on high heat. b) Add the rice and cook for 10-12 mins. c) When cooked, drain in a sieve and pop back in the pan. Cover with a lid and leave to the side until ready to serve."
+      },
+      {
+        "n": 2,
+        "title": "Fry the Chicken",
+        "text": "a) While the rice cooks, heat a large frying pan on medium-high heat with a drizzle of oil. b) When the oil is hot, add the chicken and stir-fry until browned all over, 5-6 mins. IMPORTANT: Wash your hands and equipment after handling raw chicken and its packaging. c) Meanwhile, halve, peel and thinly slice the red onion. Trim the green beans and chop into thirds."
+      },
+      {
+        "n": 3,
+        "title": "Stir-Fry the Veg",
+        "text": "a) Once the chicken has browned, stir in the onion and green beans. b) Stir-fry until the veg has softened, 3-4 mins. c) While the veg cooks, peel and grate the garlic (or use a garlic press). d) Once the veg has softened, add the garlic and stir-fry for 1 min."
+      },
+      {
+        "n": 4,
+        "title": "Add the Sauce",
+        "text": "a) Stir the teriyaki sauce into the pan along with the water for the sauce (see ingredients for amount). b) Lower the heat and simmer until the sauce is sticky, the beans are tender and the chicken is cooked through, 3-4 mins. IMPORTANT: The chicken is cooked when no longer pink in the middle. c) While it simmers, halve the chilli lengthways, deseed and thinly slice. Trim and thinly slice the spring onion."
+      },
+      {
+        "n": 5,
+        "title": "Finish Up",
+        "text": "a) Once cooked, taste the sauce and season with salt and pepper if needed. b) Stir in the sesame seeds. c) Add a splash of water if it needs loosening, then remove from the heat."
+      },
+      {
+        "n": 6,
+        "title": "Serve",
+        "text": "a) Fluff up the rice and serve with the teriyaki chicken on top. b) Sprinkle over the spring onion and chilli (add less chilli if you don't like heat). Enjoy!"
+      }
+    ],
+    "tools": "Kettle, saucepan, sieve and frying pan.",
+    "allergens": [
+      "3) Sesame",
+      "11) Soya"
+    ],
+    "nutritionPerServing": {
+      "g": "402g",
+      "kj_kcal": "2862 /684",
+      "fat": "16.3",
+      "sat_fat": "4.0",
+      "carbs": "94.6",
+      "sugars": "28.7",
+      "protein": "38.8",
+      "salt": "4.13"
+    }
+  },
+  {
+    "key": "chicken-07",
+    "pdf": {
+      "file": "Chicken Recipes Hello Fresh.pdf",
+      "page": 7
+    },
+    "protein": "chicken",
+    "title": null,
+    "dishGuess": "Roast skin-on chicken breast with chilli and chive creme fraiche sauce, potatoes and spinach",
+    "ingredients": [
+      {
+        "name": "Chicken Breast Skin-on",
+        "qty2": "2",
+        "qty3": "3",
+        "qty4": "4"
+      },
+      {
+        "name": "Potatoes",
+        "qty2": "450g",
+        "qty3": "700g",
+        "qty4": "900g"
+      },
+      {
+        "name": "Baby Spinach",
+        "qty2": "100g",
+        "qty3": "150g",
+        "qty4": "200g"
+      },
+      {
+        "name": "Red Chilli",
+        "qty2": "1/2",
+        "qty3": "3/4",
+        "qty4": "1"
+      },
+      {
+        "name": "Chives",
+        "qty2": "1 bunch",
+        "qty3": "1 bunch",
+        "qty4": "1 bunch"
+      },
+      {
+        "name": "Garlic Clove",
+        "qty2": "1",
+        "qty3": "2",
+        "qty4": "2"
+      },
+      {
+        "name": "Chicken Stock Paste",
+        "qty2": "5g",
+        "qty3": "7g",
+        "qty4": "10g"
+      },
+      {
+        "name": "Creme Fraiche",
+        "qty2": "75g",
+        "qty3": "120g",
+        "qty4": "150g"
+      }
+    ],
+    "addOns": [],
+    "pantry": [
+      {
+        "name": "Water for the Sauce",
+        "qty2": "75ml",
+        "qty3": "100ml",
+        "qty4": "150ml"
+      },
+      {
+        "name": "Butter",
+        "qty2": "15g",
+        "qty3": "20g",
+        "qty4": "30g"
+      }
+    ],
+    "steps": [
+      {
+        "n": 1,
+        "title": "Roast the Chicken",
+        "text": "a) Preheat your oven to 240°C/220°C fan/gas mark 9. Boil a full kettle. b) Heat a drizzle of oil in a frying pan on high heat. Once hot, lay the chicken into the pan, skin-side down. Season with salt and pepper. Fry until golden, 3-4 mins, then turn and cook for 1 min on the other side. c) Transfer the chicken to a baking tray, skin-side up, then roast on the top shelf of your oven until cooked, 12-15 mins. Set the pan aside. IMPORTANT: Wash your hands and equipment after handling raw chicken and its packaging. The chicken is cooked when no longer pink in the middle."
+      },
+      {
+        "n": 2,
+        "title": "Prep the Potatoes",
+        "text": "a) Meanwhile, fill a large saucepan with boiling water from your kettle and return to the boil with 1/2 tsp salt. b) Chop the potatoes into 2cm chunks (no need to peel) and add to the pan. c) Cook until you can easily slip a knife through, 12-15 mins. Add the spinach for the final min of cooking time. d) Drain well in a colander and return to the pan, off the heat. Cover with the lid to keep warm."
+      },
+      {
+        "n": 3,
+        "title": "Chop and Grate",
+        "text": "a) While the potatoes cook, halve, deseed and finely chop the chilli. b) Finely chop the chives (use scissors if easier). c) Peel and grate the garlic (or use a garlic press). d) Return the (now empty) frying pan to medium heat. Add a drizzle of oil if the pan is dry."
+      },
+      {
+        "n": 4,
+        "title": "Make the Sauce",
+        "text": "a) When hot, add the chilli (add less if you don't like too much heat) and garlic to the pan and stir-fry for 1 min. b) Stir in the water for the sauce (see ingredients for amount) and chicken stock paste, then bring to the boil and simmer until slightly reduced, 2 mins. c) Mix in the creme fraiche and three quarters of the chives. Season to taste with pepper, then remove from the heat."
+      },
+      {
+        "n": 5,
+        "title": "Finish Up",
+        "text": "a) When the chicken is almost cooked, gently reheat the sauce. Add a splash of hot water if it needs loosening. b) Season the cooked spinach and potatoes with salt and pepper. Add the butter (see ingredients for amount) and stir to combine."
+      },
+      {
+        "n": 6,
+        "title": "Serve",
+        "text": "a) Cut the chicken widthways into 2cm slices, then transfer to your plates. b) Share out the spinach and potatoes alongside, then spoon the chilli and chive sauce over the chicken. c) Finish with a sprinkling of the remaining chives. Enjoy!"
+      }
+    ],
+    "tools": "Kettle, frying pan, baking tray, saucepan, colander, lid, kitchen scissors and garlic press.",
+    "allergens": [
+      "7) Milk"
+    ],
+    "nutritionPerServing": {
+      "g": "544g",
+      "kj_kcal": "2414 /577",
+      "fat": "25.7",
+      "sat_fat": "13.3",
+      "carbs": "42.4",
+      "sugars": "3.8",
+      "protein": "45.9",
+      "salt": "0.87"
+    }
+  },
+  {
+    "key": "chicken-08",
+    "pdf": {
+      "file": "Chicken Recipes Hello Fresh.pdf",
+      "page": 8
+    },
+    "protein": "chicken",
+    "title": null,
+    "dishGuess": "Chicken masala curry with ginger rice and mustard seed broccoli",
+    "ingredients": [
+      {
+        "name": "Ginger",
+        "qty2": "1",
+        "qty3": "1",
+        "qty4": "2"
+      },
+      {
+        "name": "Basmati Rice",
+        "qty2": "150g",
+        "qty3": "225g",
+        "qty4": "300g"
+      },
+      {
+        "name": "Diced Chicken Thigh",
+        "qty2": "260g",
+        "qty3": "390g",
+        "qty4": "520g"
+      },
+      {
+        "name": "Garlic Clove",
+        "qty2": "2",
+        "qty3": "3",
+        "qty4": "4"
+      },
+      {
+        "name": "Tenderstem® Broccoli",
+        "qty2": "80g",
+        "qty3": "150g",
+        "qty4": "150g"
+      },
+      {
+        "name": "Tomato Puree",
+        "qty2": "30g",
+        "qty3": "45g",
+        "qty4": "60g"
+      },
+      {
+        "name": "North Indian Style Spice Mix",
+        "qty2": "1 sachet",
+        "qty3": "1 sachet",
+        "qty4": "2 sachets"
+      },
+      {
+        "name": "Chicken Stock Paste",
+        "qty2": "10g",
+        "qty3": "15g",
+        "qty4": "20g"
+      },
+      {
+        "name": "Mustard Seeds",
+        "qty2": "1 sachet",
+        "qty3": "1 sachet",
+        "qty4": "2 sachets"
+      },
+      {
+        "name": "Creme Fraiche",
+        "qty2": "75g",
+        "qty3": "150g",
+        "qty4": "150g"
+      },
+      {
+        "name": "Unsalted Butter",
+        "qty2": "20g",
+        "qty3": "30g",
+        "qty4": "40g"
+      }
+    ],
+    "addOns": [
+      {
+        "name": "Diced Chicken Breast",
+        "qty2": "280g",
+        "qty3": "420g",
+        "qty4": "560g"
+      }
+    ],
+    "pantry": [
+      {
+        "name": "Sugar for the Sauce",
+        "qty2": "1/2 tsp",
+        "qty3": "3/4 tsp",
+        "qty4": "1 tsp"
+      },
+      {
+        "name": "Water for the Sauce",
+        "qty2": "100ml",
+        "qty3": "150ml",
+        "qty4": "200ml"
+      }
+    ],
+    "steps": [
+      {
+        "n": 1,
+        "title": "Cook the Ginger Rice",
+        "text": "a) Boil a full kettle. b) Peel and halve the ginger. TIP: Use a teaspoon to easily scrape away the peel. c) Pour the boiled water into a large saucepan with 1/4 tsp salt on high heat. Add the rice and half the ginger and cook for 10-12 mins. d) Once cooked, drain in a sieve and pop back in the pan. Cover with a lid and leave to the side until ready to serve."
+      },
+      {
+        "n": 2,
+        "title": "Fry the Chicken",
+        "text": "a) Meanwhile, heat a drizzle of oil in a large frying pan on medium-high heat. b) Once hot, add the chicken and season with salt and pepper. Stir-fry until golden brown, 5-6 mins. IMPORTANT: Wash your hands and equipment after handling raw chicken and its packaging. c) While the chicken cooks, grate the remaining ginger. Peel and grate the garlic (or use a garlic press). Chop the broccoli in half widthways. CUSTOM RECIPE: If you've chosen to get diced chicken breast instead of thigh, cook the recipe in the same way."
+      },
+      {
+        "n": 3,
+        "title": "Simmer and Spice",
+        "text": "a) Once the chicken has browned, stir in the tomato puree, North Indian style spice mix, grated ginger and half the garlic. b) Pour in the sugar and water for the sauce (see pantry for both amounts). Stir in the chicken stock paste. c) Bring to the boil and simmer until reduced by half, 3-5 mins."
+      },
+      {
+        "n": 4,
+        "title": "Fry the Broccoli",
+        "text": "a) While everything cooks, heat a drizzle of oil in another frying pan on medium-high heat. b) Once hot, add the broccoli. Season with salt and pepper, then stir-fry until starting to char, 2-3 mins. c) Stir in the mustard seeds and remaining garlic and cook for 1 min. d) Add a splash of water and immediately cover with a lid or some foil. Allow to cook until the broccoli is tender, 3-4 mins. Drain any excess water, then remove from the heat and keep covered."
+      },
+      {
+        "n": 5,
+        "title": "Finish the Curry",
+        "text": "a) Once the sauce has reduced, stir in the creme fraiche. b) Bring to the boil, then stir in the butter until melted. Remove from the heat. IMPORTANT: The chicken is cooked when no longer pink in the middle. c) Taste and add salt and pepper if needed."
+      },
+      {
+        "n": 6,
+        "title": "Serve",
+        "text": "a) Remove and discard the ginger from the rice and share between your bowls. b) Top with the chicken masala curry and scatter over the mustard seed broccoli. Enjoy!"
+      }
+    ],
+    "tools": "Kettle, saucepan, sieve, lid, frying pan and fine grater.",
+    "allergens": [
+      "7) Milk",
+      "9) Mustard"
+    ],
+    "nutritionPerServing": {
+      "g": "338g",
+      "kj_kcal": "3115 /745",
+      "fat": "35.1",
+      "sat_fat": "16.6",
+      "carbs": "70.2",
+      "sugars": "6.5",
+      "protein": "40.0",
+      "salt": "1.41"
+    }
+  },
+  {
+    "key": "chicken-09",
+    "pdf": {
+      "file": "Chicken Recipes Hello Fresh.pdf",
+      "page": 9
+    },
+    "protein": "chicken",
+    "title": null,
+    "dishGuess": "Creamy coconut, ginger and tomato chicken stew with spinach, lime and rice",
+    "ingredients": [
+      {
+        "name": "Basmati Rice",
+        "qty2": "150g",
+        "qty3": "225g",
+        "qty4": "300g"
+      },
+      {
+        "name": "Diced Chicken Breast",
+        "qty2": "260g",
+        "qty3": "390g",
+        "qty4": "520g"
+      },
+      {
+        "name": "Garlic Clove",
+        "qty2": "2",
+        "qty3": "3",
+        "qty4": "4"
+      },
+      {
+        "name": "Lime",
+        "qty2": "1/2",
+        "qty3": "1",
+        "qty4": "1"
+      },
+      {
+        "name": "Ginger Puree",
+        "qty2": "15g",
+        "qty3": "15g",
+        "qty4": "30g"
+      },
+      {
+        "name": "Tomato Puree",
+        "qty2": "30g",
+        "qty3": "60g",
+        "qty4": "60g"
+      },
+      {
+        "name": "Coconut Milk",
+        "qty2": "200ml",
+        "qty3": "400ml",
+        "qty4": "400ml"
+      },
+      {
+        "name": "Chicken Stock Paste",
+        "qty2": "10g",
+        "qty3": "15g",
+        "qty4": "20g"
+      },
+      {
+        "name": "Baby Spinach",
+        "qty2": "100g",
+        "qty3": "150g",
+        "qty4": "200g"
+      },
+      {
+        "name": "Soy Sauce",
+        "qty2": "15ml",
+        "qty3": "15ml",
+        "qty4": "30ml"
+      }
+    ],
+    "addOns": [],
+    "pantry": [
+      {
+        "name": "Sugar for the Sauce",
+        "qty2": "1 tsp",
+        "qty3": "1 1/2 tsp",
+        "qty4": "2 tsp"
+      },
+      {
+        "name": "Water for the Sauce",
+        "qty2": "75ml",
+        "qty3": "100ml",
+        "qty4": "150ml"
+      }
+    ],
+    "steps": [
+      {
+        "n": 1,
+        "title": "Get Frying",
+        "text": "a) Boil a full kettle. b) While it boils, heat a drizzle of oil in a frying pan on medium-high heat. c) Once hot, add the chicken and season with salt and pepper. Fry until golden brown on the outside and cooked through, 8-10 mins. IMPORTANT: Wash your hands and equipment after handling raw chicken and its packaging. The chicken is cooked when no longer pink in the middle."
+      },
+      {
+        "n": 2,
+        "title": "Prep Time",
+        "text": "a) While the chicken cooks, peel and grate the garlic (or use a garlic press). b) Zest and halve the lime."
+      },
+      {
+        "n": 3,
+        "title": "Cook the Rice",
+        "text": "a) Once the water has boiled, pour into a large saucepan with 1/4 tsp salt on high heat. b) Add the rice and cook for 10-12 mins. c) Once cooked, drain in a sieve and pop back into the pan. Cover with a lid and leave to the side until ready to serve."
+      },
+      {
+        "n": 4,
+        "title": "Simmer and Spice",
+        "text": "a) Once the chicken is cooked, stir in the garlic, ginger puree and tomato puree. Cook for 1 min. b) Pour in the coconut milk, chicken stock paste, sugar and water for the sauce (see pantry for both amounts), then stir together. c) Bring to the boil, then lower the heat and simmer until the sauce has thickened, 4-5 mins."
+      },
+      {
+        "n": 5,
+        "title": "Add the Spinach",
+        "text": "a) Once thickened, stir the spinach into the stew a handful at a time until wilted and piping hot, 1-2 mins. b) Remove from the heat, squeeze in some of the lime juice and stir in the soy sauce. c) Taste and add more lime if needed and add a splash more water if it's a bit too thick."
+      },
+      {
+        "n": 6,
+        "title": "Serve",
+        "text": "a) Share the rice between your bowls and spoon the chicken stew on top. b) Finish with a sprinkling of lime zest. Enjoy!"
+      }
+    ],
+    "tools": "Kettle, frying pan, garlic press, fine grater, saucepan, sieve and lid.",
+    "allergens": [
+      "11) Soya",
+      "13) Cereals containing gluten"
+    ],
+    "nutritionPerServing": {
+      "g": "413g",
+      "kj_kcal": "2724 /651",
+      "fat": "20.8",
+      "sat_fat": "17.0",
+      "carbs": "70.7",
+      "sugars": "7.0",
+      "protein": "43.6",
+      "salt": "3.24"
+    }
+  },
+  {
+    "key": "chicken-10",
+    "pdf": {
+      "file": "Chicken Recipes Hello Fresh.pdf",
+      "page": 10
+    },
+    "protein": "chicken",
+    "title": null,
+    "dishGuess": "Coronation-style chicken curry with green beans, mango chutney, soured cream and rice",
+    "ingredients": [
+      {
+        "name": "Basmati Rice",
+        "qty2": "150g",
+        "qty3": "225g",
+        "qty4": "300g"
+      },
+      {
+        "name": "Echalion Shallot",
+        "qty2": "1",
+        "qty3": "2",
+        "qty4": "2"
+      },
+      {
+        "name": "Green Beans",
+        "qty2": "80g",
+        "qty3": "150g",
+        "qty4": "150g"
+      },
+      {
+        "name": "Garlic Clove",
+        "qty2": "1",
+        "qty3": "2",
+        "qty4": "2"
+      },
+      {
+        "name": "Coriander",
+        "qty2": "1 bunch",
+        "qty3": "1 bunch",
+        "qty4": "1 bunch"
+      },
+      {
+        "name": "Diced Chicken Breast",
+        "qty2": "280g",
+        "qty3": "420g",
+        "qty4": "560g"
+      },
+      {
+        "name": "Curry Powder",
+        "qty2": "1 sachet",
+        "qty3": "1 sachet",
+        "qty4": "2 sachets"
+      },
+      {
+        "name": "Mango Chutney",
+        "qty2": "1 sachet",
+        "qty3": "1 1/2 sachets",
+        "qty4": "2 sachets"
+      },
+      {
+        "name": "Chicken Stock Paste",
+        "qty2": "10g",
+        "qty3": "15g",
+        "qty4": "20g"
+      },
+      {
+        "name": "Soured Cream",
+        "qty2": "150g",
+        "qty3": "225g",
+        "qty4": "300g"
+      }
+    ],
+    "addOns": [],
+    "pantry": [
+      {
+        "name": "Water for the Rice",
+        "qty2": "300ml",
+        "qty3": "450ml",
+        "qty4": "600ml"
+      },
+      {
+        "name": "Water for the Sauce",
+        "qty2": "100ml",
+        "qty3": "175ml",
+        "qty4": "250ml"
+      }
+    ],
+    "steps": [
+      {
+        "n": 1,
+        "title": "Cook the Rice",
+        "text": "Pour the cold water for the rice (see ingredients for amount) into a medium saucepan with a tight-fitting lid. Stir in the rice and 1/4 tsp salt and bring to the boil. Once boiling, turn the heat down to medium and cover with the lid. Leave to cook for 10 mins, then remove the pan from the heat (still covered) and leave to the side for another 10 mins or until ready to serve (the rice will continue to cook in its own steam)."
+      },
+      {
+        "n": 2,
+        "title": "Get Prepped",
+        "text": "While the rice cooks, halve, peel and thinly slice the shallot. Trim the green beans and cut into thirds. Peel and grate the garlic (or use a garlic press). Roughly chop the coriander (stalks and all)."
+      },
+      {
+        "n": 3,
+        "title": "Fry the Chicken",
+        "text": "Heat a drizzle of oil in a large frying pan on medium-high heat. Once hot, add the diced chicken and season with salt and pepper. Stir-fry until browned all over, 5-6 mins. TIP: Fry in batches if your pan is small - you want it to fry, not stew. IMPORTANT: Wash your hands and equipment after handling raw chicken and its packaging. Once the chicken is browned, add the shallot to the pan and cook, stirring frequently, until softened, 3-4 mins."
+      },
+      {
+        "n": 4,
+        "title": "Simmer your Sauce",
+        "text": "Stir in the garlic, curry powder and mango chutney to coat the chicken and cook for 1 min. Pour in the water for the sauce (see ingredients for amount) and stir in the chicken stock paste. Add the beans, bring to the boil, then reduce the heat to medium. Cover with a lid or some foil and simmer until the beans are tender, about 5-7 mins."
+      },
+      {
+        "n": 5,
+        "title": "Finish Up",
+        "text": "Once the beans are tender and the chicken is cooked, remove the lid and stir in the soured cream. Bring to the boil, then remove from the heat. IMPORTANT: The chicken is cooked when no longer pink in the middle. Stir in half the coriander. Taste and add salt and pepper if needed."
+      },
+      {
+        "n": 6,
+        "title": "Serve",
+        "text": "When ready, fluff up the rice with a fork and share between your bowls. Serve with the coronation chicken on top and the remaining coriander sprinkled over. Enjoy!"
+      }
+    ],
+    "tools": "Saucepan, lid, garlic press, frying pan, lid and aluminium foil.",
+    "allergens": [
+      "7) Milk"
+    ],
+    "nutritionPerServing": {
+      "g": "390g",
+      "kj_kcal": "2711 /648",
+      "fat": "17.6",
+      "sat_fat": "9.4",
+      "carbs": "77.1",
+      "sugars": "14.9",
+      "protein": "44.4",
+      "salt": "1.41"
+    }
+  },
+  {
+    "key": "chicken-11",
+    "pdf": {
+      "file": "Chicken Recipes Hello Fresh.pdf",
+      "page": 11
+    },
+    "protein": "chicken",
+    "title": null,
+    "dishGuess": "Chicken masala-style curry with ginger rice and mustard seed green beans",
+    "ingredients": [
+      {
+        "name": "Ginger",
+        "qty2": "1",
+        "qty3": "1",
+        "qty4": "2"
+      },
+      {
+        "name": "Basmati Rice",
+        "qty2": "150g",
+        "qty3": "225g",
+        "qty4": "300g"
+      },
+      {
+        "name": "Diced Chicken Thigh",
+        "qty2": "280g",
+        "qty3": "420g",
+        "qty4": "560g"
+      },
+      {
+        "name": "Garlic Clove",
+        "qty2": "2",
+        "qty3": "3",
+        "qty4": "4"
+      },
+      {
+        "name": "Green Beans",
+        "qty2": "80g",
+        "qty3": "150g",
+        "qty4": "150g"
+      },
+      {
+        "name": "Tomato Puree",
+        "qty2": "1 sachet",
+        "qty3": "1 1/2 sachets",
+        "qty4": "2 sachets"
+      },
+      {
+        "name": "North Indian Style Spice Mix",
+        "qty2": "1 sachet",
+        "qty3": "1 sachet",
+        "qty4": "2 sachets"
+      },
+      {
+        "name": "Chicken Stock Paste",
+        "qty2": "10g",
+        "qty3": "15g",
+        "qty4": "20g"
+      },
+      {
+        "name": "Mustard Seeds",
+        "qty2": "1 sachet",
+        "qty3": "1 sachet",
+        "qty4": "2 sachets"
+      },
+      {
+        "name": "Double Cream",
+        "qty2": "75g",
+        "qty3": "150g",
+        "qty4": "150g"
+      },
+      {
+        "name": "Unsalted Butter",
+        "qty2": "30g",
+        "qty3": "45g",
+        "qty4": "60g"
+      }
+    ],
+    "addOns": [
+      {
+        "name": "Diced Chicken Breast",
+        "qty2": "280g",
+        "qty3": "420g",
+        "qty4": "560g"
+      }
+    ],
+    "pantry": [
+      {
+        "name": "Sugar",
+        "qty2": "1/2 tsp",
+        "qty3": "3/4 tsp",
+        "qty4": "1 tsp"
+      },
+      {
+        "name": "Water for the Sauce",
+        "qty2": "100ml",
+        "qty3": "150ml",
+        "qty4": "200ml"
+      }
+    ],
+    "steps": [
+      {
+        "n": 1,
+        "title": "Cook the Rice",
+        "text": "a) Boil a full kettle. b) Peel and halve the ginger. TIP: Use a teaspoon to easily scrape away the peel. c) When boiling, pour the water into a large saucepan with 1/4 tsp salt on high heat. Add the rice and half the ginger and cook for 10-12 mins. d) Drain in a sieve and pop back in the pan. Cover with a lid and leave to the side until ready to serve."
+      },
+      {
+        "n": 2,
+        "title": "Get Frying",
+        "text": "a) Meanwhile, heat a drizzle of oil in a frying pan on medium-high heat. b) Once hot, add the chicken and season with salt and pepper. Stir-fry until golden brown, 4-5 mins. IMPORTANT: Wash your hands and equipment after handling raw chicken and its packaging. c) While the chicken cooks, grate the remaining ginger. Peel and grate the garlic (or use a garlic press). Trim the green beans. CUSTOM RECIPE: If you've chosen to get diced chicken breast instead of thigh, cook the recipe in the same way."
+      },
+      {
+        "n": 3,
+        "title": "Simmer and Spice",
+        "text": "a) Once the chicken has browned, add the tomato puree, North Indian style spice mix, grated ginger and half the garlic. b) Stir together, then pour in the sugar and water for the sauce (see ingredients for both amounts). Stir in the chicken stock paste. c) Bring to the boil and simmer until reduced by half, 3-5 mins."
+      },
+      {
+        "n": 4,
+        "title": "Bring on the Beans",
+        "text": "a) While everything cooks, heat a drizzle of oil in another frying pan on medium-high heat. b) Once hot, add the green beans. Season with salt and pepper, then stir-fry until starting to char, 2-3 mins. c) Stir in the mustard seeds and remaining garlic and cook for 1 min. d) Add a splash of water and immediately cover with a lid or some foil. Allow to cook until the beans are tender, 4-5 mins. Drain, then remove from the heat and keep covered."
+      },
+      {
+        "n": 5,
+        "title": "Finish the Curry",
+        "text": "a) Once the sauce has reduced, stir in the cream. b) Bring to the boil, then stir in the butter until melted. Remove from the heat. IMPORTANT: The chicken is cooked when no longer pink in the middle. c) Taste and add salt and pepper if needed."
+      },
+      {
+        "n": 6,
+        "title": "Serve",
+        "text": "a) Remove the ginger from the rice and spoon the rice into bowls. b) Top with the curry and scatter over the mustard seed green beans. Enjoy!"
+      }
+    ],
+    "tools": "Kettle, saucepan, sieve, lid, frying pan, grater, garlic press and aluminium foil.",
+    "allergens": [
+      "7) Milk",
+      "9) Mustard"
+    ],
+    "nutritionPerServing": {
+      "g": "348g",
+      "kj_kcal": "3535 /845",
+      "fat": "46",
+      "sat_fat": "23",
+      "carbs": "69",
+      "sugars": "6",
+      "protein": "39",
+      "salt": "1.15"
+    }
+  },
+  {
+    "key": "chicken-12",
+    "pdf": {
+      "file": "Chicken Recipes Hello Fresh.pdf",
+      "page": 12
+    },
+    "protein": "chicken",
+    "title": null,
+    "dishGuess": "Korma-style chicken curry with spinach, mango chutney, coriander rice",
+    "ingredients": [
+      {
+        "name": "Basmati Rice",
+        "qty2": "150g",
+        "qty3": "225g",
+        "qty4": "300g"
+      },
+      {
+        "name": "Red Onion",
+        "qty2": "1",
+        "qty3": "1",
+        "qty4": "2"
+      },
+      {
+        "name": "Garlic Clove",
+        "qty2": "1",
+        "qty3": "2",
+        "qty4": "2"
+      },
+      {
+        "name": "Red Chilli",
+        "qty2": "1/2",
+        "qty3": "3/4",
+        "qty4": "1"
+      },
+      {
+        "name": "Korma Style Paste",
+        "qty2": "1 sachet",
+        "qty3": "1 1/2 sachets",
+        "qty4": "2 sachets"
+      },
+      {
+        "name": "North Indian Style Spice Mix",
+        "qty2": "1 sachet",
+        "qty3": "1 sachet",
+        "qty4": "2 sachets"
+      },
+      {
+        "name": "Diced Chicken Thigh",
+        "qty2": "280g",
+        "qty3": "420g",
+        "qty4": "560g"
+      },
+      {
+        "name": "Tomato Passata",
+        "qty2": "1 carton",
+        "qty3": "1 1/2 cartons",
+        "qty4": "2 cartons"
+      },
+      {
+        "name": "Chicken Stock Paste",
+        "qty2": "10g",
+        "qty3": "15g",
+        "qty4": "20g"
+      },
+      {
+        "name": "Coriander",
+        "qty2": "1 bunch",
+        "qty3": "1 bunch",
+        "qty4": "1 bunch"
+      },
+      {
+        "name": "Baby Spinach",
+        "qty2": "100g",
+        "qty3": "100g",
+        "qty4": "200g"
+      },
+      {
+        "name": "Mango Chutney",
+        "qty2": "1 sachet",
+        "qty3": "2 sachets",
+        "qty4": "2 sachets"
+      }
+    ],
+    "addOns": [],
+    "pantry": [
+      {
+        "name": "Water for the Sauce",
+        "qty2": "100ml",
+        "qty3": "150ml",
+        "qty4": "200ml"
+      },
+      {
+        "name": "Butter",
+        "qty2": "20g",
+        "qty3": "30g",
+        "qty4": "40g"
+      }
+    ],
+    "steps": [
+      {
+        "n": 1,
+        "title": "Cook the Rice",
+        "text": "a) Boil a full kettle. b) When boiling, pour the water into a large saucepan with 1/4 tsp salt on high heat. Add the rice and cook for 10-12 mins. c) Drain in a sieve and pop back in the pan. Cover with a lid and leave to the side until ready to serve."
+      },
+      {
+        "n": 2,
+        "title": "Get Prepped",
+        "text": "a) While the rice cooks, halve, peel and chop the red onion into small pieces. b) Peel and grate the garlic (or use a garlic press). c) Halve the chilli lengthways, deseed, then finely chop."
+      },
+      {
+        "n": 3,
+        "title": "Fry the Onion",
+        "text": "a) Heat a drizzle of oil in a large frying pan on a medium-high heat. b) Once hot, add the onion and cook, stirring, until softened, 3-4 mins."
+      },
+      {
+        "n": 4,
+        "title": "Build the Flavour",
+        "text": "a) Add the korma style paste, North Indian style spice mix, garlic and half the red chilli (careful, it's hot - add less if you don't like heat). b) Cook, stirring, for 1 min, then add the chicken, passata, water for the sauce (see ingredients for amount) and chicken stock paste, then bring to a simmer. IMPORTANT: Wash your hands and equipment after handling raw chicken and its packaging. c) Season with salt and pepper and simmer until thickened, 8-10 mins. d) Meanwhile, roughly chop the coriander (stalks and all)."
+      },
+      {
+        "n": 5,
+        "title": "Finish Up",
+        "text": "a) Once thickened, add the spinach to the sauce a handful at a time until wilted and piping hot, 1-2 mins. b) Simmer until the sauce has reduced slightly, 3-4 mins. IMPORTANT: The chicken is cooked when no longer pink in the middle. c) Stir through the mango chutney, butter (see ingredients for amount) and half the coriander. d) Taste and season with salt and pepper if needed."
+      },
+      {
+        "n": 6,
+        "title": "Serve",
+        "text": "a) Fluff up the rice with a fork and stir through the remaining coriander. b) Divide the rice and curry between your bowls. c) Top with the remaining chilli. Enjoy!"
+      }
+    ],
+    "tools": "Kettle, saucepan, lid, sieve, garlic press and frying pan.",
+    "allergens": [
+      "9) Mustard"
+    ],
+    "nutritionPerServing": {
+      "g": "544g",
+      "kj_kcal": "3228 /771",
+      "fat": "29",
+      "sat_fat": "10",
+      "carbs": "86",
+      "sugars": "20",
+      "protein": "41",
+      "salt": "3.48"
+    }
+  }
+]

@@ -12,3 +12,4 @@ data/user.json
 data/user.json.tmp
 __pycache__/
 .venv/
+backups/
