@@ -1,12 +1,13 @@
 /// <reference lib="webworker" />
 import { Serwist, type PrecacheEntry, type SerwistGlobalConfig } from "serwist";
+import { PHOTO_CACHE, pointerUrl } from "@/lib/photo-cache";
 
 /**
  * Service worker: lets the app open without a connection.
  *
  * The build's scripts, styles, fonts and the /offline page are saved up front.
  * Pages come from the network when it answers in time, otherwise from the
- * saved /offline page. API calls are never touched here: lib/local-db.ts and
+ * saved /offline page. Photos come from lib/photo-cache.ts. API calls are never touched here: lib/local-db.ts and
  * lib/op-queue.ts look after the data.
  */
 declare global {
@@ -45,6 +46,20 @@ async function fromNetwork(request: Request): Promise<Response> {
   }
 }
 
+/** Saved photo first; for full-size ones, the lighter copy if offline. */
+async function photo(request: Request): Promise<Response> {
+  const cache = await caches.open(PHOTO_CACHE);
+  const saved = await cache.match(request.url);
+  if (saved) return saved;
+  const pointer = await cache.match(pointerUrl(request.url));
+  if (!pointer) return fetch(request);
+  try {
+    return await fromNetwork(request);
+  } catch {
+    return (await cache.match(await pointer.text())) ?? Response.error();
+  }
+}
+
 const serwist: Serwist = new Serwist({
   precacheEntries: self.__SW_MANIFEST,
   precacheOptions: {
@@ -56,6 +71,10 @@ const serwist: Serwist = new Serwist({
   skipWaiting: true,
   clientsClaim: true,
   runtimeCaching: [
+    {
+      matcher: ({ request, sameOrigin }) => !sameOrigin && request.destination === "image",
+      handler: ({ request }) => photo(request),
+    },
     {
       matcher: ({ request, sameOrigin, url }) =>
         sameOrigin &&
