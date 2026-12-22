@@ -1,5 +1,6 @@
 import { readLocal, writeLocal } from "./local-db";
 import { opTimeout } from "./op-queue";
+import { apiFetch } from "./sync-status";
 import type { Recipe } from "./types";
 
 /**
@@ -120,7 +121,7 @@ export const recipeStore = createRecipeStore({
   read: () => readLocal("recipes"),
   write: (recipes) => void writeLocal("recipes", recipes),
   fetch: async () => {
-    const res = await fetch("/api/recipes", { cache: "no-store", signal: opTimeout() });
+    const res = await apiFetch("/api/recipes", { cache: "no-store", signal: opTimeout() });
     return { status: res.status, body: res.ok ? await res.json() : null };
   },
 });

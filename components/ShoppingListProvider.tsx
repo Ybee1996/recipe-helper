@@ -34,6 +34,7 @@ import {
   type ShoppingSnapshot,
 } from "@/lib/shopping-list";
 import { OpQueue } from "@/lib/op-queue";
+import { syncStatus } from "@/lib/sync-status";
 import { recordShoppingHistory } from "@/lib/shopping-history";
 import {
   MAX_CUSTOM_AISLES,
@@ -174,6 +175,9 @@ export function ShoppingListProvider({
     () =>
       new OpQueue<ShoppingListOp, ShoppingSnapshot>({
         storageKey: SHOPPING_QUEUE_KEY,
+        onSize: (size) => syncStatus.setQueueSize(SHOPPING_QUEUE_KEY, size),
+        onRefused: () =>
+          syncStatus.update({ refused: syncStatus.getState().refused + 1 }),
         send: async (op) => {
           const next = await postShoppingListOp(op);
           markShoppingListSynced();

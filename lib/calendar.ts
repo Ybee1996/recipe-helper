@@ -1,5 +1,6 @@
 import { parseImageFocus } from "./image-focus";
 import { HttpError, opTimeout } from "./op-queue";
+import { apiFetch } from "./sync-status";
 import type { ImageFocus } from "./types";
 
 export interface CalendarEntry {
@@ -354,7 +355,7 @@ export async function fetchCalendar(): Promise<{
   entries: CalendarEntry[];
   recipes: CalendarRecipeOption[];
 }> {
-  const res = await fetch("/api/calendar", {
+  const res = await apiFetch("/api/calendar", {
     cache: "no-store",
     signal: opTimeout(),
   });
@@ -368,7 +369,7 @@ export async function postCalendarOp(
   entries: CalendarEntry[];
   recipes: CalendarRecipeOption[];
 }> {
-  const res = await fetch("/api/calendar", {
+  const res = await apiFetch("/api/calendar", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     cache: "no-store",
