@@ -332,7 +332,7 @@ export function applyCalendarOpLocally(
   }
 }
 
-function parsePayload(value: unknown): {
+export function parseCalendar(value: unknown): {
   entries: CalendarEntry[];
   recipes: CalendarRecipeOption[];
 } {
@@ -359,7 +359,7 @@ export async function fetchCalendar(): Promise<{
     signal: opTimeout(),
   });
   if (!res.ok) throw new Error("Could not load calendar");
-  return parsePayload(await res.json());
+  return parseCalendar(await res.json());
 }
 
 export async function postCalendarOp(
@@ -376,5 +376,5 @@ export async function postCalendarOp(
     signal: opTimeout(),
   });
   if (!res.ok) throw new HttpError(res.status, "Could not save calendar");
-  return parsePayload(await res.json());
+  return parseCalendar(await res.json());
 }

@@ -1,9 +1,9 @@
-import { notFound } from "next/navigation";
-import { RecipeDetail } from "@/components/RecipeDetail";
-import { getRecipe } from "@/lib/recipes";
+import { RecipeScreen } from "@/components/RecipeScreen";
 
-export const dynamic = "force-dynamic";
-export const revalidate = 0;
+/** The page holds no recipe data, so each one can be cached after first use. */
+export function generateStaticParams() {
+  return [];
+}
 
 export default async function RecipePage({
   params,
@@ -11,7 +11,5 @@ export default async function RecipePage({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
-  const recipe = await getRecipe(id);
-  if (!recipe) notFound();
-  return <RecipeDetail recipe={recipe} />;
+  return <RecipeScreen id={decodeURIComponent(id)} />;
 }

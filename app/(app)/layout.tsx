@@ -2,6 +2,7 @@ import { BottomNav } from "@/components/BottomNav";
 import { CalendarOverlay } from "@/components/CalendarOverlay";
 import { CalendarProvider } from "@/components/CalendarProvider";
 import { CategoriesProvider } from "@/components/CategoriesProvider";
+import { OfflineSupport } from "@/components/OfflineSupport";
 import { RecipeTimersLayer } from "@/components/RecipeTimers";
 import { RecipeTimersProvider } from "@/components/RecipeTimersProvider";
 import { ShoppingListOverlay } from "@/components/ShoppingListOverlay";
@@ -24,6 +25,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
             <CalendarOverlay />
             <ShoppingListOverlay />
             <RecipeTimersLayer />
+            <OfflineSupport />
           </RecipeTimersProvider>
         </CategoriesProvider>
       </CalendarProvider>

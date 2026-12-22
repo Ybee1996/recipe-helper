@@ -2,7 +2,6 @@
 
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { useRouter } from "next/navigation";
 import { CalendarDatePicker } from "@/components/CalendarDatePicker";
 import { CalendarIcon } from "@/components/CalendarIcon";
 import { useCalendar } from "@/components/CalendarProvider";
@@ -11,6 +10,8 @@ import {
   StarIcon,
   useHoldReveal,
 } from "@/components/FavouriteButton";
+import { onlineFetch } from "@/lib/online-fetch";
+import { recipeStore } from "@/lib/recipe-store";
 import { saveOverlay } from "@/lib/save-overlay";
 import type { Recipe } from "@/lib/types";
 import { recipePhoto } from "@/lib/recipe-photo";
@@ -73,7 +74,6 @@ export function RecipeCardActions({
   onPinnedChange?: (id: string, pinned: boolean) => void;
   children: React.ReactNode;
 }) {
-  const router = useRouter();
   const { revealed, dismiss, holdHandlers } = useHoldReveal();
   const { isUpcoming, removeUpcomingByRecipe } = useCalendar();
   const menuRef = useRef<HTMLDivElement | null>(null);
@@ -160,7 +160,7 @@ export function RecipeCardActions({
     setBusy(true);
     setError(null);
     try {
-      const res = await fetch(`/api/recipes/${encodeURIComponent(recipe.id)}`, {
+      const res = await onlineFetch(`/api/recipes/${encodeURIComponent(recipe.id)}`, {
         method: "DELETE",
       });
       const data = (await res.json().catch(() => null)) as { error?: string } | null;
@@ -169,7 +169,8 @@ export function RecipeCardActions({
       }
       setConfirming(false);
       onArchived?.(recipe.id);
-      router.refresh();
+      recipeStore.remove(recipe.id);
+      void recipeStore.refresh();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not delete recipe");
     } finally {

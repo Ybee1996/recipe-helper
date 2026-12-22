@@ -8,6 +8,8 @@ import { splitPantry, type ListedIngredient } from "@/components/EditableIngredi
 import { CategoryPicker } from "@/components/CategoryPicker";
 import { useNavigationProgress } from "@/components/NavigationProgress";
 import { compressImage } from "@/lib/compress-image";
+import { onlineFetch } from "@/lib/online-fetch";
+import { recipeStore } from "@/lib/recipe-store";
 import { type ImageFocus, type Protein, type Recipe, type Step } from "@/lib/types";
 
 type Mode = "url" | "photo" | "blank";
@@ -94,7 +96,7 @@ export function AddRecipeForm() {
     setPending(true);
     const controller = beginRequest();
     try {
-      const res = await fetch("/api/recipes/from-url", {
+      const res = await onlineFetch("/api/recipes/from-url", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ url: url.trim() }),
@@ -117,7 +119,7 @@ export function AddRecipeForm() {
       setPreview(data.recipe);
     } catch (err) {
       if (isAbortError(err)) return;
-      setError("Could not extract recipe");
+      setError(err instanceof Error ? err.message : "Could not extract recipe");
     } finally {
       if (abortRef.current === controller) {
         abortRef.current = null;
@@ -137,7 +139,7 @@ export function AddRecipeForm() {
       if (controller.signal.aborted) return;
       const form = new FormData();
       form.append("file", new File([blob], "recipe.jpg", { type: "image/jpeg" }));
-      const res = await fetch("/api/recipes/from-image", {
+      const res = await onlineFetch("/api/recipes/from-image", {
         method: "POST",
         body: form,
         signal: controller.signal,
@@ -155,7 +157,7 @@ export function AddRecipeForm() {
       setPreview(data.recipe);
     } catch (err) {
       if (isAbortError(err)) return;
-      setError("Could not extract recipe");
+      setError(err instanceof Error ? err.message : "Could not extract recipe");
     } finally {
       if (abortRef.current === controller) {
         abortRef.current = null;
@@ -170,7 +172,7 @@ export function AddRecipeForm() {
     setError(null);
     setPending(true);
     try {
-      const res = await fetch("/api/recipes", {
+      const res = await onlineFetch("/api/recipes", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -193,10 +195,11 @@ export function AddRecipeForm() {
         return;
       }
       startNav();
+      // Have the new recipe ready before opening it.
+      await recipeStore.invalidate();
       router.push(`/recipe/${data.id}`);
-      router.refresh();
-    } catch {
-      setError("Could not save recipe");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not save recipe");
       setPending(false);
     }
   }
@@ -213,7 +216,7 @@ export function AddRecipeForm() {
     setSaving(true);
     try {
       const { ingredients, pantry } = splitPantry(payload.items);
-      const res = await fetch("/api/recipes", {
+      const res = await onlineFetch("/api/recipes", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -257,10 +260,11 @@ export function AddRecipeForm() {
         }
       }
       startNav();
+      // Have the new recipe ready before opening it.
+      await recipeStore.invalidate();
       router.push(`/recipe/${data.id}`);
-      router.refresh();
-    } catch {
-      setError("Could not save recipe");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not save recipe");
       setSaving(false);
     }
   }

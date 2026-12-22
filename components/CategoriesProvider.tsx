@@ -9,6 +9,8 @@ import {
   useState,
 } from "react";
 import { parseCategoryOrder } from "@/lib/category-order";
+import { readLocal, writeLocal } from "@/lib/local-db";
+import { onlineFetch } from "@/lib/online-fetch";
 import {
   isBuiltinProtein,
   proteinLabel,
@@ -43,23 +45,33 @@ export function CategoriesProvider({ children }: { children: React.ReactNode }) 
 
   useEffect(() => {
     let cancelled = false;
+    let answered = false;
+    const show = (data: unknown) => {
+      if (Array.isArray(data)) {
+        setCategories(data.filter(isCustomCategory));
+        return;
+      }
+      if (!data || typeof data !== "object") return;
+      const payload = data as { categories?: unknown; order?: unknown };
+      if (Array.isArray(payload.categories)) {
+        setCategories(payload.categories.filter(isCustomCategory));
+      }
+      setOrder(parseCategoryOrder(payload.order));
+    };
+    // The copy saved on this phone, until the server answers.
+    void readLocal("categories").then((saved) => {
+      if (!cancelled && !answered) show(saved);
+    });
     void fetch("/api/categories")
       .then((res) => (res.ok ? res.json() : null))
       .then((data: unknown) => {
         if (cancelled || !data) return;
-        if (Array.isArray(data)) {
-          setCategories(data.filter(isCustomCategory));
-          return;
-        }
-        if (typeof data !== "object") return;
-        const payload = data as { categories?: unknown; order?: unknown };
-        if (Array.isArray(payload.categories)) {
-          setCategories(payload.categories.filter(isCustomCategory));
-        }
-        setOrder(parseCategoryOrder(payload.order));
+        answered = true;
+        show(data);
+        void writeLocal("categories", data);
       })
       .catch(() => {
-        /* keep empty list offline */
+        /* keep the saved list offline */
       });
     return () => {
       cancelled = true;
@@ -67,7 +79,7 @@ export function CategoriesProvider({ children }: { children: React.ReactNode }) 
   }, []);
 
   const addCategory = useCallback(async (label: string) => {
-    const res = await fetch("/api/categories", {
+    const res = await onlineFetch("/api/categories", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ label }),
@@ -109,7 +121,7 @@ export function CategoriesProvider({ children }: { children: React.ReactNode }) 
   }, []);
 
   const deleteCategory = useCallback(async (id: string) => {
-    const res = await fetch(`/api/categories/${encodeURIComponent(id)}`, {
+    const res = await onlineFetch(`/api/categories/${encodeURIComponent(id)}`, {
       method: "DELETE",
     });
     const data = (await res.json().catch(() => null)) as

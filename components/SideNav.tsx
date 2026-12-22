@@ -2,10 +2,11 @@
 
 import { useState } from "react";
 import Link, { useLinkStatus } from "next/link";
-import { usePathname } from "next/navigation";
 import { CalendarTrigger } from "@/components/CalendarOverlay";
 import { ShoppingListTrigger } from "@/components/ShoppingListOverlay";
 import { NAV_TABS, isNavActive } from "@/lib/nav";
+import { usePagePath } from "@/lib/use-page-path";
+import { signOut, unsentChanges } from "@/lib/sign-out";
 
 function NavTabLabel({
   label,
@@ -30,7 +31,7 @@ function NavTabLabel({
 }
 
 export function SideNav() {
-  const pathname = usePathname();
+  const pathname = usePagePath();
   const [signingOut, setSigningOut] = useState(false);
 
   return (
@@ -74,11 +75,22 @@ export function SideNav() {
         disabled={signingOut}
         onClick={async () => {
           if (signingOut) return;
+          const unsent = unsentChanges();
+          if (
+            unsent > 0 &&
+            !window.confirm(
+              `${unsent} change${unsent === 1 ? " hasn’t" : "s haven’t"} been synced yet and will be lost. Sign out anyway?`,
+            )
+          ) {
+            return;
+          }
           setSigningOut(true);
           try {
-            await fetch("/api/auth/logout", { method: "POST" });
-          } finally {
+            await signOut();
             window.location.assign("/login");
+          } catch {
+            setSigningOut(false);
+            window.alert("Couldn’t sign out. Check your connection and try again.");
           }
         }}
         className="mt-auto rounded-xl px-3 py-2.5 text-left text-sm font-semibold text-[var(--muted)] outline-none transition-colors focus-visible:ring-2 focus-visible:ring-[var(--accent)] disabled:opacity-60 lg:hover:bg-[var(--chip)]/60 lg:hover:text-[var(--ink)]"
