@@ -47,7 +47,12 @@ async function fromNetwork(request: Request): Promise<Response> {
 
 const serwist: Serwist = new Serwist({
   precacheEntries: self.__SW_MANIFEST,
-  precacheOptions: { cleanupOutdatedCaches: true },
+  precacheOptions: {
+    cleanupOutdatedCaches: true,
+    // Vercel adds ?dpl=<deployment> to script and style addresses; without
+    // this the saved files are never matched and nothing loads offline.
+    ignoreURLParametersMatching: [/^dpl$/],
+  },
   skipWaiting: true,
   clientsClaim: true,
   runtimeCaching: [
