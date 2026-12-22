@@ -44,6 +44,16 @@ export function createRecipeStore(io: StoreIO) {
   let version = 0;
   let inFlight: { version: number; result: Promise<RefreshResult> } | null = null;
 
+  /** Changes made here that the server doesn't have yet. */
+  let unsent: () => { id: string; change: Partial<Recipe> }[] = () => [];
+
+  function withUnsent(recipes: Recipe[]): Recipe[] {
+    return unsent().reduce(
+      (list, { id, change }) => list.map((r) => (r.id === id ? { ...r, ...change } : r)),
+      recipes,
+    );
+  }
+
   function set(next: Partial<RecipeStoreState>) {
     state = { ...state, ...next };
     listeners.forEach((listener) => listener());
@@ -59,7 +69,8 @@ export function createRecipeStore(io: StoreIO) {
   function load(): Promise<void> {
     loading ??= io.read().then((saved) => {
       // The server may have answered first.
-      set({ recipes: state.recipes ?? parseRecipes(saved), ready: true });
+      const recipes = state.recipes ?? parseRecipes(saved);
+      set({ recipes: recipes && withUnsent(recipes), ready: true });
     });
     return loading;
   }
@@ -74,7 +85,7 @@ export function createRecipeStore(io: StoreIO) {
         if (!recipes) return "failed";
         // Something was saved meanwhile; this answer may not include it.
         if (startedAt !== version) continue;
-        setRecipes(recipes);
+        setRecipes(withUnsent(recipes));
         return "ok";
       } catch {
         return "failed";
@@ -98,12 +109,19 @@ export function createRecipeStore(io: StoreIO) {
       inFlight = { version, result };
       return result;
     },
+    setUnsent(read: typeof unsent) {
+      unsent = read;
+    },
+    /** The server has just taken a change that is already shown here. */
+    touch() {
+      version++;
+    },
     /** Something changed on the server that the store can't work out itself. */
     invalidate(): Promise<RefreshResult> {
       version++;
       return this.refresh();
     },
-    /** Reflect a change the server has just accepted. */
+    /** Show a change the server has accepted, or that is waiting to be sent. */
     patch(id: string, change: Partial<Recipe>) {
       version++;
       if (!state.recipes) return;

@@ -16,13 +16,9 @@ import { useCategories } from "@/components/CategoriesProvider";
 export function RecipeGalleryCard({
   recipe,
   onArchived,
-  onFavouriteChange,
-  onPinnedChange,
 }: {
   recipe: Recipe;
   onArchived?: (id: string) => void;
-  onFavouriteChange?: (id: string, favourite: boolean) => void;
-  onPinnedChange?: (id: string, pinned: boolean) => void;
 }) {
   const { labelFor } = useCategories();
   const planned = useCalendar().isUpcoming(recipe.id);
@@ -33,8 +29,6 @@ export function RecipeGalleryCard({
     <RecipeCardActions
       recipe={recipe}
       onArchived={onArchived}
-      onFavouriteChange={onFavouriteChange}
-      onPinnedChange={onPinnedChange}
     >
       <Link
         href={`/recipe/${recipe.id}`}

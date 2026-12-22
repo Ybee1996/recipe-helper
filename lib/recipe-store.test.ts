@@ -75,3 +75,38 @@ test("removes a deleted recipe straight away", async () => {
   assert.deepEqual(titles(), ["b"]);
   assert.deepEqual(io.written.at(-1)?.map((r) => r.id), ["b"]);
 });
+
+test("unsent changes stay on top of the saved and server copies", async () => {
+  const { io, store, titles } = setup([recipe("a", "saved"), recipe("b")]);
+  let unsent = [{ id: "a", change: { title: "mine" } }];
+  store.setUnsent(() => unsent);
+  await store.load();
+  assert.deepEqual(titles(), ["mine", "b"]);
+  io.answers.push(ok(recipe("a", "server"), recipe("b", "newer")));
+  await store.refresh();
+  assert.deepEqual(titles(), ["mine", "newer"]);
+  // Once sent or refused, the server's version shows.
+  unsent = [];
+  io.answers.push(ok(recipe("a", "server"), recipe("b", "newer")));
+  await store.refresh();
+  assert.deepEqual(titles(), ["server", "newer"]);
+});
+
+test("a change sent during a refresh isn't undone by it", async () => {
+  const { io, store, titles } = setup([recipe("a", "old")]);
+  await store.load();
+  let unsent = [{ id: "a", change: { title: "mine" } }];
+  store.setUnsent(() => unsent);
+  store.patch("a", { title: "mine" });
+  io.answers.push(
+    async () => {
+      // The server read this just before taking the change.
+      unsent = [];
+      store.touch();
+      return { status: 200, body: [recipe("a", "old")] };
+    },
+    ok(recipe("a", "mine")),
+  );
+  await store.refresh();
+  assert.deepEqual(titles(), ["mine"]);
+});

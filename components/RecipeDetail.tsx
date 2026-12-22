@@ -19,6 +19,7 @@ import { useCalendar } from "@/components/CalendarProvider";
 import { RecipeActionsSheet } from "@/components/RecipeActionsSheet";
 import { StarRating } from "@/components/StarRating";
 import { OFFLINE_MESSAGE } from "@/lib/online-fetch";
+import { savePersonal } from "@/lib/recipe-queue";
 import { recipeStore } from "@/lib/recipe-store";
 import { saveOverlay } from "@/lib/save-overlay";
 import { displayQty } from "@/lib/filters";
@@ -230,6 +231,11 @@ export function RecipeDetail({ recipe }: { recipe: Recipe }) {
     }
   }
 
+  async function saveNote(text: string | null): Promise<boolean> {
+    savePersonal({ recipeId: recipe.id, field: "note", value: text });
+    return true;
+  }
+
   function startEditing() {
     if (!navigator.onLine) {
       setError(OFFLINE_MESSAGE);
@@ -316,7 +322,7 @@ export function RecipeDetail({ recipe }: { recipe: Recipe }) {
         setNoteEditing(false);
       }}
       onChange={setNote}
-      onSave={(text) => persist({ note: text })}
+      onSave={saveNote}
     />
   ) : null;
 
@@ -416,9 +422,7 @@ export function RecipeDetail({ recipe }: { recipe: Recipe }) {
 
   function rate(next: number) {
     setRating(next);
-    void persist({ rating: next }).then((ok) => {
-      if (!ok) setRating(recipe.rating ?? null);
-    });
+    savePersonal({ recipeId: recipe.id, field: "rating", value: next });
   }
 
   return (
@@ -626,7 +630,7 @@ export function RecipeDetail({ recipe }: { recipe: Recipe }) {
                       onEditingNoteChange={setNoteEditing}
                       onClose={() => setNoteEditing(false)}
                       onChange={setNote}
-                      onSave={(text) => persist({ note: text })}
+                      onSave={saveNote}
                     />
                   )}
                 </div>

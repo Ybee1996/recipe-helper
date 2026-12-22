@@ -123,6 +123,32 @@ test("server errors are retried, but not for ever", async (t) => {
   assert.deepEqual(state.sent, [2]);
 });
 
+test("a newer change replaces the one it makes pointless, even mid-send", async () => {
+  const storage = fakeStorage();
+  const sent: string[] = [];
+  let release = () => {};
+  const queue = new OpQueue<{ key: string; value: number }, void>({
+    storageKey: "q",
+    storage: () => storage,
+    replaces: (newer, older) => newer.key === older.key,
+    send: async ({ key, value }) => {
+      if (value === 1) await new Promise<void>((resolve) => (release = resolve));
+      sent.push(`${key}${value}`);
+    },
+    onDrained: () => {},
+  });
+  queue.enqueue({ key: "a", value: 1 });
+  await new Promise((resolve) => setImmediate(resolve));
+  queue.enqueue({ key: "b", value: 5 });
+  queue.enqueue({ key: "a", value: 2 });
+  queue.enqueue({ key: "a", value: 3 });
+  assert.equal(queue.size, 2);
+  release();
+  await queue.flush();
+  assert.deepEqual(sent, ["a1", "b5", "a3"]);
+  assert.equal(queue.size, 0);
+});
+
 test("still works when storage is unavailable", async () => {
   const { state, create } = setup({
     getItem: () => null,

@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { saveOverlay } from "@/lib/save-overlay";
+import { savePersonal } from "@/lib/recipe-queue";
 
 const HOLD_MS = 500;
 const MOVE_CANCEL_PX = 12;
@@ -114,57 +114,35 @@ export function FavouriteButton({
   recipeId,
   recipeTitle,
   favourited,
-  onChange,
   className,
   iconSize = 16,
 }: {
   recipeId: string;
   recipeTitle: string;
   favourited: boolean;
-  onChange?: (favourited: boolean) => void;
   className?: string;
   iconSize?: number;
 }) {
-  const [on, setOn] = useState(favourited);
-  const [busy, setBusy] = useState(false);
-
-  useEffect(() => {
-    setOn(favourited);
-  }, [favourited]);
-
-  async function toggle(e: React.MouseEvent) {
+  function toggle(e: React.MouseEvent) {
     e.preventDefault();
     e.stopPropagation();
-    if (busy) return;
-    const next = !on;
-    setOn(next);
-    onChange?.(next);
-    setBusy(true);
-    try {
-      await saveOverlay(recipeId, { favourite: next });
-    } catch {
-      setOn(!next);
-      onChange?.(!next);
-    } finally {
-      setBusy(false);
-    }
+    savePersonal({ recipeId, field: "favourite", value: !favourited });
   }
 
   return (
     <button
       type="button"
-      disabled={busy}
       onClick={toggle}
-      aria-pressed={on}
+      aria-pressed={favourited}
       aria-label={
-        on
+        favourited
           ? `Remove ${recipeTitle} from favourites`
           : `Add ${recipeTitle} to favourites`
       }
-      title={on ? "Remove from favourites" : "Add to favourites"}
-      className={`${className ?? ""} ${on ? "!text-[var(--accent)]" : ""}`.trim()}
+      title={favourited ? "Remove from favourites" : "Add to favourites"}
+      className={`${className ?? ""} ${favourited ? "!text-[var(--accent)]" : ""}`.trim()}
     >
-      <StarIcon filled={on} size={iconSize} />
+      <StarIcon filled={favourited} size={iconSize} />
     </button>
   );
 }

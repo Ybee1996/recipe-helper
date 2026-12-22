@@ -11,8 +11,8 @@ import {
   useHoldReveal,
 } from "@/components/FavouriteButton";
 import { onlineFetch } from "@/lib/online-fetch";
+import { savePersonal } from "@/lib/recipe-queue";
 import { recipeStore } from "@/lib/recipe-store";
-import { saveOverlay } from "@/lib/save-overlay";
 import type { Recipe } from "@/lib/types";
 import { recipePhoto } from "@/lib/recipe-photo";
 
@@ -64,14 +64,10 @@ function BinIcon({ size = 16 }: { size?: number }) {
 export function RecipeCardActions({
   recipe,
   onArchived,
-  onFavouriteChange,
-  onPinnedChange,
   children,
 }: {
   recipe: Recipe;
   onArchived?: (id: string) => void;
-  onFavouriteChange?: (id: string, favourite: boolean) => void;
-  onPinnedChange?: (id: string, pinned: boolean) => void;
   children: React.ReactNode;
 }) {
   const { revealed, dismiss, holdHandlers } = useHoldReveal();
@@ -114,18 +110,12 @@ export function RecipeCardActions({
     setConfirming(true);
   }
 
-  async function toggleFavourite(e: React.MouseEvent) {
+  function toggleFavourite(e: React.MouseEvent) {
     e.preventDefault();
     e.stopPropagation();
     if (busy) return;
-    const next = !favourited;
-    onFavouriteChange?.(recipe.id, next);
+    savePersonal({ recipeId: recipe.id, field: "favourite", value: !favourited });
     dismiss();
-    try {
-      await saveOverlay(recipe.id, { favourite: next });
-    } catch {
-      onFavouriteChange?.(recipe.id, favourited);
-    }
   }
 
   function openCalendarPicker(e: React.MouseEvent) {
@@ -142,18 +132,12 @@ export function RecipeCardActions({
     dismiss();
   }
 
-  async function togglePinned(e: React.MouseEvent) {
+  function togglePinned(e: React.MouseEvent) {
     e.preventDefault();
     e.stopPropagation();
     if (busy) return;
-    const next = !pinned;
-    onPinnedChange?.(recipe.id, next);
+    savePersonal({ recipeId: recipe.id, field: "pinned", value: !pinned });
     dismiss();
-    try {
-      await saveOverlay(recipe.id, { pinned: next });
-    } catch {
-      onPinnedChange?.(recipe.id, pinned);
-    }
   }
 
   async function confirmDelete() {
@@ -206,7 +190,6 @@ export function RecipeCardActions({
             recipeId={recipe.id}
             recipeTitle={recipe.title}
             favourited={favourited}
-            onChange={(next) => onFavouriteChange?.(recipe.id, next)}
             className={`inline-flex h-9 w-9 items-center justify-center rounded-full bg-[var(--paper)]/90 text-[var(--ink)] shadow-sm backdrop-blur-sm transition-opacity focus-visible:pointer-events-auto focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-[var(--accent)] ${hoverActions}`}
           />
           <button
