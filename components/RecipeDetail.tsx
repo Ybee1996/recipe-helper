@@ -2,7 +2,6 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link, { useLinkStatus } from "next/link";
-import { useRouter } from "next/navigation";
 import {
   EditableIngredients,
   splitPantry,
@@ -19,6 +18,8 @@ import { CalendarDatePicker } from "@/components/CalendarDatePicker";
 import { useCalendar } from "@/components/CalendarProvider";
 import { RecipeActionsSheet } from "@/components/RecipeActionsSheet";
 import { StarRating } from "@/components/StarRating";
+import { OFFLINE_MESSAGE } from "@/lib/online-fetch";
+import { recipeStore } from "@/lib/recipe-store";
 import { saveOverlay } from "@/lib/save-overlay";
 import { displayQty } from "@/lib/filters";
 import {
@@ -67,7 +68,6 @@ function BackToRecipesLabel() {
 }
 
 export function RecipeDetail({ recipe }: { recipe: Recipe }) {
-  const router = useRouter();
   const { labelFor } = useCategories();
   const {
     items: shoppingItems,
@@ -130,7 +130,8 @@ export function RecipeDetail({ recipe }: { recipe: Recipe }) {
     setImageUrl(next.imageUrl);
     setOriginalImageUrl(next.originalImageUrl);
     setImageFocus(next.imageFocus);
-    router.refresh();
+    recipeStore.patch(recipe.id, next);
+    void recipeStore.refresh();
   }
 
   function resetFromRecipe() {
@@ -158,6 +159,28 @@ export function RecipeDetail({ recipe }: { recipe: Recipe }) {
     resetFromRecipe();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [recipe.id, recipe.servings, scalable]);
+
+  // The saved copy shows first and the server's follows, so take on changes to
+  // the recipe, but never while someone is in the middle of editing it.
+  const contentKey = JSON.stringify(recipe);
+  const shownKey = useRef(contentKey);
+  useEffect(() => {
+    if (editing || noteEditing || saving || shownKey.current === contentKey) return;
+    shownKey.current = contentKey;
+    const cookTime = splitCookTime(recipe.cookTimeMin);
+    setTitle(recipe.title);
+    setRating(recipe.rating ?? null);
+    setNote(recipe.note ?? null);
+    setImageUrl(recipe.imageUrl ?? null);
+    setOriginalImageUrl(recipe.originalImageUrl ?? null);
+    setImageFocus(recipe.imageFocus ?? null);
+    setProtein(recipe.protein);
+    setCookHours(String(cookTime.hours));
+    setCookMinutes(String(cookTime.minutes));
+    setItems(listedFrom(recipe));
+    setSteps(recipe.steps);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [contentKey, editing, noteEditing, saving]);
 
   const pushedCook = useRef(false);
 
@@ -196,12 +219,10 @@ export function RecipeDetail({ recipe }: { recipe: Recipe }) {
 
   async function persist(
     payload: Parameters<typeof saveOverlay>[1],
-    refresh = true,
   ): Promise<boolean> {
     setError(null);
     try {
       await saveOverlay(recipe.id, payload);
-      if (refresh) router.refresh();
       return true;
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not save");
@@ -210,6 +231,10 @@ export function RecipeDetail({ recipe }: { recipe: Recipe }) {
   }
 
   function startEditing() {
+    if (!navigator.onLine) {
+      setError(OFFLINE_MESSAGE);
+      return;
+    }
     snapshot.current = {
       title,
       protein,
@@ -391,7 +416,9 @@ export function RecipeDetail({ recipe }: { recipe: Recipe }) {
 
   function rate(next: number) {
     setRating(next);
-    void persist({ rating: next });
+    void persist({ rating: next }).then((ok) => {
+      if (!ok) setRating(recipe.rating ?? null);
+    });
   }
 
   return (

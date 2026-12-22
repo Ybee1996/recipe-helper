@@ -58,6 +58,16 @@ function isQueuedOp(value: unknown): boolean {
   return typeof id === "string" && Boolean(op) && typeof op === "object";
 }
 
+/** How many changes are waiting under `storageKey`. */
+export function countQueued(storageKey: string): number {
+  try {
+    const parsed: unknown = JSON.parse(localStorage.getItem(storageKey) ?? "[]");
+    return Array.isArray(parsed) ? parsed.filter(isQueuedOp).length : 0;
+  } catch {
+    return 0;
+  }
+}
+
 let nextId = 0;
 
 export class OpQueue<Op, Result> {

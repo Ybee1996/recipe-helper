@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
-import { useRouter } from "next/navigation";
+import { recipeStore } from "@/lib/recipe-store";
 import {
   AddCategoryButton,
   chipClass,
@@ -114,7 +114,6 @@ export function CategoryBar({
   usageCount?: (id: string) => number;
   leading?: ReactNode;
 }) {
-  const router = useRouter();
   const { categories, order, labelFor, reorder, deleteCategory, isCustom } =
     useCategories();
   const [removedIds, setRemovedIds] = useState<string[]>([]);
@@ -334,7 +333,8 @@ export function CategoryBar({
       );
       if (selected === pendingDelete) onSelect(null);
       setPendingDelete(null);
-      router.refresh();
+      // Its recipes have moved to another category.
+      void recipeStore.invalidate();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not delete category");
     } finally {

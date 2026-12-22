@@ -12,3 +12,7 @@ data/user.json
 data/user.json.tmp
 __pycache__/
 .venv/
+# Built from app/sw.ts
+public/sw.js
+public/sw.js.map
+public/swe-worker-*.js

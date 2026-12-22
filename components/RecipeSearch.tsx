@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useLayoutEffect, useMemo, useState } from "react";
-import { useRouter } from "next/navigation";
 import { RecipeCard } from "@/components/RecipeCard";
 import { RecipeGalleryCard } from "@/components/RecipeGalleryCard";
 import { StarIcon } from "@/components/FavouriteButton";
@@ -74,7 +73,6 @@ function FilterIcon() {
 }
 
 export function RecipeSearch({ recipes }: { recipes: Recipe[] }) {
-  const router = useRouter();
   const { soonestDate } = useCalendar();
   const [query, setQuery] = useState("");
   const [proteins, setProteins] = useState<Protein[]>([]);
@@ -226,7 +224,6 @@ export function RecipeSearch({ recipes }: { recipes: Recipe[] }) {
 
   function onArchived(id: string) {
     setArchivedIds((ids) => (ids.includes(id) ? ids : [...ids, id]));
-    router.refresh();
   }
 
   function onFavouriteChange(id: string, favourite: boolean) {

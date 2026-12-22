@@ -1,10 +1,14 @@
 import { NextResponse } from "next/server";
 import { isKnownProtein } from "@/lib/categories";
-import { insertRecipe } from "@/lib/recipes";
+import { insertRecipe, loadRecipes } from "@/lib/recipes";
 import { recipeFromClient, recipeFromManual } from "@/lib/recipe-input";
 import { isProtein, type Protein } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
+
+export async function GET() {
+  return NextResponse.json(await loadRecipes());
+}
 
 export async function POST(req: Request) {
   const body = (await req.json()) as {

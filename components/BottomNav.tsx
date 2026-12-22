@@ -1,7 +1,6 @@
 "use client";
 
 import Link, { useLinkStatus } from "next/link";
-import { usePathname } from "next/navigation";
 import { CalendarTrigger } from "@/components/CalendarOverlay";
 import { useCalendar } from "@/components/CalendarProvider";
 import { ShoppingListTrigger } from "@/components/ShoppingListOverlay";
@@ -13,6 +12,7 @@ import {
   TabBarItemBody,
 } from "@/components/TabBarItem";
 import { NAV_TABS, isNavActive } from "@/lib/nav";
+import { usePagePath } from "@/lib/use-page-path";
 import {
   useMinimizeOnScroll,
   useTextEntryActive,
@@ -58,7 +58,7 @@ function RouteTabBody({
  * - Stays fully shown while the calendar or shopping sheet is open.
  */
 export function BottomNav() {
-  const pathname = usePathname();
+  const pathname = usePagePath();
   const { calendarOpen, closeCalendar } = useCalendar();
   const { listOpen, closeList } = useShoppingList();
   const sheetOpen = calendarOpen || listOpen;

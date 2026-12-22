@@ -143,9 +143,19 @@ export function saveAisleOrder(order: AisleId[]): void {
   localStorage.setItem(AISLE_ORDER_KEY, JSON.stringify(order));
 }
 
+/** Remove the list, aisles and unsent changes from this device. */
 export function clearShoppingList(): void {
   if (typeof window === "undefined") return;
-  localStorage.removeItem(SHOPPING_LIST_STORAGE_KEY);
+  for (const key of [
+    SHOPPING_LIST_STORAGE_KEY,
+    SHOPPING_QUEUE_KEY,
+    AISLE_OVERRIDES_KEY,
+    AISLE_ORDER_KEY,
+    CUSTOM_AISLES_KEY,
+    SYNCED_KEY,
+  ]) {
+    localStorage.removeItem(key);
+  }
 }
 
 export function hasSyncedShoppingList(): boolean {
