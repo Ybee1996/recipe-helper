@@ -1,11 +1,28 @@
 "use client";
 
 import { useEffect } from "react";
-import { useRecipeSync } from "@/lib/use-recipes";
+import { savePhotos } from "@/lib/photo-cache";
+import { useRecipes, useRecipeSync } from "@/lib/use-recipes";
 
-/** Keeps the recipes in sync and installs the service worker (app/sw.ts). */
+/** Keeps the recipes and their photos in sync and installs the service worker (app/sw.ts). */
 export function OfflineSupport() {
   useRecipeSync();
+  const { recipes } = useRecipes();
+
+  useEffect(() => {
+    if (!recipes) return;
+    const save = () => {
+      if (document.visibilityState === "visible") void savePhotos(recipes);
+    };
+    save();
+    // Pick up where an interrupted download left off.
+    window.addEventListener("online", save);
+    document.addEventListener("visibilitychange", save);
+    return () => {
+      window.removeEventListener("online", save);
+      document.removeEventListener("visibilitychange", save);
+    };
+  }, [recipes]);
 
   useEffect(() => {
     // Ask the browser not to clear the saved copy when space runs low.

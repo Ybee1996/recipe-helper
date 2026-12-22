@@ -34,10 +34,11 @@ Use the **Add** tab in the app: paste a recipe URL, photograph a recipe card or 
 
 ## Offline use
 
-Open the app once with a connection while signed in. After that it opens without one, with every recipe, the calendar, categories and the shopping list. Shopping list and calendar changes made offline sync the next time the app is open and connected. Adding, importing and editing recipes needs a connection, and so do photos for now.
+Open the app once with a connection while signed in. After that it opens without one, with every recipe and its photo, the calendar, categories and the shopping list. Shopping list and calendar changes made offline sync the next time the app is open and connected. Adding, importing and editing recipes needs a connection. Photos download in the background after the first open, in the lighter of the two sizes.
 
 - `app/sw.ts`: service worker that saves the app itself. Built by `npm run build` only, so test offline with `NEXT_DEPLOYMENT_ID=test npm run build && npm start`, not `npm run dev`. The ID makes script addresses carry `?dpl=`, as they do on Vercel. Browsers only allow it on HTTPS or `localhost`.
 - `lib/recipe-store.ts` and `lib/local-db.ts`: the copy of the household's data on the phone.
+- `lib/photo-cache.ts`: the photos saved on the phone.
 - `lib/op-queue.ts`: changes waiting to be sent.
 
 ## Add more HelloFresh PDFs
