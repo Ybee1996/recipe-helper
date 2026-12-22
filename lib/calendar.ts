@@ -1,4 +1,5 @@
 import { parseImageFocus } from "./image-focus";
+import { HttpError, opTimeout } from "./op-queue";
 import type { ImageFocus } from "./types";
 
 export interface CalendarEntry {
@@ -302,6 +303,35 @@ export function calendarEntriesEqual(
   return JSON.stringify(a) === JSON.stringify(b);
 }
 
+/** Changes not yet sent to the server. */
+export const CALENDAR_QUEUE_KEY = "recipe-box-calendar-queue";
+
+/** What the server will do with `op`, for showing unsent changes. */
+export function applyCalendarOpLocally(
+  entries: CalendarEntry[],
+  op: CalendarOp,
+): CalendarEntry[] {
+  switch (op.op) {
+    case "add": {
+      const { entry } = op;
+      const exists = entries.some(
+        (e) =>
+          e.id === entry.id ||
+          (e.recipeId === entry.recipeId && e.cookDate === entry.cookDate),
+      );
+      return exists ? entries : [...entries, entry];
+    }
+    case "remove":
+      return entries.filter((e) => !op.ids.includes(e.id));
+    case "removeByRecipe":
+      return entries.filter((e) => e.recipeId !== op.recipeId);
+    case "removeUpcomingByRecipe":
+      return entries.filter(
+        (e) => !(e.recipeId === op.recipeId && e.cookDate >= op.today),
+      );
+  }
+}
+
 function parsePayload(value: unknown): {
   entries: CalendarEntry[];
   recipes: CalendarRecipeOption[];
@@ -324,7 +354,10 @@ export async function fetchCalendar(): Promise<{
   entries: CalendarEntry[];
   recipes: CalendarRecipeOption[];
 }> {
-  const res = await fetch("/api/calendar", { cache: "no-store" });
+  const res = await fetch("/api/calendar", {
+    cache: "no-store",
+    signal: opTimeout(),
+  });
   if (!res.ok) throw new Error("Could not load calendar");
   return parsePayload(await res.json());
 }
@@ -340,7 +373,8 @@ export async function postCalendarOp(
     headers: { "Content-Type": "application/json" },
     cache: "no-store",
     body: JSON.stringify(op),
+    signal: opTimeout(),
   });
-  if (!res.ok) throw new Error("Could not save calendar");
+  if (!res.ok) throw new HttpError(res.status, "Could not save calendar");
   return parsePayload(await res.json());
 }
