@@ -39,6 +39,7 @@ Open the app once with a connection while signed in. After that it opens without
 - `app/sw.ts`: service worker that saves the app itself. Built by `npm run build` only, so test offline with `NEXT_DEPLOYMENT_ID=test npm run build && npm start`, not `npm run dev`. The ID makes script addresses carry `?dpl=`, as they do on Vercel. Browsers only allow it on HTTPS or `localhost`.
 - `lib/recipe-store.ts` and `lib/local-db.ts`: the copy of the household's data on the phone.
 - `lib/photo-cache.ts`: the photos saved on the phone.
+- `lib/sync-status.ts`: what the "Offline · 3 changes waiting" line shows.
 - `lib/op-queue.ts`: changes waiting to be sent.
 
 ## Add more HelloFresh PDFs

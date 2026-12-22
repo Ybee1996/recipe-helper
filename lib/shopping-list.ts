@@ -1,4 +1,5 @@
 import { HttpError, opTimeout } from "./op-queue";
+import { apiFetch } from "./sync-status";
 import {
   isAisleId,
   parseCustomAisles,
@@ -250,7 +251,7 @@ function parseSnapshot(value: unknown): ShoppingSnapshot {
 }
 
 export async function fetchShoppingList(): Promise<ShoppingSnapshot> {
-  const res = await fetch("/api/shopping-list", {
+  const res = await apiFetch("/api/shopping-list", {
     cache: "no-store",
     signal: opTimeout(),
   });
@@ -261,7 +262,7 @@ export async function fetchShoppingList(): Promise<ShoppingSnapshot> {
 export async function postShoppingListOp(
   op: ShoppingListOp,
 ): Promise<ShoppingSnapshot> {
-  const res = await fetch("/api/shopping-list", {
+  const res = await apiFetch("/api/shopping-list", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     cache: "no-store",

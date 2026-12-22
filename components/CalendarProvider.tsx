@@ -11,6 +11,7 @@ import {
 } from "react";
 import { readLocal, writeLocal } from "@/lib/local-db";
 import { OpQueue } from "@/lib/op-queue";
+import { syncStatus } from "@/lib/sync-status";
 import {
   CALENDAR_QUEUE_KEY,
   applyCalendarOpLocally,
@@ -69,6 +70,9 @@ export function CalendarProvider({ children }: { children: React.ReactNode }) {
     () =>
       new OpQueue<CalendarOp, Awaited<ReturnType<typeof postCalendarOp>>>({
         storageKey: CALENDAR_QUEUE_KEY,
+        onSize: (size) => syncStatus.setQueueSize(CALENDAR_QUEUE_KEY, size),
+        onRefused: () =>
+          syncStatus.update({ refused: syncStatus.getState().refused + 1 }),
         send: postCalendarOp,
         onDrained: (next) => {
           loadedRef.current = true;

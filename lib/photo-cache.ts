@@ -1,3 +1,4 @@
+import { syncStatus } from "./sync-status";
 import type { Recipe } from "./types";
 
 /**
@@ -12,6 +13,9 @@ export const PHOTO_CACHE = "recipe-photos";
 const POINTER_PARAM = "offline-copy";
 const DOWNLOADS_AT_ONCE = 3;
 const DOWNLOAD_TIMEOUT_MS = 60_000;
+/** One or two new photos take a moment; only show progress for more. */
+const SHOW_PROGRESS_FROM = 3;
+const SHOW_DONE_MS = 5000;
 
 export function pointerUrl(url: string): string {
   const pointer = new URL(url);
@@ -87,6 +91,10 @@ async function savePhotosOnce(recipes: readonly PhotoUrls[], startedIn: number) 
   }
 
   const missing = photos.filter((url) => !saved.has(url));
+  const total = photos.length;
+  let savedCount = total - missing.length;
+  const show = missing.length >= SHOW_PROGRESS_FROM && navigator.onLine;
+  if (show) syncStatus.update({ photos: { saved: savedCount, total } });
   async function download() {
     for (let url = missing.shift(); url; url = missing.shift()) {
       if (startedIn !== generation || !navigator.onLine) return;
@@ -102,9 +110,23 @@ async function savePhotosOnce(recipes: readonly PhotoUrls[], startedIn: number) 
       }
       if (!response.ok || startedIn !== generation) continue;
       await cache.put(url, response);
+      savedCount++;
+      if (show) syncStatus.update({ photos: { saved: savedCount, total } });
     }
   }
-  await Promise.all(Array.from({ length: DOWNLOADS_AT_ONCE }, download));
+  try {
+    await Promise.all(Array.from({ length: DOWNLOADS_AT_ONCE }, download));
+  } finally {
+    if (show) {
+      const done = savedCount === total && startedIn === generation;
+      syncStatus.update({ photos: done ? "done" : null });
+      if (done) {
+        setTimeout(() => {
+          if (syncStatus.getState().photos === "done") syncStatus.update({ photos: null });
+        }, SHOW_DONE_MS);
+      }
+    }
+  }
 }
 
 export async function clearPhotos(): Promise<void> {

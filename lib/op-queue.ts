@@ -48,6 +48,10 @@ export type OpQueueOptions<Op, Result> = {
   send: (op: Op) => Promise<Result>;
   /** Everything is sent; `result` is the server's answer to the last op. */
   onDrained: (result: Result) => void;
+  /** The number of waiting changes may have changed. */
+  onSize?: (size: number) => void;
+  /** A change was given up on; the server will never have it. */
+  onRefused?: (op: Op) => void;
   storage?: () => QueueStorage;
   now?: () => number;
 };
@@ -133,6 +137,7 @@ export class OpQueue<Op, Result> {
       } catch (error) {
         if (!this.shouldDrop(head, error)) return;
         console.warn("Dropped a change the server would not accept", head.op, error);
+        this.options.onRefused?.(head.op);
         last = null;
       }
       const { id } = head;
@@ -193,5 +198,6 @@ export class OpQueue<Op, Result> {
     } catch {
       this.memory = entries;
     }
+    this.options.onSize?.(entries.length);
   }
 }
