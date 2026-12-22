@@ -48,6 +48,8 @@ export type OpQueueOptions<Op, Result> = {
   send: (op: Op) => Promise<Result>;
   /** Everything is sent; `result` is the server's answer to the last op. */
   onDrained: (result: Result) => void;
+  /** `newer` makes `older` pointless, so only the newer one is sent. */
+  replaces?: (newer: Op, older: Op) => boolean;
   /** The number of waiting changes may have changed. */
   onSize?: (size: number) => void;
   /** A change was given up on; the server will never have it. */
@@ -96,7 +98,8 @@ export class OpQueue<Op, Result> {
   enqueue(op: Op): void {
     this.version++;
     const id = `${this.now().toString(36)}-${nextId++}-${Math.random().toString(36).slice(2)}`;
-    this.write([...this.read(), { id, op }]);
+    const kept = this.read().filter((entry) => !this.options.replaces?.(op, entry.op));
+    this.write([...kept, { id, op }]);
     void this.flush();
   }
 

@@ -4,6 +4,7 @@ import { useEffect } from "react";
 import { CALENDAR_QUEUE_KEY } from "@/lib/calendar";
 import { countQueued } from "@/lib/op-queue";
 import { savePhotos } from "@/lib/photo-cache";
+import { RECIPE_QUEUE_KEY } from "@/lib/recipe-queue";
 import { SHOPPING_QUEUE_KEY } from "@/lib/shopping-list";
 import { syncStatus } from "@/lib/sync-status";
 import { useRecipes, useRecipeSync } from "@/lib/use-recipes";
@@ -18,7 +19,7 @@ export function OfflineSupport() {
   useEffect(() => {
     // Left over from last time, before anything new is queued.
     const countWaiting = () => {
-      for (const key of [SHOPPING_QUEUE_KEY, CALENDAR_QUEUE_KEY]) {
+      for (const key of [SHOPPING_QUEUE_KEY, CALENDAR_QUEUE_KEY, RECIPE_QUEUE_KEY]) {
         syncStatus.setQueueSize(key, countQueued(key));
       }
     };
