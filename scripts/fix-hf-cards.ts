@@ -149,16 +149,26 @@ function printReview(target: Target, card: HfCard, score: number, review: Recipe
       const mine: CardFields = { ...target.fields };
       for (const e of real) (mine as Record<string, unknown>)[e.field] = e.value;
       const vsCard = reviewRecipe(mine, cardFields(card, mine));
-      for (const c of vsCard.stepChanges) {
+      const changed = new Set(real.map((e) => e.field));
+      for (const c of changed.has("steps") ? vsCard.stepChanges : []) {
         if (!c.missingWords && !c.extraWords) continue;
         const parts = c.diff
           .filter((d) => d.op !== "same")
           .map((d) => (d.op === "add" ? green(`[card: ${d.text}]`) : red(`[yours: ${d.text}]`)));
         console.log(`    step ${c.n}: ${parts.join(" ")}`);
       }
-      for (const c of vsCard.ingredientChanges) {
+      const fmt = (i?: Ingredient) =>
+        i ? `${i.qty2} / ${i.qty3 ?? "-"} / ${i.qty4 ?? "-"}` : "";
+      for (const c of changed.has("ingredients") || changed.has("pantry")
+        ? vsCard.ingredientChanges
+        : []) {
         const i = c.after ?? c.before;
-        const tag = c.kind === "missing" ? "only on card" : c.kind === "extra" ? "only in yours" : "quantities differ";
+        const tag =
+          c.kind === "missing"
+            ? "only on card"
+            : c.kind === "extra"
+              ? "only in yours"
+              : `yours ${fmt(c.before)}, card ${fmt(c.after)}`;
         console.log(`    ingredient ${i?.name}: ${tag}`);
       }
     }
