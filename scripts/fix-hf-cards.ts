@@ -11,6 +11,7 @@
  *   --only <id,id>      limit to these recipe ids
  *   --replace-edits     also drop in-app edits of steps/ingredients that would hide the fix
  *   --verbose           print unchanged step text around each difference
+ *   --restore <file>    put back the rows saved in a backups/ file by --apply
  */
 import { mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
@@ -18,6 +19,7 @@ import { neon } from "@neondatabase/serverless";
 import { loadEnv } from "./load-env";
 import {
   cardFields,
+  editIsCopy,
   matchCard,
   reviewIsClean,
   reviewRecipe,
@@ -41,6 +43,8 @@ const REPLACE_EDITS = args.includes("--replace-edits");
 const VERBOSE = args.includes("--verbose");
 const onlyIdx = args.indexOf("--only");
 const ONLY = onlyIdx >= 0 ? new Set((args[onlyIdx + 1] ?? "").split(",")) : null;
+const restoreIdx = args.indexOf("--restore");
+const RESTORE = restoreIdx >= 0 ? args[restoreIdx + 1] : null;
 
 const useColor = process.stdout.isTTY && !process.env.NO_COLOR;
 const paint = (code: string) => (s: string) => (useColor ? `\x1b[${code}m${s}\x1b[0m` : s);
@@ -54,8 +58,13 @@ interface Target {
   title: string;
   protein: string;
   fields: CardFields;
-  /** Fields the household edited in the app; these show instead of the stored ones. */
-  editedFields: (keyof CardFields)[];
+  /**
+   * Fields saved over the stored recipe in the app; these show instead of the
+   * stored ones. A copy holds the same content as the stored recipe (the edit
+   * form saves every field), so it is cleared to let the fix show. A real edit
+   * is kept unless --replace-edits is given.
+   */
+  edits: { field: keyof CardFields; copy: boolean; value: unknown }[];
   archived: boolean;
 }
 
@@ -74,11 +83,21 @@ function fieldsOf(data: Record<string, unknown>): CardFields {
   };
 }
 
-function editedFieldsOf(overlay: unknown): (keyof CardFields)[] {
+function editsOf(overlay: unknown, fields: CardFields): Target["edits"] {
   if (!overlay || typeof overlay !== "object") return [];
-  return (["ingredients", "pantry", "steps"] as const).filter(
-    (k) => (overlay as Record<string, unknown>)[k] !== undefined,
-  );
+  const o = overlay as Record<string, unknown>;
+  return (["ingredients", "pantry", "steps"] as const)
+    .filter((field) => o[field] !== undefined)
+    .map((field) => ({
+      field,
+      copy: editIsCopy(field, o[field], fields[field]),
+      value: o[field],
+    }));
+}
+
+/** Overlay keys the update removes so the card's text shows. */
+function editsToDrop(target: Target): string[] {
+  return target.edits.filter((e) => e.copy || REPLACE_EDITS).map((e) => e.field);
 }
 
 function printReview(target: Target, card: HfCard, score: number, review: RecipeReview) {
@@ -112,11 +131,37 @@ function printReview(target: Target, card: HfCard, score: number, review: Recipe
     else if (c.kind === "extra") console.log(`  ingredient ${red(`- ${fmt(c.before)}`)}`);
     else console.log(`  ingredient ${fmt(c.before)}  →  ${fmt(c.after)}`);
   }
-  if (target.editedFields.length) {
-    const note = REPLACE_EDITS
-      ? "in-app edits of these will be replaced by the card"
-      : "edited in the app: the edit keeps showing over this fix (use --replace-edits to replace it)";
-    console.log(`  ${bold("note")}: ${target.editedFields.join(", ")} ${note}`);
+  const copies = target.edits.filter((e) => e.copy).map((e) => e.field);
+  if (copies.length) {
+    console.log(
+      `  ${bold("note")}: ${copies.join(", ")} saved unchanged by the app's edit form; cleared so the fix shows (your title, rating and notes stay)`,
+    );
+  }
+  const real = target.edits.filter((e) => !e.copy);
+  if (real.length) {
+    const what = real.map((e) => e.field).join(", ");
+    console.log(
+      REPLACE_EDITS
+        ? `  ${bold("note")}: you changed ${what} in the app; --replace-edits replaces your version with the card`
+        : `  ${bold("note")}: you changed ${what} in the app; your version keeps showing (add --replace-edits to use the card). Your version vs the card:`,
+    );
+    if (!REPLACE_EDITS) {
+      const mine: CardFields = { ...target.fields };
+      for (const e of real) (mine as Record<string, unknown>)[e.field] = e.value;
+      const vsCard = reviewRecipe(mine, cardFields(card, mine));
+      for (const c of vsCard.stepChanges) {
+        if (!c.missingWords && !c.extraWords) continue;
+        const parts = c.diff
+          .filter((d) => d.op !== "same")
+          .map((d) => (d.op === "add" ? green(`[card: ${d.text}]`) : red(`[yours: ${d.text}]`)));
+        console.log(`    step ${c.n}: ${parts.join(" ")}`);
+      }
+      for (const c of vsCard.ingredientChanges) {
+        const i = c.after ?? c.before;
+        const tag = c.kind === "missing" ? "only on card" : c.kind === "extra" ? "only in yours" : "quantities differ";
+        console.log(`    ingredient ${i?.name}: ${tag}`);
+      }
+    }
   }
 }
 
@@ -174,13 +219,38 @@ function review(targets: Target[], cards: HfCard[]): Plan[] {
   return plans;
 }
 
-async function runDatabase(cards: HfCard[]) {
+function database() {
   const url = process.env.DATABASE_URL;
   if (!url) {
     console.error("Set DATABASE_URL in .env.local");
     process.exit(1);
   }
-  const sql = neon(url);
+  return neon(url);
+}
+
+async function runRestore(file: string) {
+  const sql = database();
+  const rows = JSON.parse(readFileSync(path.resolve(ROOT, file), "utf8")) as {
+    id: string;
+    data: unknown;
+    overlay: unknown;
+  }[];
+  await sql.transaction(
+    rows.map(
+      (row) => sql`
+        UPDATE recipes
+        SET data = ${JSON.stringify(row.data)}::jsonb,
+            overlay = ${JSON.stringify(row.overlay ?? {})}::jsonb,
+            updated_at = now()
+        WHERE id = ${row.id}
+      `,
+    ),
+  );
+  console.log(`Restored ${rows.length} recipe(s) from ${file}`);
+}
+
+async function runDatabase(cards: HfCard[]) {
+  const sql = database();
   const rows = (await sql`
     SELECT id, title, protein, data, overlay, archived_at
     FROM recipes
@@ -200,7 +270,7 @@ async function runDatabase(cards: HfCard[]) {
     title: (row.overlay?.title as string | undefined) ?? row.title,
     protein: row.protein,
     fields: fieldsOf(row.data),
-    editedFields: editedFieldsOf(row.overlay),
+    edits: editsOf(row.overlay, fieldsOf(row.data)),
     archived: row.archived_at !== null,
   }));
   const plans = review(targets, cards);
@@ -222,10 +292,11 @@ async function runDatabase(cards: HfCard[]) {
     JSON.stringify(rows.filter((r) => ids.has(r.id)), null, 2) + "\n",
   );
   console.log(`\nBacked up ${ids.size} row(s) to ${path.relative(ROOT, backupFile)}`);
+  console.log(`To undo: npm run hf:review -- --restore ${path.relative(ROOT, backupFile)}`);
 
   const queries = plans.map(({ target, fields }) => {
     const patch = JSON.stringify(fields);
-    const dropEdits = REPLACE_EDITS ? target.editedFields : [];
+    const dropEdits = editsToDrop(target);
     return sql`
       UPDATE recipes
       SET data = data || ${patch}::jsonb,
@@ -273,7 +344,7 @@ function runFiles(cards: HfCard[]) {
         title: String(r.title),
         protein: String(r.protein),
         fields: fieldsOf(r),
-        editedFields: [],
+        edits: [],
         archived: false,
       })),
   );
@@ -295,6 +366,7 @@ function runFiles(cards: HfCard[]) {
 }
 
 async function main() {
+  if (RESTORE) return runRestore(RESTORE);
   const cards = loadCards();
   if (FILES) runFiles(cards);
   else await runDatabase(cards);

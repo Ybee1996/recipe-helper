@@ -315,3 +315,31 @@ export function cardFields(card: HfCard, stored?: CardFields): CardFields {
     steps: card.steps.map((s, i) => ({ n: i + 1, title: s.title, text: s.text })),
   };
 }
+
+function contentKey(field: keyof CardFields, value: unknown): string {
+  const list = Array.isArray(value) ? value : [];
+  if (field === "steps") {
+    return JSON.stringify(
+      list.map((s: Partial<Step>) => [String(s.title ?? "").trim(), String(s.text ?? "").trim()]),
+    );
+  }
+  return JSON.stringify(
+    list.map((i: Partial<Ingredient>) =>
+      [i.name, i.qty2, i.qty3, i.qty4].map((v) => String(v ?? "").trim()),
+    ),
+  );
+}
+
+/**
+ * Whether an in-app edit of a field holds the same content as the stored
+ * recipe. The app's edit form saves ingredients, pantry and steps whenever
+ * any field is saved, so an unchanged copy is common and safe to clear.
+ */
+export function editIsCopy(
+  field: keyof CardFields,
+  edited: unknown,
+  stored: unknown,
+): boolean {
+  return contentKey(field, edited) === contentKey(field, stored);
+}
+

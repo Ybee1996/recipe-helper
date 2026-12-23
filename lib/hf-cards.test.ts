@@ -3,6 +3,7 @@ import { test } from "node:test";
 import {
   cardFields,
   diffWords,
+  editIsCopy,
   matchCard,
   reviewIsClean,
   reviewRecipe,
@@ -144,3 +145,13 @@ test("diffWords keeps unchanged runs and marks additions", () => {
     { op: "same", text: "kettle." },
   ]);
 });
+
+test("an edit-form copy of unchanged steps counts as a copy, a real edit does not", () => {
+  const copy = stored.steps.map((s, i) => ({ ...s, n: i + 1 }));
+  assert.ok(editIsCopy("steps", copy, stored.steps));
+  const changed = [{ ...copy[0], text: `${copy[0].text} Add extra salt.` }, copy[1]];
+  assert.ok(!editIsCopy("steps", changed, stored.steps));
+  const pantryCopy = stored.pantry.map(({ pantry: _p, ...rest }) => rest);
+  assert.ok(editIsCopy("pantry", pantryCopy, stored.pantry));
+});
+

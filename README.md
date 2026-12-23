@@ -50,7 +50,7 @@ npm run hf:review                  # dry run: lists every difference, writes not
 npm run hf:review -- --apply       # restores steps and ingredients from the cards
 ```
 
-`--apply` backs up every row it changes to `backups/` first and writes them in one transaction. If you edited a recipe's steps or ingredients in the app, your edit keeps showing; add `--replace-edits` to replace those edits with the card. `--files` runs the same review on `data/recipes/*.json`.
+`--apply` backs up every row it changes to `backups/` first, writes them in one transaction, and prints the command to undo it (`npm run hf:review -- --restore backups/<file>`). The app's edit form saves ingredients, pantry and steps whenever you save a recipe (even just a new title), so unchanged copies are cleared to let the fix show; your title, rating and notes stay. Steps or ingredients you really changed in the app are kept, and the report shows how they differ from the card; add `--replace-edits` to use the card instead. `--files` runs the same review on `data/recipes/*.json`.
 
 ## Deploy
 
