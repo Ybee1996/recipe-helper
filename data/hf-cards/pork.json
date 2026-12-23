@@ -1,0 +1,1725 @@
+[
+  {
+    "key": "pork-02",
+    "pdf": {
+      "file": "Hello Fresh Pork Recipes.pdf",
+      "page": 2
+    },
+    "protein": "pork",
+    "title": "Thai Larb Style Pork Tacos with Baby Gem Lettuce and Crushed Peanuts",
+    "dishGuess": "Thai larb style pork tacos with baby gem lettuce and crushed peanuts",
+    "ingredients": [
+      {
+        "name": "Cucumber",
+        "qty2": "1/2",
+        "qty3": "3/4",
+        "qty4": "1"
+      },
+      {
+        "name": "Baby Gem Lettuce",
+        "qty2": "1",
+        "qty3": "1 1/2",
+        "qty4": "2"
+      },
+      {
+        "name": "Salted Peanuts",
+        "qty2": "25g",
+        "qty3": "40g",
+        "qty4": "40g"
+      },
+      {
+        "name": "Pork Mince",
+        "qty2": "240g",
+        "qty3": "360g",
+        "qty4": "480g"
+      },
+      {
+        "name": "Thai Style Spice Blend",
+        "qty2": "1 sachet",
+        "qty3": "1 sachet",
+        "qty4": "2 sachets"
+      },
+      {
+        "name": "Ginger, Garlic & Lemongrass Puree",
+        "qty2": "15g",
+        "qty3": "22g",
+        "qty4": "22g"
+      },
+      {
+        "name": "Ketjap Manis",
+        "qty2": "25g",
+        "qty3": "50g",
+        "qty4": "50g"
+      },
+      {
+        "name": "Plain Taco Tortilla",
+        "qty2": "6",
+        "qty3": "9",
+        "qty4": "12"
+      }
+    ],
+    "addOns": [],
+    "pantry": [
+      {
+        "name": "Water for the Pork",
+        "qty2": "25ml",
+        "qty3": "40ml",
+        "qty4": "50ml"
+      },
+      {
+        "name": "Mayonnaise",
+        "qty2": "3 tbsp",
+        "qty3": "4 tbsp",
+        "qty4": "5 tbsp"
+      }
+    ],
+    "steps": [
+      {
+        "n": 1,
+        "title": "Chop the Cucumber",
+        "text": "a) Preheat your oven to 220°C/200°C fan/gas mark 7. b) Trim the cucumber, then halve lengthways (see ingredients for amount). Thinly slice widthways."
+      },
+      {
+        "n": 2,
+        "title": "Get Prepped",
+        "text": "a) Trim the baby gem, halve lengthways, then thinly slice. b) Crush the peanuts in the unopened sachet using a rolling pin."
+      },
+      {
+        "n": 3,
+        "title": "Time to Fry",
+        "text": "a) Heat a drizzle of oil in a large frying pan on medium-high heat. b) Once hot, add the pork mince and fry until browned, 5-6 mins. Use a spoon to break it up as it cooks, then drain and discard any excess fat. c) Season with salt and pepper. IMPORTANT: Wash your hands and equipment after handling raw mince. The pork is cooked when no longer pink in the middle."
+      },
+      {
+        "n": 4,
+        "title": "Add the Flavour",
+        "text": "a) Once the mince is cooked, add the Thai style spice blend (add less if you'd prefer things milder) and ginger, garlic & lemongrass puree. Stir-fry for 30 secs. b) Pour in the ketjap manis and water for the pork (see pantry for amount). c) Stir together until slightly thickened and nicely glazed, 1-2 min, then remove from the heat."
+      },
+      {
+        "n": 5,
+        "title": "Warm your Tortillas",
+        "text": "a) A couple of mins before you're ready to serve, pop the tortillas (3 per person) onto a baking tray and into the oven to warm through, 1-2 mins. b) Transfer the tortillas to your plates. c) Spread the mayo onto each one (see pantry for amount)."
+      },
+      {
+        "n": 6,
+        "title": "Make your Tacos",
+        "text": "a) Share the baby gem between your tortillas. b) Top with the glazed pork and cucumber - as much as you'd like. c) Sprinkle with the peanuts to finish. TIP: Tacos are best enjoyed eaten by hand - get stuck in! Enjoy!"
+      }
+    ],
+    "tools": "Rolling pin, frying pan and baking tray.",
+    "allergens": [
+      "1) Peanut",
+      "3) Sesame",
+      "11) Soya",
+      "13) Cereals containing gluten"
+    ],
+    "nutritionPerServing": {
+      "g": "409g",
+      "kj_kcal": "3683 /880",
+      "fat": "51.8",
+      "sat_fat": "13.7",
+      "carbs": "66.4",
+      "sugars": "13.6",
+      "protein": "36.2",
+      "salt": "2.74"
+    }
+  },
+  {
+    "key": "pork-04",
+    "pdf": {
+      "file": "Hello Fresh Pork Recipes.pdf",
+      "page": 4
+    },
+    "protein": "pork",
+    "title": "Thai Style Pork Rice Bowl with Green Beans, Coriander and Rice",
+    "dishGuess": "Thai style pork rice bowl with green beans",
+    "ingredients": [
+      {
+        "name": "Basmati Rice",
+        "qty2": "150g",
+        "qty3": "225g",
+        "qty4": "300g"
+      },
+      {
+        "name": "Red Onion",
+        "qty2": "1",
+        "qty3": "2",
+        "qty4": "2"
+      },
+      {
+        "name": "Garlic Clove",
+        "qty2": "2",
+        "qty3": "3",
+        "qty4": "4"
+      },
+      {
+        "name": "Red Chilli",
+        "qty2": "1/2",
+        "qty3": "3/4",
+        "qty4": "1"
+      },
+      {
+        "name": "Spring Onion",
+        "qty2": "2",
+        "qty3": "3",
+        "qty4": "4"
+      },
+      {
+        "name": "Green Beans",
+        "qty2": "150g",
+        "qty3": "200g",
+        "qty4": "300g"
+      },
+      {
+        "name": "Pork Mince",
+        "qty2": "240g",
+        "qty3": "360g",
+        "qty4": "480g"
+      },
+      {
+        "name": "Ketjap Manis",
+        "qty2": "2 sachets",
+        "qty3": "3 sachets",
+        "qty4": "4 sachets"
+      },
+      {
+        "name": "Soy Sauce",
+        "qty2": "25ml",
+        "qty3": "37ml",
+        "qty4": "50ml"
+      },
+      {
+        "name": "Coriander",
+        "qty2": "1 bunch",
+        "qty3": "1 bunch",
+        "qty4": "1 bunch"
+      }
+    ],
+    "addOns": [],
+    "pantry": [
+      {
+        "name": "Water for the Rice",
+        "qty2": "300ml",
+        "qty3": "450ml",
+        "qty4": "600ml"
+      }
+    ],
+    "steps": [
+      {
+        "n": 1,
+        "title": "Boil the Rice",
+        "text": "Pour the cold water for the rice (see ingredients for amount) into a medium saucepan with a tight-fitting lid. Stir in the rice and 1/4 tsp salt and bring to the boil on medium-high heat. Once boiling, turn the heat down to medium and cover with the lid. Leave to cook for 10 mins, then remove the pan from the heat (still covered) and leave to the side for another 10 mins or until ready to serve (the rice will continue to cook in its own steam)."
+      },
+      {
+        "n": 2,
+        "title": "Prep the Veggies",
+        "text": "Meanwhile, halve, peel and chop the red onion into small pieces. Peel and grate the garlic (or use a garlic press). Halve the red chilli lengthways, deseed and finely chop. Trim and thinly slice the spring onion. Trim the green beans and chop into thirds."
+      },
+      {
+        "n": 3,
+        "title": "Stir-Fry the Green Beans",
+        "text": "Heat a drizzle of oil in a frying pan on high heat. Once hot, add the green beans and stir-fry until tender, about 5-6 mins. TIP: Add a splash of water and cover to steam if needed. When cooked, transfer to a plate."
+      },
+      {
+        "n": 4,
+        "title": "Cook the Mince",
+        "text": "Keep the pan on high heat and add another splash of oil if the pan is dry. Add the pork mince and stir-fry until browned, 6-8 mins, breaking it up with a spoon as it cooks. When the pork is cooked, drain off any excess fat. Add the onion, garlic, spring onion and as much chilli as you like. Cook until the veggies are softened, another 2-3 mins. IMPORTANT: Wash your hands and equipment after handling raw mince. The mince is cooked when no longer pink in the middle."
+      },
+      {
+        "n": 5,
+        "title": "Bring Back the Beans",
+        "text": "Return the green beans to the pan. Add the ketjap manis and soy sauce, then stir everything together. TIP: If the mixture is a little dry, add a splash of water."
+      },
+      {
+        "n": 6,
+        "title": "Finish and Serve",
+        "text": "Remove the pan from the heat. Roughly chop the coriander (stalks and all). Mix two thirds of the coriander into the pork. Fluff up the rice with a fork and share between your bowls. Top with the pork stir-fry and sprinkle over the remaining coriander. Enjoy!"
+      }
+    ],
+    "tools": "Measuring jug, saucepan, lid, garlic press and frying pan.",
+    "allergens": [
+      "11) Soya",
+      "13) Cereals containing gluten"
+    ],
+    "nutritionPerServing": {
+      "g": "394g",
+      "kj_kcal": "2662 /636",
+      "fat": "18",
+      "sat_fat": "6",
+      "carbs": "86",
+      "sugars": "20",
+      "protein": "32",
+      "salt": "4.24"
+    }
+  },
+  {
+    "key": "pork-06",
+    "pdf": {
+      "file": "Hello Fresh Pork Recipes.pdf",
+      "page": 6
+    },
+    "protein": "pork",
+    "title": "Presto Bacon and Mushroom Linguine with Asparagus and Cheese",
+    "dishGuess": "Presto bacon and mushroom linguine with asparagus and cheese",
+    "ingredients": [
+      {
+        "name": "Linguine",
+        "qty2": "180g",
+        "qty3": "270g",
+        "qty4": "360g"
+      },
+      {
+        "name": "Sliced Mushrooms",
+        "qty2": "120g",
+        "qty3": "180g",
+        "qty4": "240g"
+      },
+      {
+        "name": "Bacon Lardons",
+        "qty2": "60g",
+        "qty3": "90g",
+        "qty4": "120g"
+      },
+      {
+        "name": "Garlic Clove",
+        "qty2": "1",
+        "qty3": "2",
+        "qty4": "2"
+      },
+      {
+        "name": "Asparagus Bundles",
+        "qty2": "100g",
+        "qty3": "200g",
+        "qty4": "200g"
+      },
+      {
+        "name": "Creme Fraiche",
+        "qty2": "150g",
+        "qty3": "225g",
+        "qty4": "300g"
+      },
+      {
+        "name": "Chicken Stock Paste",
+        "qty2": "10g",
+        "qty3": "15g",
+        "qty4": "20g"
+      },
+      {
+        "name": "Grated Hard Italian Style Cheese",
+        "qty2": "40g",
+        "qty3": "65g",
+        "qty4": "80g"
+      }
+    ],
+    "addOns": [],
+    "pantry": [
+      {
+        "name": "Pasta Water",
+        "qty2": "100ml",
+        "qty3": "150ml",
+        "qty4": "200ml"
+      }
+    ],
+    "steps": [
+      {
+        "n": 1,
+        "title": "Cook the Pasta",
+        "text": "a) Fill and boil your kettle. b) Fill a large saucepan with the boiling water and put on high heat. c) Add 1/2 tsp salt and the linguine. Bring back to the boil. d) Cook until tender, 12 mins."
+      },
+      {
+        "n": 2,
+        "title": "Start Frying",
+        "text": "a) While the pasta cooks, heat a drizzle of oil in a large frying pan on high heat. b) Once hot, add the sliced mushrooms and bacon lardons. c) Cook, stirring occasionally, until golden all over, 4-5 mins. IMPORTANT: Wash your hands and equipment after handling raw meat. Cook bacon thoroughly."
+      },
+      {
+        "n": 3,
+        "title": "Get Prepped",
+        "text": "a) Meanwhile, peel and grate the garlic (or use a garlic press). b) Trim the bottom 2cm from the asparagus and discard. Cut widthways into 3cm long pieces."
+      },
+      {
+        "n": 4,
+        "title": "Add the Asparagus",
+        "text": "a) Once the mushrooms and bacon are golden, stir in the garlic and cook for 30 secs. b) When the pasta has 3 mins left, add the asparagus to the same pan and cook for the remaining time. c) Once the pasta and asparagus are cooked, reserve some of the pasta water (see ingredients for amount), then drain in a colander. Drizzle with oil and stir through to prevent it sticking."
+      },
+      {
+        "n": 5,
+        "title": "Bring on the Sauce",
+        "text": "a) Stir the reserved pasta water, creme fraiche and chicken stock paste into the mushrooms. b) Add the cooked pasta, asparagus and hard Italian style cheese to the sauce and gently toss to coat. c) Add another splash of water if the sauce is a bit thick. Season to taste with salt and pepper."
+      },
+      {
+        "n": 6,
+        "title": "Serve",
+        "text": "a) Share the bacon and mushroom linguine between your bowls. Enjoy!"
+      }
+    ],
+    "tools": "Kettle, saucepan, frying pan and garlic press.",
+    "allergens": [
+      "7) Milk",
+      "8) Egg",
+      "13) Cereals containing gluten"
+    ],
+    "nutritionPerServing": {
+      "g": "333g",
+      "kj_kcal": "2866 /685",
+      "fat": "35.5",
+      "sat_fat": "16.6",
+      "carbs": "71.5",
+      "sugars": "6.4",
+      "protein": "27.9",
+      "salt": "2.19"
+    }
+  },
+  {
+    "key": "pork-08",
+    "pdf": {
+      "file": "Hello Fresh Pork Recipes.pdf",
+      "page": 8
+    },
+    "protein": "pork",
+    "title": "Sausage and Bean Chilli with Easy Rice and Creme Fraiche",
+    "dishGuess": "Sausage and bean chilli with easy rice and creme fraiche",
+    "ingredients": [
+      {
+        "name": "Basmati Rice",
+        "qty2": "150g",
+        "qty3": "225g",
+        "qty4": "300g"
+      },
+      {
+        "name": "Pork and Oregano Sausage Meat",
+        "qty2": "225g",
+        "qty3": "340g",
+        "qty4": "450g"
+      },
+      {
+        "name": "Black Beans",
+        "qty2": "1 carton",
+        "qty3": "2 cartons",
+        "qty4": "2 cartons"
+      },
+      {
+        "name": "Coriander",
+        "qty2": "1 bunch",
+        "qty3": "1 bunch",
+        "qty4": "1 bunch"
+      },
+      {
+        "name": "Red Chilli",
+        "qty2": "1/2",
+        "qty3": "3/4",
+        "qty4": "1"
+      },
+      {
+        "name": "Mexican Style Spice Mix",
+        "qty2": "1 sachet",
+        "qty3": "1 sachet",
+        "qty4": "2 sachets"
+      },
+      {
+        "name": "Finely Chopped Tomatoes with Onion and Garlic",
+        "qty2": "1 carton",
+        "qty3": "1 1/2 cartons",
+        "qty4": "2 cartons"
+      },
+      {
+        "name": "Chicken Stock Paste",
+        "qty2": "10g",
+        "qty3": "15g",
+        "qty4": "20g"
+      },
+      {
+        "name": "Creme Fraiche",
+        "qty2": "75g",
+        "qty3": "150g",
+        "qty4": "150g"
+      }
+    ],
+    "addOns": [],
+    "pantry": [],
+    "steps": [
+      {
+        "n": 1,
+        "title": "Cook the Rice",
+        "text": "a) Boil a full kettle. b) When boiling, pour the water into a large saucepan with 1/4 tsp salt on high heat. Add the rice and cook for 10-12 mins. c) Drain in a sieve and pop back in the pan. Cover with a lid and leave to the side until ready to serve."
+      },
+      {
+        "n": 2,
+        "title": "Get Frying",
+        "text": "a) While the rice cooks, heat a drizzle of oil in a frying pan on medium-high heat. b) When hot, add the sausage meat and cook until browned, 3-4 mins. Use a spoon to break it up as it cooks, then drain and discard any excess fat. IMPORTANT: Wash your hands and equipment after handling raw meat."
+      },
+      {
+        "n": 3,
+        "title": "Prep Time",
+        "text": "a) Meanwhile, drain and rinse the black beans in a sieve. b) Roughly chop the coriander (stalks and all). c) Halve the chilli lengthways, deseed, then thinly slice (see ingredients for amount)."
+      },
+      {
+        "n": 4,
+        "title": "Simmer the Sauce",
+        "text": "a) Once browned, add Mexican style spice mix to the sausage meat and cook for 1 min. b) Stir in the chopped tomatoes, a pinch of sugar (if you have any) and the chicken stock paste. c) Simmer until the mixture is thickened and the sausage meat is cooked through, 5-6 mins. IMPORTANT: The sausage meat is cooked when no longer pink in the middle."
+      },
+      {
+        "n": 5,
+        "title": "Add the Beans",
+        "text": "a) Stir the beans into the sauce and simmer until piping hot, 1 min. b) Taste and add salt and pepper if needed. TIP: Add a splash of water if it's a little dry."
+      },
+      {
+        "n": 6,
+        "title": "Serve",
+        "text": "a) Fluff up the rice with a fork, then share between your bowls. b) Spoon the chilli on top of the rice. c) Finish with a dollop of creme fraiche and a sprinkle of coriander. d) For those who like things extra hot, garnish with some chopped chilli. Enjoy!"
+      }
+    ],
+    "tools": "Kettle, saucepan, lid, sieve and frying pan.",
+    "allergens": [
+      "7) Milk",
+      "14) Sulphites"
+    ],
+    "nutritionPerServing": {
+      "g": "553g",
+      "kj_kcal": "3590 /855",
+      "fat": "35",
+      "sat_fat": "16",
+      "carbs": "94",
+      "sugars": "14",
+      "protein": "31",
+      "salt": "5.10"
+    }
+  },
+  {
+    "key": "pork-10",
+    "pdf": {
+      "file": "Hello Fresh Pork Recipes.pdf",
+      "page": 10
+    },
+    "protein": "pork",
+    "title": "Roasted Pepper, Mushroom and Chorizo Linguine with Walnuts and Chives",
+    "dishGuess": "Roasted pepper, mushroom and chorizo linguine with walnuts and chives",
+    "ingredients": [
+      {
+        "name": "Bell Pepper",
+        "qty2": "1",
+        "qty3": "1",
+        "qty4": "2"
+      },
+      {
+        "name": "Linguine",
+        "qty2": "180g",
+        "qty3": "270g",
+        "qty4": "360g"
+      },
+      {
+        "name": "Garlic Clove",
+        "qty2": "1",
+        "qty3": "1",
+        "qty4": "2"
+      },
+      {
+        "name": "Chives",
+        "qty2": "1 bunch",
+        "qty3": "1 bunch",
+        "qty4": "1 bunch"
+      },
+      {
+        "name": "Sliced Mushrooms",
+        "qty2": "120g",
+        "qty3": "180g",
+        "qty4": "240g"
+      },
+      {
+        "name": "Chorizo",
+        "qty2": "60g",
+        "qty3": "90g",
+        "qty4": "120g"
+      },
+      {
+        "name": "Finely Chopped Tomatoes with Basil",
+        "qty2": "1 carton",
+        "qty3": "1 1/2 cartons",
+        "qty4": "2 cartons"
+      },
+      {
+        "name": "Vegetable Stock Paste",
+        "qty2": "10g",
+        "qty3": "15g",
+        "qty4": "20g"
+      },
+      {
+        "name": "Sun-Dried Tomato Paste",
+        "qty2": "1 sachet",
+        "qty3": "2 sachets",
+        "qty4": "2 sachets"
+      },
+      {
+        "name": "Grated Hard Italian Style Cheese",
+        "qty2": "25g",
+        "qty3": "40g",
+        "qty4": "50g"
+      },
+      {
+        "name": "Walnuts",
+        "qty2": "20g",
+        "qty3": "40g",
+        "qty4": "40g"
+      }
+    ],
+    "addOns": [],
+    "pantry": [
+      {
+        "name": "Water for the Sauce",
+        "qty2": "50ml",
+        "qty3": "75ml",
+        "qty4": "100ml"
+      }
+    ],
+    "steps": [
+      {
+        "n": 1,
+        "title": "Roast the Pepper",
+        "text": "a) Preheat your oven to 240°C/220°C fan/gas mark 9. b) Bring a large saucepan of water to the boil with 1/4 tsp salt for the pasta. c) Halve the pepper and discard the core and seeds. Cut into 2cm pieces and pop onto a baking tray. Drizzle with oil, season with salt and pepper, then toss to coat. Spread out in a single layer. d) When the oven is hot, roast on the top shelf until softened, 15-18 mins."
+      },
+      {
+        "n": 2,
+        "title": "Linguine Time",
+        "text": "a) While the pepper roasts, add the linguine to your pan of boiling water and cook until tender, 12 mins. b) Once cooked, drain in a colander and pop back in the pan. Drizzle with oil and stir through to stop it sticking together."
+      },
+      {
+        "n": 3,
+        "title": "Get Prepped",
+        "text": "a) Meanwhile, peel and grate the garlic (or use a garlic press). b) Finely chop the chives (use scissors if easier)."
+      },
+      {
+        "n": 4,
+        "title": "Simmer your Sauce",
+        "text": "a) Heat a drizzle of oil in a large frying pan on medium heat. b) Once hot, add the mushrooms and chorizo. Fry until golden, 3-4 mins. c) Add the garlic and stir-fry for 30 secs, then stir in the chopped tomatoes, veg stock paste, sun-dried tomato paste and water for the sauce (see pantry for amount). d) Add a pinch of sugar (if you have any) and season with salt and pepper. Bring to the boil and simmer until thickened, 4-5 mins."
+      },
+      {
+        "n": 5,
+        "title": "Combine and Stir",
+        "text": "a) Once the sauce has thickened, combine the roasted pepper, cooked pasta and sauce in whichever pan is the largest. b) Stir in half the chives and half the hard Italian style cheese, adding a splash of water if it's a little too thick. c) Season to taste with salt and pepper if needed."
+      },
+      {
+        "n": 6,
+        "title": "Serve",
+        "text": "a) Share your linguine between your bowls and scatter over the walnuts. b) Sprinkle with the remaining chives and cheese to finish. Enjoy!"
+      }
+    ],
+    "tools": "Saucepan, baking tray, colander, garlic press and frying pan.",
+    "allergens": [
+      "2) Nuts",
+      "7) Milk",
+      "8) Egg",
+      "10) Celery",
+      "13) Cereals containing gluten"
+    ],
+    "nutritionPerServing": {
+      "g": "506g",
+      "kj_kcal": "2986 /714",
+      "fat": "25.2",
+      "sat_fat": "7.7",
+      "carbs": "89.1",
+      "sugars": "18.4",
+      "protein": "30.6",
+      "salt": "5.71"
+    }
+  },
+  {
+    "key": "pork-12",
+    "pdf": {
+      "file": "Hello Fresh Pork Recipes.pdf",
+      "page": 12
+    },
+    "protein": "pork",
+    "title": "Honey and Mustard Sausage Traybake with Roast Potatoes and Buttery Sauce",
+    "dishGuess": "Honey and mustard sausage traybake with roast potatoes and buttery sauce",
+    "ingredients": [
+      {
+        "name": "Red Onion",
+        "qty2": "1",
+        "qty3": "1",
+        "qty4": "2"
+      },
+      {
+        "name": "Apple",
+        "qty2": "1",
+        "qty3": "2",
+        "qty4": "2"
+      },
+      {
+        "name": "Carrot",
+        "qty2": "3",
+        "qty3": "4",
+        "qty4": "6"
+      },
+      {
+        "name": "Potatoes",
+        "qty2": "450g",
+        "qty3": "700g",
+        "qty4": "900g"
+      },
+      {
+        "name": "Sage",
+        "qty2": "1/2 bunch",
+        "qty3": "3/4 bunch",
+        "qty4": "1 bunch"
+      },
+      {
+        "name": "Honey Mustard Sausages",
+        "qty2": "4",
+        "qty3": "6",
+        "qty4": "8"
+      },
+      {
+        "name": "Onion Marmalade",
+        "qty2": "40g",
+        "qty3": "60g",
+        "qty4": "80g"
+      },
+      {
+        "name": "Chicken Stock Paste",
+        "qty2": "10g",
+        "qty3": "15g",
+        "qty4": "20g"
+      }
+    ],
+    "addOns": [],
+    "pantry": [
+      {
+        "name": "Water for the Sauce",
+        "qty2": "50ml",
+        "qty3": "75ml",
+        "qty4": "100ml"
+      },
+      {
+        "name": "Butter",
+        "qty2": "20g",
+        "qty3": "30g",
+        "qty4": "40g"
+      }
+    ],
+    "steps": [
+      {
+        "n": 1,
+        "title": "Get Prepped",
+        "text": "Preheat your oven to 220°C/200°C fan/gas mark 7. Halve and peel the red onion, then chop each half into quarters. Halve the apple, remove the core and chop each half into three wedges (no need to peel). Trim the carrot, then halve lengthways (no need to peel). Chop into roughly 1cm wide, 5cm long batons. Chop the potatoes into 2cm chunks (no need to peel). Pick the sage leaves from their stalks and roughly chop (discard the stalks)."
+      },
+      {
+        "n": 2,
+        "title": "Roast the Potatoes",
+        "text": "Pop the potatoes onto a large baking tray. Drizzle with oil, season with salt and pepper, then toss to coat. Spread out in a single layer. TIP: Use two baking trays if necessary. When the oven is hot, roast on the top shelf until golden, 30-40 mins. Turn halfway through."
+      },
+      {
+        "n": 3,
+        "title": "Sausage and Veg Time",
+        "text": "Meanwhile, pop the onion, apple, carrot and sage onto another large baking tray and drizzle with oil. Season with salt and pepper, toss to coat, then spread out in a single layer. Place the sausages on top of the veg, then roast on the middle shelf of your oven until the veg is tender and the sausages are cooked through, 25-30 mins. IMPORTANT: Wash your hands and equipment after handling raw meat. The sausages are cooked when no longer pink in the middle. CUSTOM RECIPE: If you've chosen to double up on sausages, pop them onto a separate baking tray to the veg. Roast the veg on the top shelf and the sausages on the middle shelf for the same amount of time, 25-30 mins. Turn halfway through."
+      },
+      {
+        "n": 4,
+        "title": "Make the Buttery Sauce",
+        "text": "About 5 mins before the sausages and veg are cooked, pop a small saucepan on medium heat. Add the onion marmalade, chicken stock paste and water for the sauce (see pantry for amount) to the pan. Stir together and bring to the boil, then remove from the heat and stir in the butter (see pantry for amount) until melted. Taste and season with salt and pepper if needed, then set aside."
+      },
+      {
+        "n": 5,
+        "title": "Finish Up",
+        "text": "When everything's cooked, add the roast potatoes to the sausage and veg tray. Stir everything together. Reheat the buttery sauce if necessary."
+      },
+      {
+        "n": 6,
+        "title": "Serve",
+        "text": "Share the roasted veg and sausages between your plates, then spoon over the buttery sauce to finish. Enjoy!"
+      }
+    ],
+    "tools": "Baking tray and saucepan.",
+    "allergens": [
+      "9) Mustard",
+      "14) Sulphites"
+    ],
+    "nutritionPerServing": {
+      "g": "664g",
+      "kj_kcal": "2941 /703",
+      "fat": "30.3",
+      "sat_fat": "12.8",
+      "carbs": "83.2",
+      "sugars": "33.6",
+      "protein": "25.2",
+      "salt": "5.21"
+    }
+  },
+  {
+    "key": "pork-14",
+    "pdf": {
+      "file": "Hello Fresh Pork Recipes.pdf",
+      "page": 14
+    },
+    "protein": "pork",
+    "title": "Fragrant Pork and Mushroom Stir-Fry with Pak Choi and Zesty Rice",
+    "dishGuess": "Fragrant pork and mushroom stir-fry with pak choi and zesty rice",
+    "ingredients": [
+      {
+        "name": "Pork Mince",
+        "qty2": "240g",
+        "qty3": "360g",
+        "qty4": "480g"
+      },
+      {
+        "name": "Basmati Rice",
+        "qty2": "150g",
+        "qty3": "225g",
+        "qty4": "300g"
+      },
+      {
+        "name": "Lime",
+        "qty2": "1/2",
+        "qty3": "1",
+        "qty4": "1"
+      },
+      {
+        "name": "Pak Choi",
+        "qty2": "1",
+        "qty3": "2",
+        "qty4": "2"
+      },
+      {
+        "name": "Sliced Mushrooms",
+        "qty2": "120g",
+        "qty3": "180g",
+        "qty4": "240g"
+      },
+      {
+        "name": "Ginger, Garlic & Lemongrass Puree",
+        "qty2": "15g",
+        "qty3": "22g",
+        "qty4": "30g"
+      },
+      {
+        "name": "Ketjap Manis",
+        "qty2": "2 sachets",
+        "qty3": "3 sachets",
+        "qty4": "4 sachets"
+      },
+      {
+        "name": "Soy Sauce",
+        "qty2": "25ml",
+        "qty3": "37ml",
+        "qty4": "50ml"
+      },
+      {
+        "name": "Chilli Flakes",
+        "qty2": "1 pinch",
+        "qty3": "1 pinch",
+        "qty4": "2 pinches"
+      }
+    ],
+    "addOns": [],
+    "pantry": [
+      {
+        "name": "Sugar for the Sauce",
+        "qty2": "1/2 tsp",
+        "qty3": "3/4 tsp",
+        "qty4": "1 tsp"
+      }
+    ],
+    "steps": [
+      {
+        "n": 1,
+        "title": "Fry the Pork",
+        "text": "a) Boil a full kettle. b) Heat a large frying pan on medium-high heat (no oil). c) Once hot, add the pork mince and fry until browned, 5-6 mins. Use a spoon to break it up as it cooks, then drain and discard any excess fat. IMPORTANT: Wash your hands and equipment after handling raw mince. The pork is cooked when no longer pink in the middle."
+      },
+      {
+        "n": 2,
+        "title": "Cook the Rice",
+        "text": "a) Pour the boiled water into a large saucepan with 1/4 tsp salt on high heat. b) Add the rice and cook for 10-12 mins. c) Once cooked, drain in a sieve and pop back in the pan. Cover with a lid and leave to the side until ready to serve."
+      },
+      {
+        "n": 3,
+        "title": "Prep Time",
+        "text": "a) While the rice cooks, zest the lime, then cut into wedges. b) Trim the pak choi, then thinly slice widthways."
+      },
+      {
+        "n": 4,
+        "title": "Add the Veg",
+        "text": "a) Add the mushrooms and pak choi to the pork. b) Stir-fry until the pak choi has softened and the mushrooms are browned, 3-4 mins. c) Stir in the ginger, garlic & lemongrass puree. Cook until fragrant, 1 min."
+      },
+      {
+        "n": 5,
+        "title": "Sauce Things Up",
+        "text": "a) Stir the ketjap manis, soy sauce and sugar for the sauce (see pantry for amount) into the pork and bring to the boil. b) Remove the pan from the heat and squeeze in some lime juice. Taste and season with salt, pepper and more lime juice if needed. c) Add a splash of water if it's a little thick."
+      },
+      {
+        "n": 6,
+        "title": "Finish and Serve",
+        "text": "a) Fluff up the rice with a fork and stir through the lime zest. Share between your bowls or plates. b) Serve the pork stir-fry on top. c) Finish with a sprinkle of chilli flakes (careful, they're hot) and a lime wedge for squeezing over. Enjoy!"
+      }
+    ],
+    "tools": "Kettle, saucepan, sieve, lid and fine grater.",
+    "allergens": [
+      "11) Soya",
+      "13) Cereals containing gluten"
+    ],
+    "nutritionPerServing": {
+      "g": "389g",
+      "kj_kcal": "2928 /700",
+      "fat": "27.2",
+      "sat_fat": "9.9",
+      "carbs": "82.4",
+      "sugars": "17.9",
+      "protein": "33.1",
+      "salt": "5.16"
+    }
+  },
+  {
+    "key": "pork-16",
+    "pdf": {
+      "file": "Hello Fresh Pork Recipes.pdf",
+      "page": 16
+    },
+    "protein": "pork",
+    "title": "Porky Linguine with Spinach and Cheese",
+    "dishGuess": "Porky Linguine with Spinach and Cheese",
+    "ingredients": [
+      {
+        "name": "Pork Mince",
+        "qty2": "240g",
+        "qty3": "360g",
+        "qty4": "480g"
+      },
+      {
+        "name": "Italian Style Herbs",
+        "qty2": "1 sachet",
+        "qty3": "1 sachet",
+        "qty4": "2 sachets"
+      },
+      {
+        "name": "Linguine",
+        "qty2": "180g",
+        "qty3": "270g",
+        "qty4": "360g"
+      },
+      {
+        "name": "Worcester Sauce",
+        "qty2": "1 sachet",
+        "qty3": "1 sachet",
+        "qty4": "2 sachets"
+      },
+      {
+        "name": "Finely Chopped Tomatoes with Onion and Garlic",
+        "qty2": "1 carton",
+        "qty3": "1 1/2 cartons",
+        "qty4": "2 cartons"
+      },
+      {
+        "name": "Red Wine Jus Paste",
+        "qty2": "15g",
+        "qty3": "22g",
+        "qty4": "30g"
+      },
+      {
+        "name": "Baby Spinach",
+        "qty2": "40g",
+        "qty3": "100g",
+        "qty4": "100g"
+      },
+      {
+        "name": "Grated Hard Italian Style Cheese",
+        "qty2": "40g",
+        "qty3": "65g",
+        "qty4": "80g"
+      }
+    ],
+    "addOns": [],
+    "pantry": [
+      {
+        "name": "Water for the Sauce",
+        "qty2": "50ml",
+        "qty3": "75ml",
+        "qty4": "100ml"
+      },
+      {
+        "name": "Sugar for the Sauce",
+        "qty2": "1/2 tsp",
+        "qty3": "3/4 tsp",
+        "qty4": "1 tsp"
+      }
+    ],
+    "steps": [
+      {
+        "n": 1,
+        "title": "Fry the Pork",
+        "text": "a) Bring a large saucepan of water to the boil with 1/2 tsp salt for the pasta. b) Heat a drizzle of oil in a large frying pan on medium-high heat. c) Once the oil is hot, add the pork mince and cook until browned, 4-5 mins. Use a spoon to break it up as it cooks, then drain and discard any excess fat. IMPORTANT: Wash your hands and equipment after handling raw mince. d) Sprinkle over the Italian style herbs and cook, stirring, for 1 more min."
+      },
+      {
+        "n": 2,
+        "title": "Cook the Pasta",
+        "text": "a) Meanwhile, add the linguine to your pan of boiling water and bring back to the boil. Cook until tender, 12 mins. b) Once cooked, drain in a colander and pop back in the pan. Drizzle with oil and stir through to stop it sticking together."
+      },
+      {
+        "n": 3,
+        "title": "Make the Sauce",
+        "text": "a) While the pasta cooks, add the Worcester sauce to the pork and allow to bubble away until evaporated. b) Stir in the chopped tomatoes, red wine jus paste, water and sugar for the sauce (see ingredients for both amounts). c) Bring to the boil, then reduce the heat to medium and simmer until the sauce has thickened, 5-6 mins. Add a splash more water if it gets too thick. IMPORTANT: The mince is cooked when no longer pink in the middle."
+      },
+      {
+        "n": 4,
+        "title": "Add the Spinach",
+        "text": "a) When the sauce has thickened, stir in the spinach a handful at a time until wilted and piping hot, 2-3 mins."
+      },
+      {
+        "n": 5,
+        "title": "Finish Up",
+        "text": "a) Toss the cooked linguine through the sauce along with half the hard Italian style cheese (if it's easier, transfer everything to the pasta saucepan to combine). b) Taste and season with salt and pepper if needed."
+      },
+      {
+        "n": 6,
+        "title": "Serve",
+        "text": "a) Share the porky linguine between your bowls and finish with a sprinkle of the remaining hard Italian style cheese. Enjoy!"
+      }
+    ],
+    "tools": "Saucepan, frying pan and colander.",
+    "allergens": [
+      "7) Milk",
+      "8) Egg",
+      "10) Celery",
+      "13) Cereals containing gluten",
+      "14) Sulphites"
+    ],
+    "nutritionPerServing": {
+      "g": "461g",
+      "kj_kcal": "3086 /738",
+      "fat": "24.5",
+      "sat_fat": "10.2",
+      "carbs": "83.0",
+      "sugars": "16.2",
+      "protein": "44.2",
+      "salt": "3.38"
+    }
+  },
+  {
+    "key": "pork-18",
+    "pdf": {
+      "file": "Hello Fresh Pork Recipes.pdf",
+      "page": 18
+    },
+    "protein": "pork",
+    "title": "Peri Peri Pork and Black Bean Stew with Garlic Ciabatta",
+    "dishGuess": "Peri Peri Pork and Black Bean Stew with Garlic Ciabatta",
+    "ingredients": [
+      {
+        "name": "Green Pepper",
+        "qty2": "1",
+        "qty3": "1",
+        "qty4": "2"
+      },
+      {
+        "name": "Pork Mince",
+        "qty2": "120g",
+        "qty3": "240g",
+        "qty4": "240g"
+      },
+      {
+        "name": "Diced Chorizo",
+        "qty2": "60g",
+        "qty3": "90g",
+        "qty4": "120g"
+      },
+      {
+        "name": "Black Beans",
+        "qty2": "1 carton",
+        "qty3": "2 cartons",
+        "qty4": "2 cartons"
+      },
+      {
+        "name": "Garlic Clove",
+        "qty2": "2",
+        "qty3": "3",
+        "qty4": "4"
+      },
+      {
+        "name": "Peri Peri Seasoning",
+        "qty2": "1 sachet",
+        "qty3": "1 sachet",
+        "qty4": "2 sachets"
+      },
+      {
+        "name": "Finely Chopped Tomatoes with Onion and Garlic",
+        "qty2": "1 carton",
+        "qty3": "1 1/2 cartons",
+        "qty4": "2 cartons"
+      },
+      {
+        "name": "Red Wine Stock Paste",
+        "qty2": "1 sachet",
+        "qty3": "1 sachet",
+        "qty4": "2 sachets"
+      },
+      {
+        "name": "Ciabatta",
+        "qty2": "1",
+        "qty3": "2",
+        "qty4": "2"
+      }
+    ],
+    "addOns": [],
+    "pantry": [
+      {
+        "name": "Sugar for the Sauce",
+        "qty2": "1 tsp",
+        "qty3": "1 1/2 tsp",
+        "qty4": "2 tsp"
+      },
+      {
+        "name": "Water for the Sauce",
+        "qty2": "200ml",
+        "qty3": "300ml",
+        "qty4": "400ml"
+      },
+      {
+        "name": "Olive Oil for the Garlic Bread",
+        "qty2": "2 tbsp",
+        "qty3": "3 tbsp",
+        "qty4": "4 tbsp"
+      }
+    ],
+    "steps": [
+      {
+        "n": 1,
+        "title": "Roast the Peppers",
+        "text": "a) Preheat your oven to 240°C/220°C fan/gas mark 9. b) Halve the pepper and discard the core and seeds. Slice into thin strips. c) Pop the peppers onto a baking tray. Drizzle with oil, season with salt and pepper, then toss to coat. Spread out in a single layer. d) When the oven is hot, roast on the top shelf until soft and slightly charred, 10-12 mins."
+      },
+      {
+        "n": 2,
+        "title": "Get Frying",
+        "text": "a) Heat a large frying pan on medium-high heat (no oil). b) Once hot, add the pork mince and chorizo. Cook until browned, 5-6 mins. Use a spoon to break up the mince as it cooks. IMPORTANT: Wash your hands and equipment after handling raw mince."
+      },
+      {
+        "n": 3,
+        "title": "Finish the Prep",
+        "text": "a) Meanwhile, drain and rinse the black beans in a sieve. b) Peel and grate the garlic (or use a garlic press)."
+      },
+      {
+        "n": 4,
+        "title": "Simmer and Spice",
+        "text": "a) Once the meat has browned, stir in the peri peri seasoning and half the garlic. Cook for 1 min. b) Stir in the chopped tomatoes, black beans, red wine stock paste, sugar and water for the sauce (see pantry for both amounts), then bring to the boil. c) Simmer until the sauce has thickened slightly, 5-6 mins. IMPORTANT: The mince is cooked when no longer pink in the middle. d) Once cooked, stir the roasted peppers into the sauce."
+      },
+      {
+        "n": 5,
+        "title": "Garlic Ciabatta Time",
+        "text": "a) Meanwhile, halve the ciabatta and lay onto the (now empty) pepper baking tray, cut-side up. b) Spread over the remaining garlic and drizzle with the olive oil for the garlic bread (see pantry for amount). c) Bake on the top shelf of your oven until golden, 5-6 mins. d) Once ready, slice into triangles ready for serving."
+      },
+      {
+        "n": 6,
+        "title": "Season and Serve",
+        "text": "a) When the stew's ready, taste and add salt, pepper and more sugar if needed. b) Add a splash of water if it's become a little thick. c) Serve your peri peri stew in bowls with the garlic ciabatta alongside. Enjoy!"
+      }
+    ],
+    "tools": "Baking tray, frying pan, sieve and garlic press.",
+    "allergens": [
+      "13) Cereals containing gluten",
+      "14) Sulphites"
+    ],
+    "nutritionPerServing": {
+      "g": "564g",
+      "kj_kcal": "2993 /715",
+      "fat": "36.0",
+      "sat_fat": "10.9",
+      "carbs": "59.0",
+      "sugars": "20.4",
+      "protein": "35.6",
+      "salt": "6.58"
+    }
+  },
+  {
+    "key": "pork-20",
+    "pdf": {
+      "file": "Hello Fresh Pork Recipes.pdf",
+      "page": 20
+    },
+    "protein": "pork",
+    "title": "Honey Mustard Sausages and Onion Gravy with Cavolo Nero Colcannon",
+    "dishGuess": "Honey Mustard Sausages and Onion Gravy with Cavolo Nero Colcannon",
+    "ingredients": [
+      {
+        "name": "Honey Mustard Sausages",
+        "qty2": "4",
+        "qty3": "6",
+        "qty4": "8"
+      },
+      {
+        "name": "Potatoes",
+        "qty2": "450g",
+        "qty3": "700g",
+        "qty4": "900g"
+      },
+      {
+        "name": "Red Onion",
+        "qty2": "1",
+        "qty3": "2",
+        "qty4": "2"
+      },
+      {
+        "name": "Chopped Cavolo Nero",
+        "qty2": "100g",
+        "qty3": "150g",
+        "qty4": "200g"
+      },
+      {
+        "name": "Balsamic Vinegar",
+        "qty2": "1 sachet",
+        "qty3": "2 sachets",
+        "qty4": "2 sachets"
+      },
+      {
+        "name": "Red Wine Stock Paste",
+        "qty2": "1 sachet",
+        "qty3": "2 sachets",
+        "qty4": "2 sachets"
+      },
+      {
+        "name": "Redcurrant Jelly",
+        "qty2": "25g",
+        "qty3": "37g",
+        "qty4": "50g"
+      }
+    ],
+    "addOns": [],
+    "pantry": [
+      {
+        "name": "Water for the Sauce",
+        "qty2": "75ml",
+        "qty3": "100ml",
+        "qty4": "150ml"
+      }
+    ],
+    "steps": [
+      {
+        "n": 1,
+        "title": "Bake the Sausages",
+        "text": "a) Preheat your oven to 240°C/220°C fan/gas mark 9. b) Fill and boil your kettle. c) Pop the sausages onto a baking tray. When the oven is hot, roast on the top shelf until browned and cooked through, 18-20 mins. Turn halfway through. IMPORTANT: Wash your hands and equipment after handling raw meat. The sausages are cooked when no longer pink in the middle."
+      },
+      {
+        "n": 2,
+        "title": "Boil the Potatoes",
+        "text": "a) Meanwhile, chop the potatoes into 2cm chunks (peel first if you prefer). b) Pour the boiling water into a large saucepan with 1/2 tsp salt on high heat. c) Add the potatoes to the water and cook until you can easily slip a knife through, 15-18 mins."
+      },
+      {
+        "n": 3,
+        "title": "Fry the Onion",
+        "text": "a) Meanwhile, halve, peel and thinly slice the red onion. b) Heat a drizzle of oil in a small frying pan on medium-high heat. c) Once the oil is hot, add the onion and cook, stirring often, until softened, 5-7 mins."
+      },
+      {
+        "n": 4,
+        "title": "Cook the Cavolo Nero",
+        "text": "a) When the potatoes have 6 mins cooking time left, add the cavolo nero to the potato pan. TIP: Remove any tough stalks from the cavolo nero. b) Submerge the cavolo nero in the boiling water and cover with a lid. Cook for the remaining time until tender, 6-7 mins."
+      },
+      {
+        "n": 5,
+        "title": "Bring on the Gravy",
+        "text": "a) Once the onions are soft, lower the heat to medium and add the balsamic vinegar. Cook until sticky, 1-2 mins. b) Add the water for the sauce (see ingredients for amount) and bring to the boil. c) Stir in the red wine stock paste and redcurrant jelly. Simmer until the sauce has thickened slightly, 2-3 mins. Add a splash of water if it gets too thick."
+      },
+      {
+        "n": 6,
+        "title": "Mash and Serve",
+        "text": "a) Once the potatoes and cavolo nero are cooked, drain in a colander and return to the pan. b) Add a knob of butter and a splash of milk (if you have any) and roughly mash. Season to taste with salt and pepper - colcannon made! c) Share the colcannon between your plates and serve the sausages alongside. Spoon the onion gravy over to finish. Enjoy!"
+      }
+    ],
+    "tools": "Kettle, baking tray, peeler, saucepan, frying pan, lid, colander and potato masher.",
+    "allergens": [
+      "9) Mustard",
+      "14) Sulphites"
+    ],
+    "nutritionPerServing": {
+      "g": "502g",
+      "kj_kcal": "2390 /571",
+      "fat": "20.6",
+      "sat_fat": "7.3",
+      "carbs": "70.5",
+      "sugars": "21.4",
+      "protein": "23.2",
+      "salt": "3.82"
+    }
+  },
+  {
+    "key": "pork-22",
+    "pdf": {
+      "file": "Hello Fresh Pork Recipes.pdf",
+      "page": 22
+    },
+    "protein": "pork",
+    "title": "Fragrant Pork and Mushroom Stir-Fry with Pak Choi and Zesty Rice",
+    "dishGuess": "Fragrant Pork and Mushroom Stir-Fry with Pak Choi and Zesty Rice",
+    "ingredients": [
+      {
+        "name": "Pork Mince",
+        "qty2": "240g",
+        "qty3": "360g",
+        "qty4": "480g"
+      },
+      {
+        "name": "Basmati Rice",
+        "qty2": "150g",
+        "qty3": "225g",
+        "qty4": "300g"
+      },
+      {
+        "name": "Lime",
+        "qty2": "1/2",
+        "qty3": "1",
+        "qty4": "1"
+      },
+      {
+        "name": "Pak Choi",
+        "qty2": "1",
+        "qty3": "2",
+        "qty4": "2"
+      },
+      {
+        "name": "Sliced Mushrooms",
+        "qty2": "120g",
+        "qty3": "180g",
+        "qty4": "240g"
+      },
+      {
+        "name": "Ginger, Garlic & Lemongrass Puree",
+        "qty2": "15g",
+        "qty3": "22g",
+        "qty4": "30g"
+      },
+      {
+        "name": "Ketjap Manis",
+        "qty2": "2 sachets",
+        "qty3": "3 sachets",
+        "qty4": "4 sachets"
+      },
+      {
+        "name": "Soy Sauce",
+        "qty2": "25ml",
+        "qty3": "37ml",
+        "qty4": "50ml"
+      },
+      {
+        "name": "Chilli Flakes",
+        "qty2": "1 pinch",
+        "qty3": "1 pinch",
+        "qty4": "2 pinches"
+      }
+    ],
+    "addOns": [],
+    "pantry": [
+      {
+        "name": "Sugar",
+        "qty2": "1/2 tsp",
+        "qty3": "3/4 tsp",
+        "qty4": "1 tsp"
+      }
+    ],
+    "steps": [
+      {
+        "n": 1,
+        "title": "Fry the Pork",
+        "text": "a) Boil a full kettle. b) Heat a large frying pan on medium-high heat (no oil). c) Once hot, add the pork mince and fry until browned, 5-6 mins. Use a spoon to break it up as it cooks, then drain and discard any excess fat. IMPORTANT: Wash your hands and equipment after handling raw mince. The pork is cooked when no longer pink in the middle."
+      },
+      {
+        "n": 2,
+        "title": "Cook the Rice",
+        "text": "a) When boiling, pour the water into a large saucepan with 1/4 tsp salt on high heat. b) Add the rice and cook for 10-12 mins. c) Once cooked, drain in a sieve and pop back in the pan. Cover with a lid and leave to the side until ready to serve."
+      },
+      {
+        "n": 3,
+        "title": "Prep Time",
+        "text": "a) While the rice cooks, zest the lime, then cut into wedges. b) Trim the pak choi, then thinly slice widthways."
+      },
+      {
+        "n": 4,
+        "title": "Add the Veg",
+        "text": "a) Add the mushrooms and pak choi to the pork. b) Stir-fry until the pak choi has softened and the mushrooms are browned, 3-4 mins. c) Stir in the ginger, garlic & lemongrass puree. Cook until fragrant, 1 min."
+      },
+      {
+        "n": 5,
+        "title": "Sauce Things Up",
+        "text": "a) Stir the ketjap manis, soy sauce and sugar (see ingredients for amount) into the pork and bring to the boil. b) Remove the pan from the heat and squeeze in some lime juice. Taste and season with salt, pepper and more lime juice if needed. c) Add a splash of water if it's a little thick."
+      },
+      {
+        "n": 6,
+        "title": "Serve",
+        "text": "a) Fluff up the rice with a fork and stir through the lime zest. Share between your bowls or plates. b) Serve the pork stir-fry on top. c) Finish with a sprinkle of chilli flakes (careful, they're hot) and a wedge of lime for squeezing over. Enjoy!"
+      }
+    ],
+    "tools": "Kettle, frying pan, saucepan, sieve and fine grater.",
+    "allergens": [
+      "11) Soya",
+      "13) Cereals containing gluten"
+    ],
+    "nutritionPerServing": {
+      "g": "389g",
+      "kj_kcal": "2546 /609",
+      "fat": "17.8",
+      "sat_fat": "6.3",
+      "carbs": "82.4",
+      "sugars": "17.9",
+      "protein": "31.2",
+      "salt": "4.66"
+    }
+  },
+  {
+    "key": "pork-24",
+    "pdf": {
+      "file": "Hello Fresh Pork Recipes.pdf",
+      "page": 24
+    },
+    "protein": "pork",
+    "title": "Sticky Bulgogi Pork Noodles with Tenderstem Broccoli and Peanuts",
+    "dishGuess": "Sticky Bulgogi Pork Noodles with Tenderstem Broccoli and Peanuts",
+    "ingredients": [
+      {
+        "name": "Red Onion",
+        "qty2": "1",
+        "qty3": "1",
+        "qty4": "2"
+      },
+      {
+        "name": "Tenderstem® Broccoli",
+        "qty2": "80g",
+        "qty3": "150g",
+        "qty4": "150g"
+      },
+      {
+        "name": "Garlic Clove",
+        "qty2": "2",
+        "qty3": "3",
+        "qty4": "4"
+      },
+      {
+        "name": "Salted Peanuts",
+        "qty2": "25g",
+        "qty3": "40g",
+        "qty4": "40g"
+      },
+      {
+        "name": "Pork Mince",
+        "qty2": "240g",
+        "qty3": "360g",
+        "qty4": "480g"
+      },
+      {
+        "name": "Egg Noodle Nest",
+        "qty2": "2 nests",
+        "qty3": "3 nests",
+        "qty4": "4 nests"
+      },
+      {
+        "name": "Bulgogi Sauce",
+        "qty2": "150g",
+        "qty3": "225g",
+        "qty4": "300g"
+      },
+      {
+        "name": "Soy Sauce",
+        "qty2": "15ml",
+        "qty3": "30ml",
+        "qty4": "30ml"
+      }
+    ],
+    "addOns": [],
+    "pantry": [
+      {
+        "name": "Water for the Sauce",
+        "qty2": "75ml",
+        "qty3": "100ml",
+        "qty4": "150ml"
+      }
+    ],
+    "steps": [
+      {
+        "n": 1,
+        "title": "Get Prepped",
+        "text": "a) Bring a large saucepan of water to the boil with 1/2 tsp salt. b) Halve, peel and thinly slice the onion. Halve the broccoli widthways. Peel and grate the garlic (or use a garlic press). c) Crush the peanuts in the unopened sachet using a rolling pin."
+      },
+      {
+        "n": 2,
+        "title": "Brown the Mince",
+        "text": "a) Heat a large frying pan on medium-high heat (no oil). b) Once hot, add the pork mince and cook until browned, 4-5 mins. Use a spoon to break it up as it cooks. IMPORTANT: Wash your hands and equipment after handling raw mince."
+      },
+      {
+        "n": 3,
+        "title": "Cook the Broccoli and Noodles",
+        "text": "a) Meanwhile, add the broccoli to the pan of boiling water. b) Bring back up to the boil, then add the noodles. Simmer until tender, 4 mins. c) Once cooked, drain in a colander. TIP: Run the noodles and broccoli under cold water to stop the noodles sticking together and to keep the veg vibrant."
+      },
+      {
+        "n": 4,
+        "title": "Sauce Things Up",
+        "text": "a) Once the pork mince has browned, drain and discard any excess fat. Season with salt and pepper. b) Add the onion to the pan and cook, stirring, until soft and golden, 4-5 mins. c) Stir in the garlic and cook for 1 min more. d) Add the water for the sauce (see ingredients for amount), bulgogi sauce and soy sauce. Bring to a simmer and cook until slightly reduced, 30 secs."
+      },
+      {
+        "n": 5,
+        "title": "Stir and Combine",
+        "text": "a) Add the cooked noodles and veg to the pork. b) Toss to coat and add a splash of water if you feel it needs it, then heat through until piping hot, 1-2 mins. IMPORTANT: The mince is cooked when no longer pink in the middle. c) Taste and add salt and pepper if needed."
+      },
+      {
+        "n": 6,
+        "title": "Serve",
+        "text": "a) When everything is ready, serve the bulgogi pork noodles in bowls. b) Sprinkle the peanuts over the top to finish. Enjoy!"
+      }
+    ],
+    "tools": "Rolling pin, saucepan, garlic press, frying pan, colander and bowl.",
+    "allergens": [
+      "1) Peanut",
+      "8) Egg",
+      "11) Soya",
+      "13) Cereals containing gluten"
+    ],
+    "nutritionPerServing": {
+      "g": "394g",
+      "kj_kcal": "3085 /737",
+      "fat": "28.0",
+      "sat_fat": "7.8",
+      "carbs": "84.7",
+      "sugars": "32.8",
+      "protein": "36.3",
+      "salt": "3.51"
+    }
+  },
+  {
+    "key": "pork-26",
+    "pdf": {
+      "file": "Hello Fresh Pork Recipes.pdf",
+      "page": 26
+    },
+    "protein": "pork",
+    "title": "Thai Style Pork Rice Bowl with Green Beans, Coriander and Rice",
+    "dishGuess": "Thai Style Pork Rice Bowl with Green Beans, Coriander and Rice",
+    "ingredients": [
+      {
+        "name": "Basmati Rice",
+        "qty2": "150g",
+        "qty3": "225g",
+        "qty4": "300g"
+      },
+      {
+        "name": "Echalion Shallot",
+        "qty2": "1",
+        "qty3": "2",
+        "qty4": "2"
+      },
+      {
+        "name": "Garlic Clove",
+        "qty2": "2",
+        "qty3": "3",
+        "qty4": "4"
+      },
+      {
+        "name": "Red Chilli",
+        "qty2": "1/2",
+        "qty3": "3/4",
+        "qty4": "1"
+      },
+      {
+        "name": "Spring Onion",
+        "qty2": "2",
+        "qty3": "3",
+        "qty4": "4"
+      },
+      {
+        "name": "Green Beans",
+        "qty2": "150g",
+        "qty3": "200g",
+        "qty4": "300g"
+      },
+      {
+        "name": "Pork Mince",
+        "qty2": "240g",
+        "qty3": "360g",
+        "qty4": "480g"
+      },
+      {
+        "name": "Ketjap Manis",
+        "qty2": "2 sachets",
+        "qty3": "3 sachets",
+        "qty4": "4 sachets"
+      },
+      {
+        "name": "Soy Sauce",
+        "qty2": "25ml",
+        "qty3": "37ml",
+        "qty4": "50ml"
+      },
+      {
+        "name": "Coriander",
+        "qty2": "1 bunch",
+        "qty3": "1 bunch",
+        "qty4": "1 bunch"
+      }
+    ],
+    "addOns": [],
+    "pantry": [
+      {
+        "name": "Water for the Rice",
+        "qty2": "300ml",
+        "qty3": "450ml",
+        "qty4": "600ml"
+      }
+    ],
+    "steps": [
+      {
+        "n": 1,
+        "title": "Cook the Rice",
+        "text": "Pour the cold water for the rice (see ingredients for amount) into a medium saucepan with a tight-fitting lid. Stir in the rice and 1/4 tsp salt and bring to the boil. Once boiling, turn the heat down to medium and cover with the lid. Leave to cook for 10 mins, then remove the pan from the heat (still covered) and leave to the side for another 10 mins or until ready to serve (the rice will continue to cook in its own steam)."
+      },
+      {
+        "n": 2,
+        "title": "Prep the Veg",
+        "text": "Meanwhile, halve, peel and chop the shallot into small pieces. Peel and grate the garlic (or use a garlic press). Halve the red chilli lengthways, deseed and finely chop. Trim and thinly slice the spring onion. Trim the green beans and chop into thirds."
+      },
+      {
+        "n": 3,
+        "title": "Stir-Fry the Green Beans",
+        "text": "Heat a drizzle of oil in a large frying pan on high heat. Once hot, add the green beans and stir-fry until tender, about 5-6 mins. TIP: Add a splash of water and cover to steam if needed. When cooked, transfer to a plate."
+      },
+      {
+        "n": 4,
+        "title": "Cook the Mince",
+        "text": "Keep the pan on high heat and add another drizzle of oil if the pan is dry. Add the pork mince and stir-fry until browned, 5-6 mins. Use a spoon to break it up as it cooks, then drain and discard any excess fat. IMPORTANT: Wash your hands and equipment after handling raw mince. The mince is cooked when no longer pink in the middle. Add the shallot, garlic, spring onion and as much chilli as you'd like (add less if you don't like heat). Cook until the veg is softened, another 2-3 mins."
+      },
+      {
+        "n": 5,
+        "title": "Bring Back the Beans",
+        "text": "Return the green beans to the pan. Add the ketjap manis and soy sauce, then stir everything together until piping hot, then remove from the heat. If the mixture is a little dry, add a splash of water."
+      },
+      {
+        "n": 6,
+        "title": "Finish and Serve",
+        "text": "Roughly chop the coriander (stalks and all). Mix two thirds of the coriander into the pork. Fluff up the rice with a fork and share between your bowls. Top with the pork stir-fry and sprinkle over the remaining coriander. Enjoy!"
+      }
+    ],
+    "tools": "Saucepan, lid, garlic press and frying pan.",
+    "allergens": [
+      "11) Soya",
+      "13) Cereals containing gluten"
+    ],
+    "nutritionPerServing": {
+      "g": "367g",
+      "kj_kcal": "2597 /621",
+      "fat": "17.8",
+      "sat_fat": "6.3",
+      "carbs": "81.8",
+      "sugars": "18.4",
+      "protein": "32.2",
+      "salt": "4.24"
+    }
+  },
+  {
+    "key": "pork-28",
+    "pdf": {
+      "file": "Hello Fresh Pork Recipes.pdf",
+      "page": 28
+    },
+    "protein": "pork",
+    "title": "Veggie Bean Chilli with Easy Rice and Soured Cream",
+    "dishGuess": "Veggie Bean Chilli with Easy Rice and Soured Cream",
+    "ingredients": [
+      {
+        "name": "Bell Pepper",
+        "qty2": "1",
+        "qty3": "2",
+        "qty4": "2"
+      },
+      {
+        "name": "Red Kidney Beans",
+        "qty2": "1 carton",
+        "qty3": "2 cartons",
+        "qty4": "2 cartons"
+      },
+      {
+        "name": "Basmati Rice",
+        "qty2": "150g",
+        "qty3": "225g",
+        "qty4": "300g"
+      },
+      {
+        "name": "Mexican Style Spice Mix",
+        "qty2": "2 sachets",
+        "qty3": "2 sachets",
+        "qty4": "4 sachets"
+      },
+      {
+        "name": "Tomato Puree",
+        "qty2": "1 sachet",
+        "qty3": "1 1/2 sachets",
+        "qty4": "2 sachets"
+      },
+      {
+        "name": "Vegetable Stock Paste",
+        "qty2": "10g",
+        "qty3": "15g",
+        "qty4": "20g"
+      },
+      {
+        "name": "Finely Chopped Tomatoes with Onion and Garlic",
+        "qty2": "1 carton",
+        "qty3": "1 1/2 cartons",
+        "qty4": "2 cartons"
+      },
+      {
+        "name": "BBQ Sauce",
+        "qty2": "32g",
+        "qty3": "48g",
+        "qty4": "64g"
+      },
+      {
+        "name": "Baby Spinach",
+        "qty2": "40g",
+        "qty3": "60g",
+        "qty4": "80g"
+      },
+      {
+        "name": "Soured Cream",
+        "qty2": "75g",
+        "qty3": "120g",
+        "qty4": "150g"
+      }
+    ],
+    "addOns": [],
+    "pantry": [],
+    "steps": [
+      {
+        "n": 1,
+        "title": "Get Prepped",
+        "text": "a) Boil a full kettle. b) Halve the pepper and discard the core and seeds. Chop into small chunks. c) Drain and rinse the kidney beans in a sieve."
+      },
+      {
+        "n": 2,
+        "title": "Cook the Rice",
+        "text": "a) When boiling, pour the water into a large saucepan with 1/4 tsp salt on high heat. b) Add the rice and cook for 10-12 mins. c) When cooked, drain in a sieve and pop back in the pan. Cover with a lid and leave to the side until ready to serve."
+      },
+      {
+        "n": 3,
+        "title": "Pepper Time",
+        "text": "a) Meanwhile, heat a drizzle of oil in a large frying pan on medium-high heat. b) Once hot, add the pepper and stir-fry until softened, 3-4 mins."
+      },
+      {
+        "n": 4,
+        "title": "Simmer the Chilli",
+        "text": "a) Add the Mexican style spice mix and tomato puree to your pan. Cook, stirring, for 1 min. b) Stir in the veg stock paste, finely chopped tomatoes, BBQ sauce and kidney beans. Add a pinch of sugar if you have any. c) Bring to the boil and stir to combine. Lower the heat and simmer until thickened, 5-6 mins."
+      },
+      {
+        "n": 5,
+        "title": "Finish Up",
+        "text": "a) Once thickened, stir the spinach through the chilli a handful at a time until wilted and piping hot, 2-3 mins. b) Season to taste with salt and pepper. Add a splash of water to loosen if you'd like."
+      },
+      {
+        "n": 6,
+        "title": "Serve",
+        "text": "a) Fluff up the rice with a fork, then serve in bowls topped with the veggie chilli. b) Add a spoonful of soured cream to finish. Enjoy!"
+      }
+    ],
+    "tools": "Kettle, sieve, saucepan and frying pan.",
+    "allergens": [
+      "7) Milk",
+      "10) Celery"
+    ],
+    "nutritionPerServing": {
+      "g": "574g",
+      "kj_kcal": "2508 /599",
+      "fat": "10.3",
+      "sat_fat": "4.9",
+      "carbs": "98.7",
+      "sugars": "21.3",
+      "protein": "18.9",
+      "salt": "4.13"
+    }
+  }
+]

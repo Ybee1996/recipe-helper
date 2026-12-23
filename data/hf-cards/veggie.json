@@ -1,0 +1,1625 @@
+[
+  {
+    "key": "veggie-02",
+    "pdf": {
+      "file": "Hello Fresh Veggie Recipes.pdf",
+      "page": 2
+    },
+    "protein": "veggie",
+    "title": "Indo Chinese Style Chilli Paneer with Stir-Fried Veg and Basmati Rice",
+    "dishGuess": "Indo Chinese Style Chilli Paneer with Stir-Fried Veg and Basmati Rice",
+    "ingredients": [
+      {
+        "name": "Bell Pepper",
+        "qty2": "1",
+        "qty3": "1 1/2",
+        "qty4": "2"
+      },
+      {
+        "name": "Onion",
+        "qty2": "1",
+        "qty3": "1",
+        "qty4": "2"
+      },
+      {
+        "name": "Garlic Clove",
+        "qty2": "2",
+        "qty3": "3",
+        "qty4": "4"
+      },
+      {
+        "name": "Spring Onion",
+        "qty2": "2",
+        "qty3": "3",
+        "qty4": "4"
+      },
+      {
+        "name": "Paneer",
+        "qty2": "1 pack",
+        "qty3": "1 1/2 packs",
+        "qty4": "2 packs"
+      },
+      {
+        "name": "Cornflour",
+        "qty2": "10g",
+        "qty3": "20g",
+        "qty4": "20g"
+      },
+      {
+        "name": "Chinese Five Spice",
+        "qty2": "1 sachet",
+        "qty3": "1 sachet",
+        "qty4": "2 sachets"
+      },
+      {
+        "name": "Basmati Rice",
+        "qty2": "150g",
+        "qty3": "225g",
+        "qty4": "300g"
+      },
+      {
+        "name": "Soy Sauce",
+        "qty2": "25ml",
+        "qty3": "50ml",
+        "qty4": "50ml"
+      },
+      {
+        "name": "Honey",
+        "qty2": "2 sachets",
+        "qty3": "3 sachets",
+        "qty4": "4 sachets"
+      },
+      {
+        "name": "Sriracha",
+        "qty2": "1 sachet",
+        "qty3": "2 sachets",
+        "qty4": "2 sachets"
+      }
+    ],
+    "addOns": [],
+    "pantry": [
+      {
+        "name": "Water for the Rice",
+        "qty2": "300ml",
+        "qty3": "450ml",
+        "qty4": "600ml"
+      },
+      {
+        "name": "Olive Oil for the Paneer",
+        "qty2": "1 tbsp",
+        "qty3": "1 1/2 tbsp",
+        "qty4": "2 tbsp"
+      },
+      {
+        "name": "Tomato Ketchup",
+        "qty2": "4 tbsp",
+        "qty3": "6 tbsp",
+        "qty4": "8 tbsp"
+      },
+      {
+        "name": "Water for the Sauce",
+        "qty2": "75ml",
+        "qty3": "100ml",
+        "qty4": "150ml"
+      }
+    ],
+    "steps": [
+      {
+        "n": 1,
+        "title": "Get Prepped",
+        "text": "Halve the pepper and discard the core and seeds. Halve and peel the onion. Chop both into 2cm chunks. Peel and grate the garlic (or use a garlic press). Trim and thinly slice the spring onion. Chop the paneer into 2cm cubes. Put the cornflour into a bowl, season with pepper and add half the Chinese Five Spice. Mix together, then add the paneer and toss to coat evenly."
+      },
+      {
+        "n": 2,
+        "title": "Cook the Rice",
+        "text": "Pour the cold water for the rice (see ingredients for amount) into a medium saucepan with a tight-fitting lid. Stir in the rice and 1/4 tsp salt and bring to the boil. Once boiling, turn the heat down to medium and cover with the lid. Leave to cook for 10 mins, then remove the pan from the heat (still covered) and leave to the side for another 10 mins or until ready to serve (the rice will continue to cook in its own steam)."
+      },
+      {
+        "n": 3,
+        "title": "Fry the Paneer",
+        "text": "Meanwhile, heat the olive oil for the paneer (see ingredients for amount) in a large frying pan on medium-high heat. Once hot, add the paneer to the pan (discard any remaining cornflour left in the bowl) and fry until golden all over, 5-8 mins. Carefully turn every 1-2 mins. Once the paneer is golden, transfer to a plate lined with kitchen paper."
+      },
+      {
+        "n": 4,
+        "title": "Stir-Fry the Veg",
+        "text": "Wipe out your pan if necessary, then pop back on medium-high heat with a drizzle of oil. Once hot, add the pepper and onion and season with pepper. Stir-fry until golden and slightly charred, 5-7 mins. Meanwhile, mix together the soy sauce, garlic, honey, sriracha, ketchup and water for the sauce (see ingredients for both amounts) and remaining Chinese Five Spice in a medium bowl. TIP: If your honey has hardened, pop it in a bowl of hot water for 1 min."
+      },
+      {
+        "n": 5,
+        "title": "Sauce Time",
+        "text": "Pop the fried paneer back into the pan and stir in the sauce. Bring to the boil, then simmer until thickened, 2-3 mins. Remove from the heat, then taste and season with salt, pepper and a pinch of sugar (if you have any) if needed. Add a splash of water if it's a bit too thick."
+      },
+      {
+        "n": 6,
+        "title": "Finish and Serve",
+        "text": "Fluff up the rice with a fork, then share between your bowls. Top with the chilli paneer, spooning over the remaining sauce from the pan, then finish with a sprinkling of spring onions. Enjoy!"
+      }
+    ],
+    "tools": "Garlic press, bowl, saucepan, lid, frying pan and kitchen paper.",
+    "allergens": [
+      "7) Milk",
+      "11) Soya",
+      "13) Cereals containing gluten"
+    ],
+    "nutritionPerServing": {
+      "g": "424g",
+      "kj_kcal": "3635 /869",
+      "fat": "36.3",
+      "sat_fat": "20.4",
+      "carbs": "101.9",
+      "sugars": "32.3",
+      "protein": "33.9",
+      "salt": "4.11"
+    }
+  },
+  {
+    "key": "veggie-04",
+    "pdf": {
+      "file": "Hello Fresh Veggie Recipes.pdf",
+      "page": 4
+    },
+    "protein": "veggie",
+    "title": "Brilliant Bacon & Butternut Squash Risotto with Chilli and Cheese",
+    "dishGuess": "Brilliant Bacon & Butternut Squash Risotto with Chilli and Cheese",
+    "ingredients": [
+      {
+        "name": "Diced Butternut Squash",
+        "qty2": "300g",
+        "qty3": "450g",
+        "qty4": "600g"
+      },
+      {
+        "name": "Onion",
+        "qty2": "1",
+        "qty3": "1",
+        "qty4": "2"
+      },
+      {
+        "name": "Flat Leaf Parsley",
+        "qty2": "1 bunch",
+        "qty3": "1 bunch",
+        "qty4": "1 bunch"
+      },
+      {
+        "name": "Red Chilli",
+        "qty2": "1/2",
+        "qty3": "3/4",
+        "qty4": "1"
+      },
+      {
+        "name": "Garlic Clove",
+        "qty2": "1",
+        "qty3": "1",
+        "qty4": "2"
+      },
+      {
+        "name": "Streaky Bacon Rasher",
+        "qty2": "4 rashers",
+        "qty3": "6 rashers",
+        "qty4": "8 rashers"
+      },
+      {
+        "name": "Vegetable Stock Paste",
+        "qty2": "20g",
+        "qty3": "30g",
+        "qty4": "40g"
+      },
+      {
+        "name": "Risotto Rice",
+        "qty2": "175g",
+        "qty3": "260g",
+        "qty4": "350g"
+      },
+      {
+        "name": "Grated Hard Italian Style Cheese",
+        "qty2": "40g",
+        "qty3": "65g",
+        "qty4": "80g"
+      },
+      {
+        "name": "Lemon",
+        "qty2": "1/2",
+        "qty3": "1/2",
+        "qty4": "1"
+      }
+    ],
+    "addOns": [],
+    "pantry": [
+      {
+        "name": "Water",
+        "qty2": "750ml",
+        "qty3": "1125ml",
+        "qty4": "1500ml"
+      }
+    ],
+    "steps": [
+      {
+        "n": 1,
+        "title": "Roast the Squash",
+        "text": "Preheat your oven to 200°C. Pop the diced butternut squash onto a large baking tray. Drizzle with oil, season with salt and pepper then toss to coat. Spread them out in a single layer. When the oven is hot, roast on the top shelf until golden and tender, 20-30 mins. Turn halfway."
+      },
+      {
+        "n": 2,
+        "title": "Do the Prep",
+        "text": "Meanwhile, halve, peel and chop the onion into small pieces. Roughly chop the parsley (stalks and all). Halve the red chilli lengthways, deseed and finely chop. Peel and grate the garlic (or use a garlic press). Chop the bacon rashers widthways into 1cm wide strips. TIP: Use scissors to cut the bacon. IMPORTANT: Wash your hands and equipment after handling raw meat."
+      },
+      {
+        "n": 3,
+        "title": "Start the Risotto",
+        "text": "Pour the water (see ingredients for amount) into a medium saucepan on high heat. Add the veg stock paste and stir to combine. Bring to the boil then reduce the heat to the lowest setting. Meanwhile, heat a drizzle of oil in another large saucepan on medium heat. Add the onion and bacon. Stir and cook until the onion is soft and the bacon is browned, 5-6 mins. IMPORTANT: Cook lardons thoroughly."
+      },
+      {
+        "n": 4,
+        "title": "Ladle and Stir",
+        "text": "Add the chilli and the garlic. Cook for 1 min, then add the risotto rice. Stir and cook until the edges of the rice are translucent, 1-2 mins. Stir in a ladle of your stock. When the stock has been absorbed by the rice, stir in another ladle. Keep the pan on medium heat and continue stirring in stock, letting it absorb each time. The cooking time should take 20-25 mins and your risotto is done when your rice is al dente - cooked through but with a tiny bit of firmness left in the middle."
+      },
+      {
+        "n": 5,
+        "title": "Taste and Season",
+        "text": "Once the risotto is ready, remove from the heat. Add the cooked butternut squash, hard Italian style cheese, three quarters of the parsley and a knob of butter (if you have some). Season to taste with salt and pepper."
+      },
+      {
+        "n": 6,
+        "title": "Finish and Serve",
+        "text": "Halve the lemon, then squeeze lemon juice into the risotto to taste. Serve the bacon and butternut squash risotto in bowls with the remaining parsley sprinkled over the top. Enjoy!"
+      }
+    ],
+    "tools": "Garlic Press, Ladle, Baking Tray and Saucepan.",
+    "allergens": [
+      "7) Milk",
+      "8) Egg",
+      "10) Celery"
+    ],
+    "nutritionPerServing": {
+      "g": "384g",
+      "kj_kcal": "2416 /577",
+      "fat": "14",
+      "sat_fat": "7",
+      "carbs": "88",
+      "sugars": "11",
+      "protein": "21",
+      "salt": "3.34"
+    }
+  },
+  {
+    "key": "veggie-06",
+    "pdf": {
+      "file": "Hello Fresh Veggie Recipes.pdf",
+      "page": 6
+    },
+    "protein": "veggie",
+    "title": "Spinach and Chickpea Moroccan Style Stew with Baharat and Mint Couscous",
+    "dishGuess": "Spinach and Chickpea Moroccan Style Stew with Baharat and Mint Couscous",
+    "ingredients": [
+      {
+        "name": "Dried Apricots",
+        "qty2": "40g",
+        "qty3": "40g",
+        "qty4": "80g"
+      },
+      {
+        "name": "Garlic Clove",
+        "qty2": "3",
+        "qty3": "4",
+        "qty4": "6"
+      },
+      {
+        "name": "Chickpeas",
+        "qty2": "1 carton",
+        "qty3": "1 1/2 cartons",
+        "qty4": "2 cartons"
+      },
+      {
+        "name": "Couscous",
+        "qty2": "120g",
+        "qty3": "180g",
+        "qty4": "240g"
+      },
+      {
+        "name": "Vegetable Stock Paste",
+        "qty2": "20g",
+        "qty3": "30g",
+        "qty4": "40g"
+      },
+      {
+        "name": "Baharat Spice Mix",
+        "qty2": "1 sachet",
+        "qty3": "1 sachet",
+        "qty4": "2 sachets"
+      },
+      {
+        "name": "Tagine Paste",
+        "qty2": "100g",
+        "qty3": "150g",
+        "qty4": "200g"
+      },
+      {
+        "name": "Tomato Passata",
+        "qty2": "1 carton",
+        "qty3": "1 1/2 cartons",
+        "qty4": "2 cartons"
+      },
+      {
+        "name": "Baby Spinach",
+        "qty2": "40g",
+        "qty3": "100g",
+        "qty4": "100g"
+      },
+      {
+        "name": "Greek Style Salad Cheese",
+        "qty2": "100g",
+        "qty3": "150g",
+        "qty4": "200g"
+      },
+      {
+        "name": "Mint",
+        "qty2": "1 bunch",
+        "qty3": "1 bunch",
+        "qty4": "1 bunch"
+      }
+    ],
+    "addOns": [],
+    "pantry": [
+      {
+        "name": "Water for the Couscous",
+        "qty2": "240ml",
+        "qty3": "360ml",
+        "qty4": "480ml"
+      },
+      {
+        "name": "Sugar for the Sauce",
+        "qty2": "1 tsp",
+        "qty3": "1 1/2 tsp",
+        "qty4": "2 tsp"
+      },
+      {
+        "name": "Water for the Sauce",
+        "qty2": "50ml",
+        "qty3": "75ml",
+        "qty4": "100ml"
+      }
+    ],
+    "steps": [
+      {
+        "n": 1,
+        "title": "Get Prepped",
+        "text": "a) Fill and boil your kettle. b) Roughly chop the apricots. c) Peel and grate the garlic (or use a garlic press). d) Drain and rinse the chickpeas in a sieve."
+      },
+      {
+        "n": 2,
+        "title": "Cook the Couscous",
+        "text": "a) Heat a drizzle of oil in a medium saucepan on medium heat. Add half the garlic and stir-fry for 30 secs. b) Pour the boiling water for the couscous (see pantry for amount) into the pan and bring back to the boil. c) When boiling, remove from the heat and stir in the couscous and half the veg stock paste. d) Pop a lid on the pan and leave to the side for 8-10 mins or until ready to serve."
+      },
+      {
+        "n": 3,
+        "title": "Start the Stew",
+        "text": "a) Meanwhile, heat a drizzle of oil in a large frying pan on medium-high heat. b) Once hot, add the baharat, tagine paste, chopped apricots and remaining garlic. Cook, stirring, for 30 secs."
+      },
+      {
+        "n": 4,
+        "title": "Simmer the Sauce",
+        "text": "a) Stir the remaining veg stock paste, passata, sugar and water for the sauce (see pantry for both amounts) into the pan. Season with salt and pepper. b) Add the chickpeas and simmer until the sauce has thickened slightly, 4-5 mins. c) Stir in the spinach a handful at a time until wilted and piping hot, 2-3 mins."
+      },
+      {
+        "n": 5,
+        "title": "Finish the Prep",
+        "text": "a) While the stew cooks, roughly chop the mint (stalks and all). b) Crumble the Greek style salad cheese into small pieces. c) When ready, fluff up the couscous with a fork and stir through the mint. d) Taste the couscous and add salt and pepper if needed."
+      },
+      {
+        "n": 6,
+        "title": "Serve",
+        "text": "a) Taste the stew and add salt and pepper if needed. Add a splash of water if you feel it needs it. b) Serve the couscous in bowls and spoon the stew on top. c) Scatter over the Greek style salad cheese to finish. Enjoy!"
+      }
+    ],
+    "tools": "Kettle, garlic press, sieve, saucepan, lid and frying pan.",
+    "allergens": [
+      "7) Milk",
+      "10) Celery",
+      "13) Cereals containing gluten",
+      "14) Sulphites"
+    ],
+    "nutritionPerServing": {
+      "g": "441g",
+      "kj_kcal": "2836 /678",
+      "fat": "23.4",
+      "sat_fat": "8.8",
+      "carbs": "83.8",
+      "sugars": "18.6",
+      "protein": "27.4",
+      "salt": "4.55"
+    }
+  },
+  {
+    "key": "veggie-08",
+    "pdf": {
+      "file": "Hello Fresh Veggie Recipes.pdf",
+      "page": 8
+    },
+    "protein": "veggie",
+    "title": "Veggie Bean Chilli with Easy Rice and Soured Cream",
+    "dishGuess": "Veggie Bean Chilli with Easy Rice and Soured Cream",
+    "ingredients": [
+      {
+        "name": "Bell Pepper",
+        "qty2": "1",
+        "qty3": "2",
+        "qty4": "2"
+      },
+      {
+        "name": "Red Kidney Beans",
+        "qty2": "1 carton",
+        "qty3": "2 cartons",
+        "qty4": "2 cartons"
+      },
+      {
+        "name": "Basmati Rice",
+        "qty2": "150g",
+        "qty3": "225g",
+        "qty4": "300g"
+      },
+      {
+        "name": "Mexican Style Spice Mix",
+        "qty2": "2 sachets",
+        "qty3": "2 sachets",
+        "qty4": "4 sachets"
+      },
+      {
+        "name": "Tomato Puree",
+        "qty2": "1 sachet",
+        "qty3": "1 1/2 sachets",
+        "qty4": "2 sachets"
+      },
+      {
+        "name": "Vegetable Stock Paste",
+        "qty2": "10g",
+        "qty3": "15g",
+        "qty4": "20g"
+      },
+      {
+        "name": "Finely Chopped Tomatoes with Onion and Garlic",
+        "qty2": "1 carton",
+        "qty3": "1 1/2 cartons",
+        "qty4": "2 cartons"
+      },
+      {
+        "name": "BBQ Sauce",
+        "qty2": "32g",
+        "qty3": "48g",
+        "qty4": "64g"
+      },
+      {
+        "name": "Soured Cream",
+        "qty2": "75g",
+        "qty3": "120g",
+        "qty4": "150g"
+      },
+      {
+        "name": "Baby Spinach",
+        "qty2": "40g",
+        "qty3": "60g",
+        "qty4": "80g"
+      }
+    ],
+    "addOns": [],
+    "pantry": [],
+    "steps": [
+      {
+        "n": 1,
+        "title": "Get Prepped",
+        "text": "a) Boil a full kettle. b) Halve the pepper and discard the core and seeds. Chop into small chunks. c) Drain and rinse the kidney beans in a sieve."
+      },
+      {
+        "n": 2,
+        "title": "Cook the Rice",
+        "text": "a) Pour the boiled water from your kettle into a large saucepan with 1/4 tsp salt on high heat. b) Add the rice and cook for 10-12 mins. c) When cooked, drain in a sieve and pop back in the pan. Cover with a lid and leave to the side until ready to serve."
+      },
+      {
+        "n": 3,
+        "title": "Pepper Time",
+        "text": "a) Meanwhile, heat a drizzle of oil in a large frying pan on medium-high heat. b) Once hot, add the pepper and stir-fry until softened, 3-4 mins."
+      },
+      {
+        "n": 4,
+        "title": "Simmer your Chilli",
+        "text": "a) Add the Mexican style spice mix and tomato puree to your pan. Cook, stirring, for 1 min. b) Stir in the veg stock paste, finely chopped tomatoes, BBQ sauce and kidney beans. Add a pinch of sugar if you have any. c) Bring to the boil and stir to combine. Lower the heat and simmer until thickened, 5-6 mins."
+      },
+      {
+        "n": 5,
+        "title": "Add the Spinach",
+        "text": "a) Once thickened, stir the spinach through the chilli a handful at a time until wilted and piping hot, 2-3 mins. b) Season to taste with salt and pepper. Add a splash of water to loosen if you'd like."
+      },
+      {
+        "n": 6,
+        "title": "Serve",
+        "text": "a) Fluff up the rice with a fork, then serve in bowls topped with the veggie chilli. b) Add a spoonful of soured cream to finish. Enjoy!"
+      }
+    ],
+    "tools": "Kettle, sieve, saucepan, lid and frying pan.",
+    "allergens": [
+      "7) Milk",
+      "10) Celery"
+    ],
+    "nutritionPerServing": {
+      "g": "574g",
+      "kj_kcal": "2508 /599",
+      "fat": "10.3",
+      "sat_fat": "4.9",
+      "carbs": "98.6",
+      "sugars": "21.3",
+      "protein": "18.9",
+      "salt": "4.20"
+    }
+  },
+  {
+    "key": "veggie-10",
+    "pdf": {
+      "file": "Hello Fresh Veggie Recipes.pdf",
+      "page": 10
+    },
+    "protein": "veggie",
+    "title": "Speedy Veggie Beany Stew with Easy Rice, Cheese and Soured Cream",
+    "dishGuess": "Speedy Veggie Beany Stew with Easy Rice, Cheese and Soured Cream",
+    "ingredients": [
+      {
+        "name": "Basmati Rice",
+        "qty2": "150g",
+        "qty3": "225g",
+        "qty4": "300g"
+      },
+      {
+        "name": "Green Pepper",
+        "qty2": "1",
+        "qty3": "2",
+        "qty4": "2"
+      },
+      {
+        "name": "Mature Cheddar Cheese",
+        "qty2": "60g",
+        "qty3": "80g",
+        "qty4": "110g"
+      },
+      {
+        "name": "Black Beans",
+        "qty2": "1 carton",
+        "qty3": "1 1/2 cartons",
+        "qty4": "2 cartons"
+      },
+      {
+        "name": "Cajun Spice Mix",
+        "qty2": "1 sachet",
+        "qty3": "1 sachet",
+        "qty4": "2 sachets"
+      },
+      {
+        "name": "Worcester Sauce",
+        "qty2": "7g",
+        "qty3": "11g",
+        "qty4": "15g"
+      },
+      {
+        "name": "Vegetable Stock Paste",
+        "qty2": "10g",
+        "qty3": "15g",
+        "qty4": "20g"
+      },
+      {
+        "name": "Finely Chopped Tomatoes with Onion and Garlic",
+        "qty2": "1 carton",
+        "qty3": "1 1/2 cartons",
+        "qty4": "2 cartons"
+      },
+      {
+        "name": "Soured Cream",
+        "qty2": "75g",
+        "qty3": "120g",
+        "qty4": "150g"
+      },
+      {
+        "name": "Baby Spinach",
+        "qty2": "100g",
+        "qty3": "150g",
+        "qty4": "150g"
+      }
+    ],
+    "addOns": [],
+    "pantry": [
+      {
+        "name": "Sugar",
+        "qty2": "1/2 tsp",
+        "qty3": "3/4 tsp",
+        "qty4": "1 tsp"
+      }
+    ],
+    "steps": [
+      {
+        "n": 1,
+        "title": "Cook the Rice",
+        "text": "a) Boil a full kettle. b) Pour the boiled water into a large saucepan with 1/4 tsp salt on high heat. Add the rice and cook for 10-12 mins. c) Once cooked, drain in a sieve and pop back in the pan. Cover with a lid and leave to the side until ready to serve."
+      },
+      {
+        "n": 2,
+        "title": "Prep Time",
+        "text": "a) Meanwhile, halve the pepper and discard the core and seeds. Chop into small chunks. b) Grate the cheese. c) Drain and rinse the black beans in a sieve."
+      },
+      {
+        "n": 3,
+        "title": "Fry the Pepper",
+        "text": "a) Heat a drizzle of oil in a large saucepan on medium-high heat. b) Once hot, add the pepper and cook, stirring, for 3 mins."
+      },
+      {
+        "n": 4,
+        "title": "Build your Stew",
+        "text": "a) Add the Cajun spice mix and Worcester sauce to the pan. Cook for 30 secs. b) Stir in the veg stock paste, chopped tomatoes, sugar (see pantry for amount) and black beans. c) Bring to the boil, then lower the heat and simmer until thickened, 5-6 mins."
+      },
+      {
+        "n": 5,
+        "title": "Mix It Up",
+        "text": "a) Meanwhile, pop the soured cream into a small bowl. b) Add a pinch of salt and pepper. Mix together well."
+      },
+      {
+        "n": 6,
+        "title": "Finish and Serve",
+        "text": "a) Stir the spinach into the stew a handful at a time until wilted and piping hot, 2-3 mins. b) Fluff up the rice with a fork, then share between your bowls. c) Top with the veggie stew, a dollop of soured cream and a sprinkling of cheese. Enjoy!"
+      }
+    ],
+    "tools": "Kettle, saucepan, sieve, lid and grater.",
+    "allergens": [
+      "7) Milk",
+      "10) Celery",
+      "13) Cereals containing gluten"
+    ],
+    "nutritionPerServing": {
+      "g": "654g",
+      "kj_kcal": "2995 /716",
+      "fat": "21.7",
+      "sat_fat": "11.8",
+      "carbs": "97.9",
+      "sugars": "19.3",
+      "protein": "31.6",
+      "salt": "4.44"
+    }
+  },
+  {
+    "key": "veggie-12",
+    "pdf": {
+      "file": "Hello Fresh Veggie Recipes.pdf",
+      "page": 12
+    },
+    "protein": "veggie",
+    "title": "Creamy Spiced Lentil Curry with Roasted Cauliflower, Sweet Potato and Spinach",
+    "dishGuess": "Creamy Spiced Lentil Curry with Roasted Cauliflower, Sweet Potato and Spinach",
+    "ingredients": [
+      {
+        "name": "Cauliflower Florets",
+        "qty2": "300g",
+        "qty3": "450g",
+        "qty4": "600g"
+      },
+      {
+        "name": "Diced Sweet Potato",
+        "qty2": "200g",
+        "qty3": "300g",
+        "qty4": "400g"
+      },
+      {
+        "name": "Ground Cumin",
+        "qty2": "1 sachet",
+        "qty3": "1 sachet",
+        "qty4": "2 sachets"
+      },
+      {
+        "name": "Garlic Clove",
+        "qty2": "1",
+        "qty3": "2",
+        "qty4": "2"
+      },
+      {
+        "name": "Lime",
+        "qty2": "1/2",
+        "qty3": "1",
+        "qty4": "1"
+      },
+      {
+        "name": "Brown Lentils",
+        "qty2": "1 carton",
+        "qty3": "1 1/2 cartons",
+        "qty4": "2 cartons"
+      },
+      {
+        "name": "Zanzibar Style Curry Powder",
+        "qty2": "1 sachet",
+        "qty3": "1 sachet",
+        "qty4": "2 sachets"
+      },
+      {
+        "name": "Coconut Milk",
+        "qty2": "200ml",
+        "qty3": "300ml",
+        "qty4": "400ml"
+      },
+      {
+        "name": "Vegetable Stock Paste",
+        "qty2": "10g",
+        "qty3": "15g",
+        "qty4": "20g"
+      },
+      {
+        "name": "Baby Spinach",
+        "qty2": "100g",
+        "qty3": "150g",
+        "qty4": "200g"
+      }
+    ],
+    "addOns": [],
+    "pantry": [
+      {
+        "name": "Water for the Curry",
+        "qty2": "50ml",
+        "qty3": "75ml",
+        "qty4": "100ml"
+      }
+    ],
+    "steps": [
+      {
+        "n": 1,
+        "title": "Get Roasting",
+        "text": "a) Preheat your oven to 230°C/210°C fan/gas mark 8. b) Halve any large cauliflower florets, then pop onto a baking tray. Add the diced sweet potato to another tray. Sprinkle the ground cumin over both of them. c) Drizzle with oil and season with salt and pepper. Toss to coat. d) When the oven is hot, roast until browned and tender, 18-20 mins."
+      },
+      {
+        "n": 2,
+        "title": "Prep Time",
+        "text": "a) While the veg roasts, peel and grate the garlic (or use a garlic press). b) Halve the lime. c) Drain and rinse the lentils in a sieve."
+      },
+      {
+        "n": 3,
+        "title": "Start the Curry",
+        "text": "a) Heat a drizzle of oil in a large saucepan on medium-high heat. b) Once hot, add the garlic and Zanzibar style curry powder and cook, stirring, for 30 secs."
+      },
+      {
+        "n": 4,
+        "title": "Simmer the Lentils",
+        "text": "a) Add the coconut milk, veg stock paste and water for the curry (see ingredients for amount) to the pan. b) Mix well, then stir in the lentils. c) Season with salt and pepper, then bring to a simmer and cook for 4-5 mins, stirring occasionally."
+      },
+      {
+        "n": 5,
+        "title": "Curry Up",
+        "text": "a) Add the spinach to the lentils a handful at a time and stir until wilted and piping hot, 2-3 mins. b) Once the cauliflower and sweet potato are cooked, add them to the lentils and squeeze in a little lime juice. c) Add a splash of water if the curry is a bit too thick. Taste and season if needed. d) Cut any remaining lime into wedges."
+      },
+      {
+        "n": 6,
+        "title": "Serve",
+        "text": "a) Share the creamy lentil curry between your bowls. b) Serve with the lime wedges for squeezing over. Enjoy!"
+      }
+    ],
+    "tools": "Baking tray, garlic press, sieve and saucepan.",
+    "allergens": [
+      "9) Mustard",
+      "10) Celery"
+    ],
+    "nutritionPerServing": {
+      "g": "552g",
+      "kj_kcal": "1949 /466",
+      "fat": "20.7",
+      "sat_fat": "16.7",
+      "carbs": "50.3",
+      "sugars": "11.6",
+      "protein": "15.1",
+      "salt": "1.53"
+    }
+  },
+  {
+    "key": "veggie-14",
+    "pdf": {
+      "file": "Hello Fresh Veggie Recipes.pdf",
+      "page": 14
+    },
+    "protein": "veggie",
+    "title": "Creamy Roasted Vegetable Curry with Naans and Soured Cream",
+    "dishGuess": "Creamy Roasted Vegetable Curry with Naans and Soured Cream",
+    "ingredients": [
+      {
+        "name": "Cauliflower Florets",
+        "qty2": "300g",
+        "qty3": "450g",
+        "qty4": "600g"
+      },
+      {
+        "name": "Diced Sweet Potato",
+        "qty2": "300g",
+        "qty3": "450g",
+        "qty4": "600g"
+      },
+      {
+        "name": "Garam Masala",
+        "qty2": "1 sachet",
+        "qty3": "1 sachet",
+        "qty4": "2 sachets"
+      },
+      {
+        "name": "Garlic Clove",
+        "qty2": "1",
+        "qty3": "2",
+        "qty4": "2"
+      },
+      {
+        "name": "Korma Style Paste",
+        "qty2": "1 sachet",
+        "qty3": "1 1/2 sachets",
+        "qty4": "2 sachets"
+      },
+      {
+        "name": "Tomato Passata",
+        "qty2": "1 carton",
+        "qty3": "1 1/2 cartons",
+        "qty4": "2 cartons"
+      },
+      {
+        "name": "Vegetable Stock Paste",
+        "qty2": "10g",
+        "qty3": "15g",
+        "qty4": "20g"
+      },
+      {
+        "name": "Plain Naan",
+        "qty2": "2",
+        "qty3": "3",
+        "qty4": "4"
+      },
+      {
+        "name": "Soured Cream",
+        "qty2": "150g",
+        "qty3": "225g",
+        "qty4": "300g"
+      }
+    ],
+    "addOns": [],
+    "pantry": [
+      {
+        "name": "Water for the Curry",
+        "qty2": "100ml",
+        "qty3": "150ml",
+        "qty4": "200ml"
+      },
+      {
+        "name": "Sugar",
+        "qty2": "1/2 tsp",
+        "qty3": "1/2 tsp",
+        "qty4": "1 tsp"
+      }
+    ],
+    "steps": [
+      {
+        "n": 1,
+        "title": "Roast the Veg",
+        "text": "a) Preheat your oven to 230°C/210°C fan/gas mark 8. b) Halve or quarter any large cauliflower florets, then pop onto one half of a baking tray. Pop the diced sweet potato onto the other half. c) Drizzle with oil. Season with salt, pepper and the garam masala. Toss to coat. d) When the oven is hot, roast on the top shelf until golden and tender, 18-20 mins. Turn halfway through."
+      },
+      {
+        "n": 2,
+        "title": "Prep Time",
+        "text": "a) Meanwhile, peel and grate the garlic (or use a garlic press)."
+      },
+      {
+        "n": 3,
+        "title": "Spice Things Up",
+        "text": "a) Heat a drizzle of oil in a large frying pan on medium-high heat. b) Once hot, add the korma style paste and garlic. Stir and cook for 2 mins."
+      },
+      {
+        "n": 4,
+        "title": "Simmer your Curry",
+        "text": "a) Pour the passata, water for the curry (see ingredients for amount) and vegetable stock paste into the pan. b) Season with salt and pepper, then stir in the sugar (see ingredients for amount). c) Bring to the boil, then reduce the heat to medium. Simmer until the liquid has reduced and the sauce has thickened, 4-5 mins. Stir occasionally."
+      },
+      {
+        "n": 5,
+        "title": "Combine and Stir",
+        "text": "a) Once the veg has roasted, remove from the oven. b) Put the naans onto a baking tray. Sprinkle with a little water and pop them into the oven to warm through, 2-3 mins. c) Once the curry sauce has thickened, remove from the heat. Stir in the roasted veg and three quarters of the soured cream. d) Add a splash of water if it's a little thick. Taste and add salt and pepper if needed."
+      },
+      {
+        "n": 6,
+        "title": "Serve",
+        "text": "a) When everything is piping hot, serve the vegetable curry in bowls and top with a dollop of the remaining soured cream. b) Slice the naans and serve alongside for scooping up your curry. Enjoy!"
+      }
+    ],
+    "tools": "Baking tray, garlic press and frying pan.",
+    "allergens": [
+      "7) Milk",
+      "9) Mustard",
+      "10) Celery",
+      "13) Cereals containing gluten"
+    ],
+    "nutritionPerServing": {
+      "g": "620g",
+      "kj_kcal": "3079 /736",
+      "fat": "24.8",
+      "sat_fat": "9.9",
+      "carbs": "104.7",
+      "sugars": "23.9",
+      "protein": "17.7",
+      "salt": "3.86"
+    }
+  },
+  {
+    "key": "veggie-16",
+    "pdf": {
+      "file": "Hello Fresh Veggie Recipes.pdf",
+      "page": 16
+    },
+    "protein": "veggie",
+    "title": "Creamy Pesto Pasta with Peas, Spinach and Cheese",
+    "dishGuess": "Creamy pesto penne with peas and spinach",
+    "ingredients": [
+      {
+        "name": "Garlic Clove",
+        "qty2": "1",
+        "qty3": "2",
+        "qty4": "2"
+      },
+      {
+        "name": "Penne Pasta",
+        "qty2": "180g",
+        "qty3": "270g",
+        "qty4": "360g"
+      },
+      {
+        "name": "Creme Fraiche",
+        "qty2": "150g",
+        "qty3": "225g",
+        "qty4": "300g"
+      },
+      {
+        "name": "Vegetable Stock Paste",
+        "qty2": "10g",
+        "qty3": "15g",
+        "qty4": "20g"
+      },
+      {
+        "name": "Peas",
+        "qty2": "120g",
+        "qty3": "240g",
+        "qty4": "240g"
+      },
+      {
+        "name": "Baby Spinach",
+        "qty2": "100g",
+        "qty3": "150g",
+        "qty4": "200g"
+      },
+      {
+        "name": "Fresh Pesto",
+        "qty2": "50g",
+        "qty3": "82g",
+        "qty4": "100g"
+      },
+      {
+        "name": "Grated Hard Italian Style Cheese",
+        "qty2": "40g",
+        "qty3": "65g",
+        "qty4": "80g"
+      }
+    ],
+    "addOns": [],
+    "pantry": [
+      {
+        "name": "Water for the Sauce",
+        "qty2": "150ml",
+        "qty3": "225ml",
+        "qty4": "300ml"
+      }
+    ],
+    "steps": [
+      {
+        "n": 1,
+        "title": "Get Prepped",
+        "text": "a) Fill and boil your kettle. b) Peel and grate the garlic (or use a garlic press). c) Pour the boiling water into a large saucepan and add 1/2 tsp salt. Bring back to the boil on medium heat."
+      },
+      {
+        "n": 2,
+        "title": "Cook the Pasta",
+        "text": "a) Add the penne to the boiling water and bring back to the boil. Cook until tender, 12 mins. b) Once cooked, drain in a colander and pop back in the pan. Drizzle with oil and stir through to stop it sticking together."
+      },
+      {
+        "n": 3,
+        "title": "Fry the Garlic",
+        "text": "a) While the pasta cooks, heat a drizzle of oil in a large frying pan on medium-high heat. b) When hot, add the garlic and stir-fry until fragrant, 30 secs."
+      },
+      {
+        "n": 4,
+        "title": "Make the Creamy Sauce",
+        "text": "a) Stir the creme fraiche and vegetable stock paste into the garlic. b) Add the water for the sauce (see ingredients for amount) and stir to combine. c) Simmer, stirring occasionally, until the sauce has reduced and thickened slightly, 4-5 mins."
+      },
+      {
+        "n": 5,
+        "title": "Hey Pesto",
+        "text": "a) Add the peas to the sauce, then add the baby spinach a handful at a time until wilted and piping hot, 1-2 mins. b) Once the penne is cooked, add to the sauce and stir to coat well. c) Stir through the pesto and half the hard Italian style cheese."
+      },
+      {
+        "n": 6,
+        "title": "Serve",
+        "text": "a) Share your creamy pesto pasta between your bowls and finish with a sprinkling of the remaining cheese. Enjoy!"
+      }
+    ],
+    "tools": "Kettle, garlic press, saucepan, colander and frying pan.",
+    "allergens": [
+      "7) Milk",
+      "8) Egg",
+      "10) Celery",
+      "13) Cereals containing gluten"
+    ],
+    "nutritionPerServing": {
+      "g": "328g",
+      "kj_kcal": "3157 /755",
+      "fat": "40.6",
+      "sat_fat": "16.8",
+      "carbs": "79.2",
+      "sugars": "9.3",
+      "protein": "25.0",
+      "salt": "1.99"
+    }
+  },
+  {
+    "key": "veggie-18",
+    "pdf": {
+      "file": "Hello Fresh Veggie Recipes.pdf",
+      "page": 18
+    },
+    "protein": "veggie",
+    "title": "Spinach and Chickpea Moroccan Style Stew with Baharat and Mint Couscous",
+    "dishGuess": "Spinach and chickpea Moroccan style stew with baharat and mint couscous",
+    "ingredients": [
+      {
+        "name": "Dried Apricots",
+        "qty2": "40g",
+        "qty3": "40g",
+        "qty4": "80g"
+      },
+      {
+        "name": "Garlic Clove",
+        "qty2": "3",
+        "qty3": "4",
+        "qty4": "6"
+      },
+      {
+        "name": "Chickpeas",
+        "qty2": "1 carton",
+        "qty3": "1 1/2 cartons",
+        "qty4": "2 cartons"
+      },
+      {
+        "name": "Couscous",
+        "qty2": "110g",
+        "qty3": "180g",
+        "qty4": "240g"
+      },
+      {
+        "name": "Vegetable Stock Paste",
+        "qty2": "20g",
+        "qty3": "30g",
+        "qty4": "40g"
+      },
+      {
+        "name": "Baharat Spice Mix",
+        "qty2": "1 sachet",
+        "qty3": "1 sachet",
+        "qty4": "2 sachets"
+      },
+      {
+        "name": "Tagine Paste",
+        "qty2": "100g",
+        "qty3": "150g",
+        "qty4": "200g"
+      },
+      {
+        "name": "Tomato Puree",
+        "qty2": "30g",
+        "qty3": "45g",
+        "qty4": "60g"
+      },
+      {
+        "name": "Baby Spinach",
+        "qty2": "40g",
+        "qty3": "100g",
+        "qty4": "100g"
+      },
+      {
+        "name": "Greek Style Salad Cheese",
+        "qty2": "100g",
+        "qty3": "150g",
+        "qty4": "200g"
+      },
+      {
+        "name": "Mint",
+        "qty2": "1 bunch",
+        "qty3": "1 bunch",
+        "qty4": "1 bunch"
+      }
+    ],
+    "addOns": [],
+    "pantry": [
+      {
+        "name": "Boiled Water for the Couscous",
+        "qty2": "220ml",
+        "qty3": "360ml",
+        "qty4": "480ml"
+      },
+      {
+        "name": "Sugar for the Sauce",
+        "qty2": "1 tsp",
+        "qty3": "1 1/2 tsp",
+        "qty4": "2 tsp"
+      },
+      {
+        "name": "Water for the Sauce",
+        "qty2": "175ml",
+        "qty3": "260ml",
+        "qty4": "350ml"
+      }
+    ],
+    "steps": [
+      {
+        "n": 1,
+        "title": "Get Prepped",
+        "text": "a) Fill and boil your kettle. b) Roughly chop the apricots. c) Peel and grate the garlic (or use a garlic press). d) Drain and rinse the chickpeas in a sieve."
+      },
+      {
+        "n": 2,
+        "title": "Cook the Couscous",
+        "text": "a) Heat a drizzle of oil in a medium saucepan on medium heat. Add half the garlic and stir-fry for 30 secs. b) Pour the boiled water for the couscous (see pantry for amount) into the pan and bring back to the boil. c) When boiling, remove from the heat and stir in the couscous and half the veg stock paste. d) Pop a lid on the pan and leave to the side for 8-10 mins or until ready to serve."
+      },
+      {
+        "n": 3,
+        "title": "Bring on the Spices",
+        "text": "a) Meanwhile, heat a drizzle of oil in a large frying pan on medium-high heat. b) Once hot, add the baharat, tagine paste, chopped apricots and remaining garlic. Cook, stirring, for 30 secs."
+      },
+      {
+        "n": 4,
+        "title": "Simmer your Stew",
+        "text": "a) Stir the remaining veg stock paste, tomato puree, sugar and water for the sauce (see pantry for both amounts) into the pan. Season with salt and pepper. b) Add the chickpeas and simmer until the sauce has thickened slightly, 4-5 mins. c) Stir in the spinach a handful at a time until wilted and piping hot, 2-3 mins."
+      },
+      {
+        "n": 5,
+        "title": "Add the Mint",
+        "text": "a) While the stew cooks, roughly chop the mint (stalks and all). b) Crumble the Greek style salad cheese into small pieces. c) When ready, fluff up the couscous with a fork and stir through the mint. d) Taste the couscous and add salt and pepper if needed."
+      },
+      {
+        "n": 6,
+        "title": "Serve",
+        "text": "a) Taste the stew and add salt and pepper if needed. Add a splash of water if you feel it needs it. b) Serve the mint couscous in bowls and spoon the spinach and chickpea stew on top. c) Scatter over the Greek style salad cheese to finish. Enjoy!"
+      }
+    ],
+    "tools": "Kettle, garlic press, sieve, saucepan, lid and frying pan.",
+    "allergens": [
+      "7) Milk",
+      "10) Celery",
+      "13) Cereals containing gluten",
+      "14) Sulphites"
+    ],
+    "nutritionPerServing": {
+      "g": "344g",
+      "kj_kcal": "2647 /633",
+      "fat": "22.9",
+      "sat_fat": "8.7",
+      "carbs": "75.3",
+      "sugars": "17.9",
+      "protein": "25.7",
+      "salt": "4.27"
+    }
+  },
+  {
+    "key": "veggie-20",
+    "pdf": {
+      "file": "Hello Fresh Veggie Recipes.pdf",
+      "page": 20
+    },
+    "protein": "veggie",
+    "title": "Creamy Spiced Lentil Curry with Roasted Cauliflower, Butternut Squash and Spinach",
+    "dishGuess": "Creamy spiced lentil curry with roasted cauliflower, butternut squash and spinach",
+    "ingredients": [
+      {
+        "name": "Cauliflower Florets",
+        "qty2": "300g",
+        "qty3": "450g",
+        "qty4": "600g"
+      },
+      {
+        "name": "Diced Butternut Squash",
+        "qty2": "300g",
+        "qty3": "450g",
+        "qty4": "600g"
+      },
+      {
+        "name": "Ground Cumin",
+        "qty2": "1 sachet",
+        "qty3": "1 sachet",
+        "qty4": "2 sachets"
+      },
+      {
+        "name": "Red Onion",
+        "qty2": "1",
+        "qty3": "1",
+        "qty4": "2"
+      },
+      {
+        "name": "Garlic Clove",
+        "qty2": "1",
+        "qty3": "2",
+        "qty4": "2"
+      },
+      {
+        "name": "Coriander",
+        "qty2": "1 bunch",
+        "qty3": "1 bunch",
+        "qty4": "1 bunch"
+      },
+      {
+        "name": "Lime",
+        "qty2": "1/2",
+        "qty3": "1",
+        "qty4": "1"
+      },
+      {
+        "name": "Brown Lentils",
+        "qty2": "1 carton",
+        "qty3": "1 1/2 cartons",
+        "qty4": "2 cartons"
+      },
+      {
+        "name": "Zanzibar Style Curry Powder",
+        "qty2": "1 sachet",
+        "qty3": "1 sachet",
+        "qty4": "2 sachets"
+      },
+      {
+        "name": "Coconut Milk",
+        "qty2": "200ml",
+        "qty3": "400ml",
+        "qty4": "400ml"
+      },
+      {
+        "name": "Vegetable Stock Paste",
+        "qty2": "10g",
+        "qty3": "15g",
+        "qty4": "20g"
+      },
+      {
+        "name": "Baby Spinach",
+        "qty2": "100g",
+        "qty3": "100g",
+        "qty4": "200g"
+      }
+    ],
+    "addOns": [],
+    "pantry": [
+      {
+        "name": "Water for Curry",
+        "qty2": "50ml",
+        "qty3": "75ml",
+        "qty4": "100ml"
+      }
+    ],
+    "steps": [
+      {
+        "n": 1,
+        "title": "Get Roasting",
+        "text": "a) Preheat your oven to 210°C. b) Pop the cauliflower florets and butternut squash on two separate baking trays. Sprinkle the ground cumin over both of them. c) Drizzle with oil and season with salt and pepper. Toss to coat. d) Roast in your oven until browned and tender, about 18 mins."
+      },
+      {
+        "n": 2,
+        "title": "Prep Time",
+        "text": "a) While the veg roasts, halve, peel and chop the red onion into small pieces. Peel and grate the garlic (or use a garlic press). b) Roughly chop the coriander (stalks and all). Halve the lime. c) Drain and rinse the lentils in a sieve."
+      },
+      {
+        "n": 3,
+        "title": "Start the Curry",
+        "text": "a) Heat a drizzle of oil in a large saucepan on medium-high heat. b) Once hot, add the onion and cook, stirring, until softened, 2-3 mins. c) Add the garlic and Zanzibar style curry powder and cook, stirring, 1 min."
+      },
+      {
+        "n": 4,
+        "title": "Simmer the Lentils",
+        "text": "a) Add the coconut milk, veg stock paste and water for the curry (see ingredients for amount). b) Mix well, then add the lentils. c) Season with salt and pepper, then bring to a simmer and cook for 4-5 mins, stirring occasionally."
+      },
+      {
+        "n": 5,
+        "title": "Add the Veg",
+        "text": "a) Add the spinach to the lentils a handful at a time and stir until wilted and piping hot, 2-3 mins. b) Once the cauliflower and sweet potato are cooked, add to the lentils and stir through with half the coriander and a squeeze of lime juice. c) Add a splash of water if the curry is a bit too thick. Taste and season if needed. d) Cut any remaining lime into wedges."
+      },
+      {
+        "n": 6,
+        "title": "Serve",
+        "text": "a) Divide the creamy lentil curry between bowls. b) Top with the remaining coriander and serve with the lime wedges for squeezing over. Enjoy!"
+      }
+    ],
+    "tools": "Baking tray, garlic press, sieve and saucepan.",
+    "allergens": [
+      "9) Mustard",
+      "10) Celery"
+    ],
+    "nutritionPerServing": {
+      "g": "710g",
+      "kj_kcal": "1948 /466",
+      "fat": "21",
+      "sat_fat": "17",
+      "carbs": "48",
+      "sugars": "15",
+      "protein": "18",
+      "salt": "1.49"
+    }
+  },
+  {
+    "key": "veggie-22",
+    "pdf": {
+      "file": "Hello Fresh Veggie Recipes.pdf",
+      "page": 22
+    },
+    "protein": "veggie",
+    "title": "Cajun Spiced Bean and Mushroom Tacos with Baby Gem Lettuce and Chipotle Mayo",
+    "dishGuess": "Cajun spiced bean and mushroom tacos with baby gem lettuce and chipotle mayo",
+    "ingredients": [
+      {
+        "name": "Sliced Mushrooms",
+        "qty2": "240g",
+        "qty3": "360g",
+        "qty4": "480g"
+      },
+      {
+        "name": "Red Kidney Beans",
+        "qty2": "1 carton",
+        "qty3": "1 1/2 cartons",
+        "qty4": "2 cartons"
+      },
+      {
+        "name": "Garlic Clove",
+        "qty2": "1",
+        "qty3": "2",
+        "qty4": "2"
+      },
+      {
+        "name": "Tomato Puree",
+        "qty2": "1 sachet",
+        "qty3": "2 sachets",
+        "qty4": "2 sachets"
+      },
+      {
+        "name": "Cajun Blackening",
+        "qty2": "1 sachet",
+        "qty3": "1 sachet",
+        "qty4": "2 sachets"
+      },
+      {
+        "name": "Vegetable Stock Paste",
+        "qty2": "10g",
+        "qty3": "15g",
+        "qty4": "20g"
+      },
+      {
+        "name": "Mayonnaise",
+        "qty2": "1 sachet",
+        "qty3": "1 1/2 sachets",
+        "qty4": "2 sachets"
+      },
+      {
+        "name": "Chipotle Paste",
+        "qty2": "1/2 sachet",
+        "qty3": "3/4 sachet",
+        "qty4": "1 sachet"
+      },
+      {
+        "name": "Plain Taco Tortilla",
+        "qty2": "6",
+        "qty3": "9",
+        "qty4": "12"
+      },
+      {
+        "name": "Greek Style Salad Cheese",
+        "qty2": "50g",
+        "qty3": "75g",
+        "qty4": "100g"
+      },
+      {
+        "name": "Baby Gem Lettuce",
+        "qty2": "1",
+        "qty3": "2",
+        "qty4": "2"
+      }
+    ],
+    "addOns": [],
+    "pantry": [
+      {
+        "name": "Sugar for the Sauce",
+        "qty2": "1/2 tsp",
+        "qty3": "3/4 tsp",
+        "qty4": "1 tsp"
+      },
+      {
+        "name": "Water for the Sauce",
+        "qty2": "75ml",
+        "qty3": "100ml",
+        "qty4": "150ml"
+      }
+    ],
+    "steps": [
+      {
+        "n": 1,
+        "title": "Fry the Mushrooms",
+        "text": "a) Heat a drizzle of oil in a large frying pan on medium-high heat. b) Once hot, add the sliced mushrooms and stir-fry until they soften and start to colour, 4-5 mins."
+      },
+      {
+        "n": 2,
+        "title": "Finish your Prep",
+        "text": "a) While the mushrooms cook, drain and rinse the kidney beans in a sieve. Pop half the kidney beans into a bowl and roughly crush with the back of a fork. b) Peel and grate the garlic (or use a garlic press). c) Meanwhile, preheat your oven to 220°C/200°C fan/gas mark 7."
+      },
+      {
+        "n": 3,
+        "title": "Bring on the Flavour",
+        "text": "a) Once the mushrooms have softened, add the garlic, tomato puree, Cajun blackening and kidney beans (both crushed and whole). Stir-fry for 1 min. b) Stir in the veg stock paste, sugar and water for the sauce (see pantry for both amounts). c) Turn down the heat and simmer until thickened, 4-5 mins. Taste and season with salt and pepper if needed."
+      },
+      {
+        "n": 4,
+        "title": "Mix the Chipotle Mayo",
+        "text": "a) In a small bowl, combine the mayo and chipotle paste (see ingredients for amount - use less if you'd prefer things milder). b) Loosen the chipotle mayo with a splash of water if needed - it needs to be able to drizzle."
+      },
+      {
+        "n": 5,
+        "title": "Finishing Touches",
+        "text": "a) Pop the tortillas (3 per person) onto a baking tray and into the oven to warm through, 1-2 mins. b) Crumble the Greek style salad cheese. c) Trim the baby gem, halve lengthways, then thinly slice widthways."
+      },
+      {
+        "n": 6,
+        "title": "Build your Tacos",
+        "text": "a) Transfer the warm tortillas to your plates. b) Top each with some lettuce and the bean and mushroom mix - as much as you'd like. c) Finish with a sprinkle of Greek style salad cheese and a spoonful of the chipotle mayo. TIP: Tacos are best enjoyed eaten by hand - get stuck in! Enjoy!"
+      }
+    ],
+    "tools": "Frying pan, sieve, bowl, garlic press and baking tray.",
+    "allergens": [
+      "7) Milk",
+      "8) Egg",
+      "9) Mustard",
+      "10) Celery",
+      "13) Cereals containing gluten"
+    ],
+    "nutritionPerServing": {
+      "g": "457g",
+      "kj_kcal": "2301 /550",
+      "fat": "19.2",
+      "sat_fat": "7.7",
+      "carbs": "70.5",
+      "sugars": "9.3",
+      "protein": "24.9",
+      "salt": "5.06"
+    }
+  },
+  {
+    "key": "veggie-24",
+    "pdf": {
+      "file": "Hello Fresh Veggie Recipes.pdf",
+      "page": 24
+    },
+    "protein": "veggie",
+    "title": "Veggie Pancit Inspired Noodles with Mushrooms, Lime and Coriander",
+    "dishGuess": "Veggie pancit inspired noodles with mushrooms, lime and coriander",
+    "ingredients": [
+      {
+        "name": "Onion",
+        "qty2": "1",
+        "qty3": "2",
+        "qty4": "2"
+      },
+      {
+        "name": "Garlic Clove",
+        "qty2": "2",
+        "qty3": "3",
+        "qty4": "4"
+      },
+      {
+        "name": "Lime",
+        "qty2": "1/2",
+        "qty3": "3/4",
+        "qty4": "1"
+      },
+      {
+        "name": "Egg Noodle Nest",
+        "qty2": "2 nests",
+        "qty3": "3 nests",
+        "qty4": "4 nests"
+      },
+      {
+        "name": "Sliced Mushrooms",
+        "qty2": "120g",
+        "qty3": "180g",
+        "qty4": "240g"
+      },
+      {
+        "name": "Ginger Puree",
+        "qty2": "15g",
+        "qty3": "22g",
+        "qty4": "30g"
+      },
+      {
+        "name": "Coleslaw Mix",
+        "qty2": "120g",
+        "qty3": "180g",
+        "qty4": "240g"
+      },
+      {
+        "name": "Vegetable Stock Paste",
+        "qty2": "10g",
+        "qty3": "15g",
+        "qty4": "20g"
+      },
+      {
+        "name": "Ketjap Manis",
+        "qty2": "50g",
+        "qty3": "75g",
+        "qty4": "100g"
+      },
+      {
+        "name": "Coriander",
+        "qty2": "1 bunch",
+        "qty3": "1 bunch",
+        "qty4": "1 bunch"
+      },
+      {
+        "name": "Sriracha",
+        "qty2": "15g",
+        "qty3": "30g",
+        "qty4": "30g"
+      }
+    ],
+    "addOns": [],
+    "pantry": [
+      {
+        "name": "Water for the Sauce",
+        "qty2": "100ml",
+        "qty3": "150ml",
+        "qty4": "200ml"
+      }
+    ],
+    "steps": [
+      {
+        "n": 1,
+        "title": "Start the Prep",
+        "text": "a) Halve, peel and thinly slice the onion. b) Peel and grate the garlic (or use a garlic press). c) Halve the lime."
+      },
+      {
+        "n": 2,
+        "title": "Boil the Noodles",
+        "text": "a) Bring a large saucepan of water to the boil with 1/4 tsp salt. b) When boiling, add the noodles to the water and cook until tender, 4 mins. c) Once cooked, drain in a colander and run under cold water to stop them sticking together."
+      },
+      {
+        "n": 3,
+        "title": "Get Stir-Frying",
+        "text": "a) Meanwhile, heat a drizzle of oil in a large frying pan on medium-high heat. b) Once hot, add the onion and mushrooms to the pan. Stir-fry until softened, 5-6 mins. c) Add the garlic, ginger puree and coleslaw mix, then stir-fry for 30 secs."
+      },
+      {
+        "n": 4,
+        "title": "Sauce Things Up",
+        "text": "a) Stir the veg stock paste, ketjap manis and water for the sauce (see pantry for amount) into the veg. b) Bring to the boil, then simmer until reduced by half and thickened, 3-4 mins. c) Meanwhile, roughly chop the coriander (stalks and all)."
+      },
+      {
+        "n": 5,
+        "title": "Combine and Stir",
+        "text": "a) Add the cooked noodles and half the coriander to the veg pan. Mix together, then remove from the heat. b) Squeeze in the lime juice (see ingredients for amount). c) Taste and season with salt and pepper if needed."
+      },
+      {
+        "n": 6,
+        "title": "Serve",
+        "text": "a) Share the veggie pancit inspired noodles between your bowls. b) Finish with a sprinkling of the remaining coriander and a drizzle of sriracha (use less if you'd prefer things milder) over the top. c) Serve with any remaining lime cut into wedges for squeezing over. Enjoy!"
+      }
+    ],
+    "tools": "Garlic press, saucepan, colander and frying pan.",
+    "allergens": [
+      "8) Egg",
+      "10) Celery",
+      "11) Soya",
+      "13) Cereals containing gluten"
+    ],
+    "nutritionPerServing": {
+      "g": "323g",
+      "kj_kcal": "1642 /392",
+      "fat": "2.0",
+      "sat_fat": "0.4",
+      "carbs": "80.3",
+      "sugars": "26.3",
+      "protein": "12.6",
+      "salt": "4.61"
+    }
+  }
+]

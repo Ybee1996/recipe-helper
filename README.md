@@ -51,6 +51,17 @@ Open the app once with a connection while signed in. After that it opens without
 
 Each PDF page is treated as one recipe card.
 
+## Check HelloFresh recipes against the printed cards
+
+The automated PDF reading sometimes dropped text (IMPORTANT safety notes, tips, whole sentences) or misread ingredients. `data/hf-cards/*.json` holds hand-checked transcriptions of the scanned card backs. Recipes are matched to cards by ingredients and method text, since the backs carry no title.
+
+```bash
+npm run hf:review                  # dry run: lists every difference, writes nothing
+npm run hf:review -- --apply       # restores steps and ingredients from the cards
+```
+
+`--apply` backs up every row it changes to `backups/` first, writes them in one transaction, and prints the command to undo it (`npm run hf:review -- --restore backups/<file>`). The app's edit form saves ingredients, pantry and steps whenever you save a recipe (even just a new title), so unchanged copies are cleared to let the fix show; your title, rating and notes stay. Steps or ingredients you really changed in the app are kept, and the report shows how they differ from the card; add `--replace-edits` to use the card instead. `--files` runs the same review on `data/recipes/*.json`.
+
 ## Deploy
 
 On Vercel, set `DATABASE_URL`, `OPENAI_API_KEY`, `AUTH_SECRET`, and `SITE_PASSWORD` (plus optional `SITE_PASSWORD_2`). Generate `AUTH_SECRET` with `openssl rand -base64 32`. After deploy, the site asks for the household password; the session stays valid for 90 days on that browser or Home Screen app.

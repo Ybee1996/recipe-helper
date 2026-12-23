@@ -1,0 +1,391 @@
+[
+  {
+    "key": "fish-02",
+    "pdf": {
+      "file": "Hello Fresh Fish Recipes.pdf",
+      "page": 2
+    },
+    "protein": "fish",
+    "title": "Coconut Caribbean Style Soup with Sweet Potato and Kidney Beans",
+    "dishGuess": "Coconut Caribbean style soup with sweet potato, kidney beans and optional king prawns",
+    "ingredients": [
+      {
+        "name": "Sweet Potato",
+        "qty2": "2",
+        "qty3": "3",
+        "qty4": "4"
+      },
+      {
+        "name": "Caribbean Style Jerk",
+        "qty2": "1 sachet",
+        "qty3": "1 sachet",
+        "qty4": "2 sachets"
+      },
+      {
+        "name": "Spring Onion",
+        "qty2": "3",
+        "qty3": "4",
+        "qty4": "6"
+      },
+      {
+        "name": "Garlic Clove",
+        "qty2": "2",
+        "qty3": "3",
+        "qty4": "4"
+      },
+      {
+        "name": "Bell Pepper",
+        "qty2": "1",
+        "qty3": "1",
+        "qty4": "2"
+      },
+      {
+        "name": "Lime",
+        "qty2": "1/2",
+        "qty3": "1",
+        "qty4": "1"
+      },
+      {
+        "name": "Red Kidney Beans",
+        "qty2": "1 carton",
+        "qty3": "2 cartons",
+        "qty4": "2 cartons"
+      },
+      {
+        "name": "Poudre de Colombo",
+        "qty2": "1 pot",
+        "qty3": "2 pots",
+        "qty4": "2 pots"
+      },
+      {
+        "name": "Finely Chopped Tomatoes",
+        "qty2": "1 carton",
+        "qty3": "1 1/2 cartons",
+        "qty4": "2 cartons"
+      },
+      {
+        "name": "Coconut Milk",
+        "qty2": "400ml",
+        "qty3": "600ml",
+        "qty4": "800ml"
+      },
+      {
+        "name": "Vegetable Stock Paste",
+        "qty2": "10g",
+        "qty3": "15g",
+        "qty4": "20g"
+      }
+    ],
+    "addOns": [
+      {
+        "name": "King Prawns",
+        "qty2": "150g",
+        "qty3": "225g",
+        "qty4": "300g"
+      }
+    ],
+    "pantry": [
+      {
+        "name": "Water for the Sauce",
+        "qty2": "100ml",
+        "qty3": "150ml",
+        "qty4": "200ml"
+      }
+    ],
+    "steps": [
+      {
+        "n": 1,
+        "title": "Roast the Sweet Potato",
+        "text": "Preheat your oven to 220°C/200°C fan/gas mark 7. Chop the sweet potato into 2cm chunks (no need to peel). Pop onto a large baking tray. Drizzle with oil, sprinkle over half the Caribbean style Jerk, then season with salt and pepper. Toss to coat, then spread out in a single layer. TIP: Use two baking trays if necessary. When the oven is hot, roast on the top shelf until golden, 25-35 mins. Turn halfway through."
+      },
+      {
+        "n": 2,
+        "title": "Get Prepped",
+        "text": "Meanwhile, trim and thinly slice the spring onions. Peel and grate the garlic (or use a garlic press). Halve the pepper and discard the core and seeds. Chop into small 2cm pieces. Zest and halve the lime. Drain and rinse the kidney beans in a sieve."
+      },
+      {
+        "n": 3,
+        "title": "Build the Flavour",
+        "text": "Heat a drizzle of oil in a large saucepan on medium heat. Once hot, add half the spring onion and fry until softened, 2-3 mins. Add the pepper and cook until slightly softened, stirring, for 4-5 mins more. Stir in the garlic, poudre de Colombo and the remaining Caribbean style Jerk. Cook for 30 secs, then stir in the kidney beans and chopped tomatoes."
+      },
+      {
+        "n": 4,
+        "title": "Simmer the Soup",
+        "text": "Pour the water for the sauce (see ingredients for amount) into the pan, then stir in the coconut milk and vegetable stock paste. Season with salt and pepper and bring the soup to a gentle simmer. Stir together and cook until thickened, 10-12 mins. CUSTOM RECIPE: If you've chosen to add king prawns to your meal, add the prawns to the soup 4 mins before it's cooked. Simmer for 3-4 mins. IMPORTANT: Wash your hands and equipment after handling raw prawns. The prawns are cooked when pink on the outside and opaque in the middle."
+      },
+      {
+        "n": 5,
+        "title": "Finish Up",
+        "text": "Once the soup has thickened, remove from the heat. Stir through the roasted sweet potatoes and squeeze in half the lime juice. Taste and add more lime juice, salt and pepper if needed. Add a splash of water if it looks too thick."
+      },
+      {
+        "n": 6,
+        "title": "Serve",
+        "text": "When ready, serve your Caribbean style soup in bowls with the remaining spring onion and the lime zest sprinkled on top. Enjoy!"
+      }
+    ],
+    "tools": "Baking tray, garlic press, fine grater, sieve and saucepan.",
+    "allergens": [
+      "5) Crustaceans",
+      "9) Mustard",
+      "10) Celery"
+    ],
+    "nutritionPerServing": {
+      "g": "909g",
+      "kj_kcal": "3674 /878",
+      "fat": "43.7",
+      "sat_fat": "35.0",
+      "carbs": "92.1",
+      "sugars": "32.5",
+      "protein": "18.8",
+      "salt": "2.66"
+    }
+  },
+  {
+    "key": "fish-04",
+    "pdf": {
+      "file": "Hello Fresh Fish Recipes.pdf",
+      "page": 4
+    },
+    "protein": "fish",
+    "title": "Cod in Tarragon Sauce with Smashed Potatoes and Green Beans",
+    "dishGuess": "Cod in tarragon sauce with smashed potatoes and green beans",
+    "ingredients": [
+      {
+        "name": "Salad Potatoes",
+        "qty2": "350g",
+        "qty3": "500g",
+        "qty4": "700g"
+      },
+      {
+        "name": "Green Beans",
+        "qty2": "150g",
+        "qty3": "200g",
+        "qty4": "300g"
+      },
+      {
+        "name": "Tarragon",
+        "qty2": "1/4 bunch",
+        "qty3": "1/2 bunch",
+        "qty4": "1/2 bunch"
+      },
+      {
+        "name": "Vegetable Stock Paste",
+        "qty2": "10g",
+        "qty3": "15g",
+        "qty4": "20g"
+      },
+      {
+        "name": "Cod Fillet",
+        "qty2": "2",
+        "qty3": "3",
+        "qty4": "4"
+      },
+      {
+        "name": "Soured Cream",
+        "qty2": "75g",
+        "qty3": "100g",
+        "qty4": "150g"
+      }
+    ],
+    "addOns": [],
+    "pantry": [
+      {
+        "name": "Water for the Sauce",
+        "qty2": "75ml",
+        "qty3": "100ml",
+        "qty4": "150ml"
+      }
+    ],
+    "steps": [
+      {
+        "n": 1,
+        "title": "Start the Potatoes",
+        "text": "Preheat your oven to 200°C. Halve the salad potatoes widthways, then pop onto a baking tray. Drizzle with oil, season with salt and pepper then toss to coat. Spread out in a single layer, cut-side down. When the oven is hot, roast the potatoes on the top shelf, 20 mins."
+      },
+      {
+        "n": 2,
+        "title": "Prep Time",
+        "text": "Meanwhile, trim and halve the green beans. Pick the tarragon leaves from their stalks and roughly chop (discard the stalks). Boil a full kettle, then pour the boiling water (see ingredients for amount) into a measuring jug with the vegetable stock paste."
+      },
+      {
+        "n": 3,
+        "title": "Get Smashing",
+        "text": "When the potatoes have cooked for 20 mins, remove them from the oven. Use the bottom of a bowl or pan to lightly crush each potato half. Drizzle the smashed potatoes with more oil and return to the top shelf until crispy and golden, 10-15 mins. Meanwhile, pop a large saucepan of water on to boil with 1/2 tsp salt."
+      },
+      {
+        "n": 4,
+        "title": "Fish to Fry",
+        "text": "While the smashed potatoes roast, pat the cod dry with kitchen paper and season with salt and pepper. Heat a drizzle of oil in a large frying pan on high heat. Once the oil is hot, lay the fish into the pan and fry until golden, 2-3 mins. Turn and cook for 2-3 mins on the other side. Once cooked, remove the cod from the pan to a plate and cover with foil to keep warm. IMPORTANT: Wash your hands and equipment after handling raw fish. The fish is cooked when opaque in the middle."
+      },
+      {
+        "n": 5,
+        "title": "Make the Sauce",
+        "text": "Meanwhile, add the green beans to the pan of boiling water and cook until just tender, 3-5 mins. Drain in a colander, then return to the saucepan. Season with salt and pepper. Toss in olive oil if you'd like. While the beans cook, pop the (now empty) frying pan on medium-high heat and pour in the stock. Boil until reduced by a third, 2-3 mins, then lower the heat. Stir in the soured cream and tarragon, then warm through until piping hot. Season to taste with salt and pepper if needed."
+      },
+      {
+        "n": 6,
+        "title": "Serve",
+        "text": "When everything is ready, plate up the cod with the smashed potatoes and green beans alongside. Spoon over the tarragon sauce to finish. Enjoy!"
+      }
+    ],
+    "tools": "Baking tray, kettle, measuring jug, bowl, kitchen paper, saucepan, frying pan, aluminium foil and colander.",
+    "allergens": [
+      "4) Fish",
+      "7) Milk",
+      "10) Celery"
+    ],
+    "nutritionPerServing": {
+      "g": "403g",
+      "kj_kcal": "1302 /311",
+      "fat": "7.8",
+      "sat_fat": "4.5",
+      "carbs": "31.7",
+      "sugars": "5.7",
+      "protein": "27.4",
+      "salt": "1.31"
+    }
+  },
+  {
+    "key": "fish-06",
+    "pdf": {
+      "file": "Hello Fresh Fish Recipes.pdf",
+      "page": 6
+    },
+    "protein": "fish",
+    "title": "Korma Spiced Prawn Pilaf with Carrot, Garlicky Green Beans and Coriander Dressing",
+    "dishGuess": "Korma spiced prawn pilaf with carrot, garlicky green beans and coriander dressing",
+    "ingredients": [
+      {
+        "name": "Onion",
+        "qty2": "1",
+        "qty3": "1",
+        "qty4": "2"
+      },
+      {
+        "name": "Garlic Clove",
+        "qty2": "1",
+        "qty3": "1",
+        "qty4": "2"
+      },
+      {
+        "name": "Korma Style Paste",
+        "qty2": "1 sachet",
+        "qty3": "1 1/2 sachets",
+        "qty4": "2 sachets"
+      },
+      {
+        "name": "Basmati Rice",
+        "qty2": "150g",
+        "qty3": "225g",
+        "qty4": "300g"
+      },
+      {
+        "name": "Vegetable Stock Paste",
+        "qty2": "10g",
+        "qty3": "15g",
+        "qty4": "20g"
+      },
+      {
+        "name": "Green Beans",
+        "qty2": "80g",
+        "qty3": "150g",
+        "qty4": "150g"
+      },
+      {
+        "name": "Carrot",
+        "qty2": "1",
+        "qty3": "2",
+        "qty4": "2"
+      },
+      {
+        "name": "Lime",
+        "qty2": "1/2",
+        "qty3": "1",
+        "qty4": "1"
+      },
+      {
+        "name": "Coriander",
+        "qty2": "1 bunch",
+        "qty3": "1 bunch",
+        "qty4": "1 bunch"
+      },
+      {
+        "name": "King Prawns",
+        "qty2": "150g",
+        "qty3": "225g",
+        "qty4": "300g"
+      },
+      {
+        "name": "Low Fat Natural Yoghurt",
+        "qty2": "75g",
+        "qty3": "100g",
+        "qty4": "150g"
+      }
+    ],
+    "addOns": [],
+    "pantry": [
+      {
+        "name": "Water for the Rice",
+        "qty2": "300ml",
+        "qty3": "450ml",
+        "qty4": "600ml"
+      },
+      {
+        "name": "Olive Oil for the Dressing",
+        "qty2": "1 tbsp",
+        "qty3": "1 1/2 tbsp",
+        "qty4": "2 tbsp"
+      }
+    ],
+    "steps": [
+      {
+        "n": 1,
+        "title": "Fry the Onion",
+        "text": "Halve, peel and thinly slice the onion. Peel and grate the garlic (or use a garlic press). Heat a drizzle of oil in a medium saucepan (with a tight-fitting lid) on medium-high heat. Once hot, add the onion and cook until softened, 5-6 mins, stirring occasionally. Stir in the korma style paste and half the garlic, then cook for 1 min more."
+      },
+      {
+        "n": 2,
+        "title": "Cook the Rice",
+        "text": "Stir the rice, veg stock paste and cold water for the rice (see ingredients for amount) into the onion pan and bring to the boil. Once boiling, turn the heat down to medium and cover with the lid. Leave to cook for 10 mins, then remove the pan from the heat (still covered) and leave to the side for another 10 mins or until ready to serve (the rice will continue to cook in its own steam)."
+      },
+      {
+        "n": 3,
+        "title": "Get Prepped",
+        "text": "While the rice cooks, trim the green beans and chop into thirds. Trim and coarsely grate the carrot (no need to peel). Zest and halve the lime. Finely chop the coriander (stalks and all), then pop into a small bowl with a squeeze of lime juice and the olive oil for the dressing (see ingredients for amount). Season with salt and pepper, then mix together. Taste and add more salt, pepper and lime juice if needed, then set your coriander dressing aside."
+      },
+      {
+        "n": 4,
+        "title": "Bring on the Beans",
+        "text": "When the rice has 10 mins left to cook, heat a drizzle of oil in a large frying pan on medium-high heat. Once the oil is hot, add the green beans and season with salt and pepper. Stir-fry until starting to char, 3-4 mins."
+      },
+      {
+        "n": 5,
+        "title": "Add the Prawns",
+        "text": "Once charred, add the prawns to the beans and stir-fry for 3-4 mins. Stir in the remaining garlic and cook for 1 min more, then remove from the heat. IMPORTANT: Wash your hands and equipment after handling raw prawns. The prawns are cooked when pink on the outside and opaque in the middle."
+      },
+      {
+        "n": 6,
+        "title": "Combine and Serve",
+        "text": "Once the rice is cooked, fluff it up with a fork and stir through the grated carrot. Add the rice and lime zest to the prawn pan and stir together until combined. Taste and add salt and pepper if needed. Spoon the prawn pilaf into bowls, then drizzle with the coriander dressing and add a dollop of yoghurt. Cut the remaining lime into wedges and serve alongside for squeezing over. Enjoy!"
+      }
+    ],
+    "tools": "Garlic press, saucepan, lid, fine grater, bowl and frying pan.",
+    "allergens": [
+      "5) Crustaceans",
+      "7) Milk",
+      "9) Mustard",
+      "10) Celery"
+    ],
+    "nutritionPerServing": {
+      "g": "397g",
+      "kj_kcal": "2125 /508",
+      "fat": "11.8",
+      "sat_fat": "2.2",
+      "carbs": "77.1",
+      "sugars": "12.9",
+      "protein": "23.1",
+      "salt": "3.42"
+    }
+  }
+]
