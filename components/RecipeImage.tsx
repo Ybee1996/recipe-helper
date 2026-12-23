@@ -5,6 +5,7 @@ import { createPortal } from "react-dom";
 import { FocusPicker } from "@/components/FocusPicker";
 import { preparePhoto, type PreparedPhoto } from "@/lib/compress-image";
 import { recipePhoto } from "@/lib/recipe-photo";
+import { onlineFetch } from "@/lib/online-fetch";
 import type { ImageFocus } from "@/lib/types";
 
 function CameraIcon() {
@@ -230,11 +231,11 @@ export function RecipeImage({
         form.append("focusX", String(focus.x));
         form.append("focusY", String(focus.y));
         next = await readPhotoResponse(
-          await fetch(`/api/recipes/${recipeId}/image`, { method: "POST", body: form }),
+          await onlineFetch(`/api/recipes/${recipeId}/image`, { method: "POST", body: form }),
         );
       } else {
         next = await readPhotoResponse(
-          await fetch(`/api/recipes/${recipeId}/image`, {
+          await onlineFetch(`/api/recipes/${recipeId}/image`, {
             method: "PUT",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({ focus }),
@@ -262,7 +263,7 @@ export function RecipeImage({
         setMenuOpen(false);
         return;
       }
-      const res = await fetch(`/api/recipes/${recipeId}/image`, {
+      const res = await onlineFetch(`/api/recipes/${recipeId}/image`, {
         method: "DELETE",
       });
       const data = (await res.json().catch(() => null)) as { error?: string } | null;

@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useLayoutEffect, useMemo, useState } from "react";
-import { useRouter } from "next/navigation";
 import { RecipeCard } from "@/components/RecipeCard";
 import { RecipeGalleryCard } from "@/components/RecipeGalleryCard";
 import { StarIcon } from "@/components/FavouriteButton";
@@ -74,7 +73,6 @@ function FilterIcon() {
 }
 
 export function RecipeSearch({ recipes }: { recipes: Recipe[] }) {
-  const router = useRouter();
   const { soonestDate } = useCalendar();
   const [query, setQuery] = useState("");
   const [proteins, setProteins] = useState<Protein[]>([]);
@@ -83,10 +81,6 @@ export function RecipeSearch({ recipes }: { recipes: Recipe[] }) {
   const [archivedIds, setArchivedIds] = useState<string[]>([]);
   const [viewMode, setViewMode] = useState<ViewMode>("list");
   const [favouritesOnly, setFavouritesOnly] = useState(false);
-  const [favouriteById, setFavouriteById] = useState<Record<string, boolean>>(
-    {},
-  );
-  const [pinnedById, setPinnedById] = useState<Record<string, boolean>>({});
 
   const [restored, setRestored] = useState(false);
 
@@ -144,16 +138,6 @@ export function RecipeSearch({ recipes }: { recipes: Recipe[] }) {
     };
   }, [restored]);
 
-  const recipesWithFavourites = useMemo(
-    () =>
-      recipes.map((recipe) => ({
-        ...recipe,
-        favourite: favouriteById[recipe.id] ?? recipe.favourite,
-        pinned: pinnedById[recipe.id] ?? recipe.pinned,
-      })),
-    [recipes, favouriteById, pinnedById],
-  );
-
   const extraCategoryIds = useMemo(
     () =>
       recipes
@@ -164,7 +148,7 @@ export function RecipeSearch({ recipes }: { recipes: Recipe[] }) {
 
   const results = useMemo(
     () =>
-      searchRecipes(recipesWithFavourites, {
+      searchRecipes(recipes, {
         query,
         proteins,
         dietary: [],
@@ -189,7 +173,7 @@ export function RecipeSearch({ recipes }: { recipes: Recipe[] }) {
           return 0;
         }),
     [
-      recipesWithFavourites,
+      recipes,
       query,
       proteins,
       avoidAllergens,
@@ -226,15 +210,6 @@ export function RecipeSearch({ recipes }: { recipes: Recipe[] }) {
 
   function onArchived(id: string) {
     setArchivedIds((ids) => (ids.includes(id) ? ids : [...ids, id]));
-    router.refresh();
-  }
-
-  function onFavouriteChange(id: string, favourite: boolean) {
-    setFavouriteById((current) => ({ ...current, [id]: favourite }));
-  }
-
-  function onPinnedChange(id: string, pinned: boolean) {
-    setPinnedById((current) => ({ ...current, [id]: pinned }));
   }
 
   const allergyOn = avoidAllergens.length > 0;
@@ -410,15 +385,11 @@ export function RecipeSearch({ recipes }: { recipes: Recipe[] }) {
               <RecipeGalleryCard
                 recipe={recipe}
                 onArchived={onArchived}
-                onFavouriteChange={onFavouriteChange}
-                onPinnedChange={onPinnedChange}
               />
             ) : (
               <RecipeCard
                 recipe={recipe}
                 onArchived={onArchived}
-                onFavouriteChange={onFavouriteChange}
-                onPinnedChange={onPinnedChange}
               />
             )}
           </li>

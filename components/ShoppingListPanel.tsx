@@ -23,6 +23,10 @@ export const SHOPPING_LIST_TITLE_ID = "shopping-list-title";
 const SUGGEST_LIST_ID = "shopping-suggest-list";
 const TICKED_TITLE_ID = "shopping-ticked-title";
 const UNDO_MS = 5000;
+/** How long the list holds still after the last touch before ticked rows move. */
+const SETTLE_MS = 1500;
+/** A second tap on the same row this soon is a bounce, not a change of mind. */
+const REPEAT_TAP_MS = 350;
 
 const REORDER_HINT_ID = "shopping-reorder-hint";
 const AUTOSCROLL_EDGE_PX = 56;
@@ -118,8 +122,15 @@ export function ShoppingListPanel({ onNavigate }: { onNavigate?: () => void }) {
   const [undo, setUndo] = useState<UndoState | null>(null);
 
   const total = items.length;
-  const toBuy = useMemo(() => items.filter((item) => !item.checked), [items]);
-  const ticked = useMemo(() => items.filter((item) => item.checked), [items]);
+  const { held, toggleInPlace, pauseSettle } = useHeldRows(setChecked);
+  const toBuy = useMemo(
+    () => items.filter((item) => !(held.get(item.id) ?? item.checked)),
+    [items, held],
+  );
+  const ticked = useMemo(
+    () => items.filter((item) => held.get(item.id) ?? item.checked),
+    [items, held],
+  );
 
   const labelOf = useCallback((id: AisleId) => aisleLabel(id, customAisles), [customAisles]);
   /** Every aisle in walk order, for the aisle picker. */
@@ -741,6 +752,7 @@ export function ShoppingListPanel({ onNavigate }: { onNavigate?: () => void }) {
         <div
           ref={scrollRef}
           data-sheet-scroll
+          onPointerDownCapture={pauseSettle}
           className={`min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 pt-2 ${undo ? "pb-20" : "pb-1"}`}
         >
           {arranging ? (
@@ -799,7 +811,7 @@ export function ShoppingListPanel({ onNavigate }: { onNavigate?: () => void }) {
                         <ShoppingRow
                           key={item.id}
                           item={item}
-                          onToggle={() => setChecked(item.id, true)}
+                          onToggle={() => toggleInPlace(item)}
                           onRemove={() => handleRemove(item)}
                           reorder={reorderHandle(item, section.id)}
                         />
@@ -835,7 +847,7 @@ export function ShoppingListPanel({ onNavigate }: { onNavigate?: () => void }) {
                       <ShoppingRow
                         key={item.id}
                         item={item}
-                        onToggle={() => setChecked(item.id, false)}
+                        onToggle={() => toggleInPlace(item)}
                         onRemove={() => handleRemove(item)}
                       />
                     ))}
@@ -875,6 +887,48 @@ export function ShoppingListPanel({ onNavigate }: { onNavigate?: () => void }) {
       </p>
     </div>
   );
+}
+
+/**
+ * Ticking saves straight away, but the row stays where it is until the list has
+ * been left alone for a moment. Moving it at once slid the next row under the
+ * finger, so a second tap ticked the wrong item.
+ *
+ * `held` maps an item id to the section it's still shown in (true = ticked off).
+ */
+function useHeldRows(setChecked: (id: string, checked: boolean) => void) {
+  const [held, setHeld] = useState<ReadonlyMap<string, boolean>>(() => new Map());
+  const timer = useRef<number>(0);
+
+  const settleSoon = useCallback(() => {
+    window.clearTimeout(timer.current);
+    timer.current = window.setTimeout(() => {
+      setHeld((prev) => (prev.size ? new Map() : prev));
+    }, SETTLE_MS);
+  }, []);
+
+  /** Never move rows mid-press; the countdown restarts on release. */
+  const pauseSettle = useCallback(() => window.clearTimeout(timer.current), []);
+
+  useEffect(() => {
+    window.addEventListener("pointerup", settleSoon);
+    window.addEventListener("pointercancel", settleSoon);
+    return () => {
+      window.removeEventListener("pointerup", settleSoon);
+      window.removeEventListener("pointercancel", settleSoon);
+      window.clearTimeout(timer.current);
+    };
+  }, [settleSoon]);
+
+  function toggleInPlace(item: ShoppingItem) {
+    setHeld((prev) =>
+      prev.has(item.id) ? prev : new Map(prev).set(item.id, item.checked),
+    );
+    setChecked(item.id, !item.checked);
+    settleSoon();
+  }
+
+  return { held, toggleInPlace, pauseSettle };
 }
 
 function UndoToast({
@@ -1052,6 +1106,7 @@ function ShoppingRow({
   const exitingRef = useRef(false);
   // A swipe ends with mouseup/touchend over the row; don't let it count as a tap.
   const suppressClick = useRef(false);
+  const lastToggle = useRef(-Infinity);
   const onRemoveRef = useRef(onRemove);
   onRemoveRef.current = onRemove;
   const [dx, setDx] = useState(0);
@@ -1198,12 +1253,15 @@ function ShoppingRow({
     }
   }
 
-  function onClick() {
+  function onClick(e: React.MouseEvent) {
     if (suppressClick.current) {
       suppressClick.current = false;
       return;
     }
     if (exitingRef.current) return;
+    // detail is 0 for keyboard and assistive-tech clicks, which don't bounce.
+    if (e.detail > 0 && e.timeStamp - lastToggle.current < REPEAT_TAP_MS) return;
+    lastToggle.current = e.timeStamp;
     onToggle();
   }
 

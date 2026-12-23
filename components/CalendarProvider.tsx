@@ -9,10 +9,16 @@ import {
   useRef,
   useState,
 } from "react";
+import { readLocal, writeLocal } from "@/lib/local-db";
+import { OpQueue } from "@/lib/op-queue";
+import { syncStatus } from "@/lib/sync-status";
 import {
+  CALENDAR_QUEUE_KEY,
+  applyCalendarOpLocally,
   calendarEntriesEqual,
   fetchCalendar,
   newCalendarEntry,
+  parseCalendar,
   postCalendarOp,
   soonestUpcomingDate,
   todayDate,
@@ -50,9 +56,9 @@ export function CalendarProvider({ children }: { children: React.ReactNode }) {
   const [recipes, setRecipes] = useState<CalendarRecipeOption[]>([]);
   const [calendarOpen, setCalendarOpen] = useState(false);
   const entriesRef = useRef(entries);
-  const pendingRef = useRef(0);
-  const queueRef = useRef(Promise.resolve());
-  const retryRef = useRef<CalendarOp[]>([]);
+
+  /** False until the saved copy or the server has been read. */
+  const loadedRef = useRef(false);
 
   const persist = useCallback((next: CalendarEntry[]) => {
     if (calendarEntriesEqual(entriesRef.current, next)) return;
@@ -60,52 +66,59 @@ export function CalendarProvider({ children }: { children: React.ReactNode }) {
     setEntries(next);
   }, []);
 
-  const sendOp = useCallback(
-    (op: CalendarOp) => {
-      pendingRef.current++;
-      queueRef.current = queueRef.current.then(async () => {
-        try {
-          const next = await postCalendarOp(op);
-          if (pendingRef.current === 1) {
-            persist(next.entries);
-            setRecipes(next.recipes);
-          }
-        } catch {
-          retryRef.current.push(op);
-        } finally {
-          pendingRef.current--;
-        }
-      });
-    },
-    [persist],
+  const [queue] = useState(
+    () =>
+      new OpQueue<CalendarOp, Awaited<ReturnType<typeof postCalendarOp>>>({
+        storageKey: CALENDAR_QUEUE_KEY,
+        onSize: (size) => syncStatus.setQueueSize(CALENDAR_QUEUE_KEY, size),
+        onRefused: () =>
+          syncStatus.update({ refused: syncStatus.getState().refused + 1 }),
+        send: postCalendarOp,
+        onDrained: (next) => {
+          loadedRef.current = true;
+          persist(next.entries);
+          setRecipes(next.recipes);
+        },
+      }),
   );
 
+  const sendOp = useCallback((op: CalendarOp) => queue.enqueue(op), [queue]);
+
   const pull = useCallback(async () => {
-    if (pendingRef.current > 0) return;
+    await queue.flush();
+    const { version } = queue;
     try {
-      if (retryRef.current.length) {
-        const retries = retryRef.current.splice(0);
-        for (const op of retries) {
-          try {
-            await postCalendarOp(op);
-          } catch {
-            retryRef.current.push(op);
-            return;
-          }
-        }
-      }
       const remote = await fetchCalendar();
-      if (pendingRef.current > 0) return;
-      persist(remote.entries);
+      // Changed here meanwhile: this answer may predate that change.
+      if (queue.version !== version) return;
+      loadedRef.current = true;
+      persist(queue.pending().reduce(applyCalendarOpLocally, remote.entries));
       setRecipes(remote.recipes);
     } catch {
-      // Keep the in-memory calendar when offline.
+      // Keep the saved calendar when offline.
     }
-  }, [persist]);
+  }, [persist, queue]);
 
   useEffect(() => {
+    let cancelled = false;
+    void readLocal("calendar").then((saved) => {
+      if (cancelled || loadedRef.current) return;
+      loadedRef.current = true;
+      if (!saved) return;
+      const { entries: savedEntries, recipes: savedRecipes } = parseCalendar(saved);
+      persist(queue.pending().reduce(applyCalendarOpLocally, savedEntries));
+      setRecipes(savedRecipes);
+    });
     void pull();
-  }, [pull]);
+    return () => {
+      cancelled = true;
+    };
+  }, [persist, pull, queue]);
+
+  useEffect(() => {
+    // The first render is empty; don't save that over a good copy.
+    if (loadedRef.current) void writeLocal("calendar", { entries, recipes });
+  }, [entries, recipes]);
 
   useEffect(() => {
     function onVisibility() {

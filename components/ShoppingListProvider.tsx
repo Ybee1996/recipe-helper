@@ -10,6 +10,8 @@ import {
   useState,
 } from "react";
 import {
+  SHOPPING_OP_LIMIT,
+  SHOPPING_QUEUE_KEY,
   fetchShoppingList,
   hasSyncedShoppingList,
   loadAisleOrder,
@@ -31,6 +33,8 @@ import {
   type ShoppingListOp,
   type ShoppingSnapshot,
 } from "@/lib/shopping-list";
+import { OpQueue } from "@/lib/op-queue";
+import { syncStatus } from "@/lib/sync-status";
 import { recordShoppingHistory } from "@/lib/shopping-history";
 import {
   MAX_CUSTOM_AISLES,
@@ -128,9 +132,6 @@ export function ShoppingListProvider({
   );
   const [listOpen, setListOpen] = useState(false);
   const itemsRef = useRef(items);
-  const pendingRef = useRef(0);
-  const queueRef = useRef(Promise.resolve());
-  const retryRef = useRef<ShoppingListOp[]>([]);
 
   const persist = useCallback((next: ShoppingItem[]) => {
     if (shoppingListsEqual(itemsRef.current, next)) return;
@@ -170,55 +171,64 @@ export function ShoppingListProvider({
     [persist, persistOverrides, persistAisleOrder, persistCustomAisles],
   );
 
-  const sendOp = useCallback(
-    (op: ShoppingListOp) => {
-      pendingRef.current++;
-      queueRef.current = queueRef.current.then(async () => {
-        try {
+  const [queue] = useState(
+    () =>
+      new OpQueue<ShoppingListOp, ShoppingSnapshot>({
+        storageKey: SHOPPING_QUEUE_KEY,
+        onSize: (size) => syncStatus.setQueueSize(SHOPPING_QUEUE_KEY, size),
+        onRefused: () =>
+          syncStatus.update({ refused: syncStatus.getState().refused + 1 }),
+        send: async (op) => {
           const next = await postShoppingListOp(op);
           markShoppingListSynced();
-          if (pendingRef.current === 1) applySnapshot(next);
-        } catch {
-          retryRef.current.push(op);
-        } finally {
-          pendingRef.current--;
-        }
-      });
+          return next;
+        },
+        onDrained: applySnapshot,
+      }),
+  );
+
+  const sendOp = useCallback((op: ShoppingListOp) => queue.enqueue(op), [queue]);
+
+  const sendAdd = useCallback(
+    (added: ShoppingItem[]) => {
+      for (let i = 0; i < added.length; i += SHOPPING_OP_LIMIT) {
+        sendOp({ op: "add", items: added.slice(i, i + SHOPPING_OP_LIMIT) });
+      }
     },
-    [applySnapshot],
+    [sendOp],
+  );
+
+  const sendRemove = useCallback(
+    (removed: RemovedShoppingItem[]) => {
+      const ids = removed.map(({ item }) => item.id);
+      for (let i = 0; i < ids.length; i += SHOPPING_OP_LIMIT) {
+        sendOp({ op: "remove", ids: ids.slice(i, i + SHOPPING_OP_LIMIT) });
+      }
+    },
+    [sendOp],
   );
 
   const pull = useCallback(async () => {
-    if (pendingRef.current > 0) return;
+    await queue.flush();
+    // Unsent changes are only in the local list; don't overwrite them.
+    if (queue.size > 0) return;
+    const { version } = queue;
     try {
-      if (retryRef.current.length) {
-        const retries = retryRef.current.splice(0);
-        for (const op of retries) {
-          try {
-            await postShoppingListOp(op);
-          } catch {
-            retryRef.current.push(op);
-            return;
-          }
-        }
-      }
       const remote = await fetchShoppingList();
-      if (pendingRef.current > 0) return;
-      if (remote.customAisles) persistCustomAisles(remote.customAisles);
-      if (remote.aisleOverrides) persistOverrides(remote.aisleOverrides);
-      if (remote.aisleOrder) persistAisleOrder(remote.aisleOrder);
-      if (!hasSyncedShoppingList()) {
-        const merged = mergeShoppingLists(itemsRef.current, remote.items);
-        markShoppingListSynced();
-        persist(merged.items);
-        if (merged.toUpload.length) sendOp({ op: "add", items: merged.toUpload });
+      // Changed here meanwhile: this answer may predate that change.
+      if (queue.version !== version || queue.size > 0) return;
+      if (hasSyncedShoppingList()) {
+        applySnapshot(remote);
         return;
       }
-      persist(remote.items);
+      const merged = mergeShoppingLists(itemsRef.current, remote.items);
+      markShoppingListSynced();
+      applySnapshot({ ...remote, items: merged.items });
+      sendAdd(merged.toUpload);
     } catch {
       // Stay on the cached list when offline.
     }
-  }, [persist, persistOverrides, persistAisleOrder, persistCustomAisles, sendOp]);
+  }, [applySnapshot, queue, sendAdd]);
 
   useEffect(() => {
     persist(loadShoppingItems());
@@ -234,7 +244,7 @@ export function ShoppingListProvider({
       if (document.visibilityState === "visible") void pull();
     }
     function onStorage(e: StorageEvent) {
-      if (e.key !== SHOPPING_LIST_STORAGE_KEY || pendingRef.current > 0) return;
+      if (e.key !== SHOPPING_LIST_STORAGE_KEY) return;
       const next = loadShoppingItems();
       itemsRef.current = next;
       setItems(next);
@@ -279,9 +289,9 @@ export function ShoppingListProvider({
       if (!next.length) return;
       for (const item of next) recordShoppingHistory(item.name, item.qty);
       persist([...itemsRef.current, ...next]);
-      sendOp({ op: "add", items: next });
+      sendAdd(next);
     },
-    [persist, sendOp],
+    [persist, sendAdd],
   );
 
   const removeItem = useCallback(
@@ -314,9 +324,9 @@ export function ShoppingListProvider({
     const removed = collectRemoved(itemsRef.current, (item) => item.checked);
     if (!removed.length) return removed;
     persist(itemsRef.current.filter((item) => !item.checked));
-    sendOp({ op: "clearChecked" });
+    sendRemove(removed);
     return removed;
-  }, [persist, sendOp]);
+  }, [persist, sendRemove]);
 
   /** Undo: put removed items back at their old positions. */
   const restoreItems = useCallback(
@@ -331,11 +341,11 @@ export function ShoppingListProvider({
         next.splice(Math.min(index, next.length), 0, item);
       }
       persist(next);
-      sendOp({ op: "add", items: toRestore.map(({ item }) => item) });
+      sendAdd(toRestore.map(({ item }) => item));
       // The server appends adds; send the full order so they land back in place.
       sendOp({ op: "reorder", ids: next.map((item) => item.id) });
     },
-    [persist, sendOp],
+    [persist, sendAdd, sendOp],
   );
 
   const moveItem = useCallback(
@@ -407,9 +417,9 @@ export function ShoppingListProvider({
     const removed = collectRemoved(itemsRef.current, () => true);
     if (!removed.length) return removed;
     persist([]);
-    sendOp({ op: "clearAll" });
+    sendRemove(removed);
     return removed;
-  }, [persist, sendOp]);
+  }, [persist, sendRemove]);
 
   const itemCount = useMemo(
     () => items.reduce((n, item) => (item.checked ? n : n + 1), 0),

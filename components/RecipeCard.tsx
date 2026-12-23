@@ -47,13 +47,9 @@ export function TimeRating({
 export function RecipeCard({
   recipe,
   onArchived,
-  onFavouriteChange,
-  onPinnedChange,
 }: {
   recipe: Recipe;
   onArchived?: (id: string) => void;
-  onFavouriteChange?: (id: string, favourite: boolean) => void;
-  onPinnedChange?: (id: string, pinned: boolean) => void;
 }) {
   const { labelFor } = useCategories();
   const planned = useCalendar().isUpcoming(recipe.id);
@@ -73,8 +69,6 @@ export function RecipeCard({
     <RecipeCardActions
       recipe={recipe}
       onArchived={onArchived}
-      onFavouriteChange={onFavouriteChange}
-      onPinnedChange={onPinnedChange}
     >
       <Link
         href={`/recipe/${recipe.id}`}

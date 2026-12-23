@@ -1,3 +1,5 @@
+import { HttpError, opTimeout } from "./op-queue";
+import { apiFetch } from "./sync-status";
 import {
   isAisleId,
   parseCustomAisles,
@@ -43,6 +45,11 @@ export type ShoppingListOp =
   | { op: "updateQtys"; updates: ShoppingQtyUpdate[] }
   | { op: "removeByRecipe"; recipeId: string }
   | { op: "removeByRecipeName"; recipeId: string; name: string }
+  /**
+   * clearChecked and clearAll hit whatever is on the server when they arrive,
+   * so the app sends `remove` with the ids it could see instead. Still
+   * accepted for phones running an older version.
+   */
   | { op: "clearChecked" }
   | { op: "clearAll" };
 
@@ -61,6 +68,10 @@ export type ShoppingSnapshot = {
   /** Missing when talking to a server that predates household aisles. */
   customAisles?: CustomAisle[];
 };
+/** Changes not yet sent to the server. */
+export const SHOPPING_QUEUE_KEY = "recipe-box-shopping-queue";
+/** Most items or ids the API takes in one op. */
+export const SHOPPING_OP_LIMIT = 200;
 const SYNCED_KEY = "recipe-box-shopping-list-synced";
 
 export function loadShoppingItems(): ShoppingItem[] {
@@ -133,9 +144,19 @@ export function saveAisleOrder(order: AisleId[]): void {
   localStorage.setItem(AISLE_ORDER_KEY, JSON.stringify(order));
 }
 
+/** Remove the list, aisles and unsent changes from this device. */
 export function clearShoppingList(): void {
   if (typeof window === "undefined") return;
-  localStorage.removeItem(SHOPPING_LIST_STORAGE_KEY);
+  for (const key of [
+    SHOPPING_LIST_STORAGE_KEY,
+    SHOPPING_QUEUE_KEY,
+    AISLE_OVERRIDES_KEY,
+    AISLE_ORDER_KEY,
+    CUSTOM_AISLES_KEY,
+    SYNCED_KEY,
+  ]) {
+    localStorage.removeItem(key);
+  }
 }
 
 export function hasSyncedShoppingList(): boolean {
@@ -230,7 +251,10 @@ function parseSnapshot(value: unknown): ShoppingSnapshot {
 }
 
 export async function fetchShoppingList(): Promise<ShoppingSnapshot> {
-  const res = await fetch("/api/shopping-list", { cache: "no-store" });
+  const res = await apiFetch("/api/shopping-list", {
+    cache: "no-store",
+    signal: opTimeout(),
+  });
   if (!res.ok) throw new Error("Could not load shopping list");
   return parseSnapshot(await res.json());
 }
@@ -238,12 +262,13 @@ export async function fetchShoppingList(): Promise<ShoppingSnapshot> {
 export async function postShoppingListOp(
   op: ShoppingListOp,
 ): Promise<ShoppingSnapshot> {
-  const res = await fetch("/api/shopping-list", {
+  const res = await apiFetch("/api/shopping-list", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     cache: "no-store",
     body: JSON.stringify(op),
+    signal: opTimeout(),
   });
-  if (!res.ok) throw new Error("Could not save shopping list");
+  if (!res.ok) throw new HttpError(res.status, "Could not save shopping list");
   return parseSnapshot(await res.json());
 }

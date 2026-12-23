@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { SyncStatus } from "@/components/SyncStatus";
 import { createPortal } from "react-dom";
 import { usePathname } from "next/navigation";
 import { CalendarIcon } from "@/components/CalendarIcon";
@@ -296,6 +297,7 @@ export function CalendarOverlay() {
         >
           <span className="h-1 w-10 rounded-full bg-[var(--line)]" />
         </div>
+        <SyncStatus className="-mt-3 shrink-0 pb-3 empty:hidden lg:hidden" />
         <CalendarPanel onNavigate={closeCalendar} />
       </div>
     </>,

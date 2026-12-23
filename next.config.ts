@@ -1,4 +1,6 @@
+import withSerwistInit from "@serwist/next";
 import type { NextConfig } from "next";
+import { randomUUID } from "node:crypto";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -38,4 +40,20 @@ const nextConfig: NextConfig = {
   },
 };
 
-export default nextConfig;
+const withSerwist = withSerwistInit({
+  swSrc: "app/sw.ts",
+  swDest: "public/sw.js",
+  disable: process.env.NODE_ENV !== "production",
+  // components/OfflineSupport.tsx registers it, once signed in.
+  register: false,
+  // Reconnecting must not reload the page mid-recipe.
+  reloadOnOnline: false,
+  // Only files that need no sign-in (see middleware.ts).
+  globPublicPatterns: ["icon*", "apple-touch-icon.png", "manifest.webmanifest"],
+  // The page changes with every build, so its revision must too.
+  additionalPrecacheEntries: [
+    { url: "/offline", revision: process.env.VERCEL_GIT_COMMIT_SHA ?? randomUUID() },
+  ],
+});
+
+export default withSerwist(nextConfig);
