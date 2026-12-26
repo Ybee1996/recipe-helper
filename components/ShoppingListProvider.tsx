@@ -273,7 +273,8 @@ export function ShoppingListProvider({
       const name = input.name.trim();
       if (!name) return;
       const item = newShoppingItem({ ...input, name });
-      recordShoppingHistory(item.name, item.qty);
+      // Suggestions only offer what people typed themselves.
+      if (!item.recipeId) recordShoppingHistory(item.name);
       persist([...itemsRef.current, item]);
       sendOp({ op: "add", items: [item] });
     },
@@ -287,7 +288,9 @@ export function ShoppingListProvider({
         .filter((input) => input.name)
         .map((input) => newShoppingItem(input));
       if (!next.length) return;
-      for (const item of next) recordShoppingHistory(item.name, item.qty);
+      for (const item of next) {
+        if (!item.recipeId) recordShoppingHistory(item.name);
+      }
       persist([...itemsRef.current, ...next]);
       sendAdd(next);
     },
@@ -401,9 +404,6 @@ export function ShoppingListProvider({
         return { ...item, qty };
       });
       if (!changed) return;
-      for (const item of next) {
-        if (byId.has(item.id)) recordShoppingHistory(item.name, item.qty);
-      }
       persist(next);
       sendOp({
         op: "updateQtys",

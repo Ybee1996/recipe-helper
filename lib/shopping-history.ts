@@ -2,19 +2,17 @@ export const SHOPPING_HISTORY_STORAGE_KEY = "recipe-box-shopping-history";
 export const SHOPPING_HISTORY_CAP = 160;
 const SUGGEST_LIMIT = 6;
 
+/** An item someone typed into the shopping list. Never a recipe ingredient. */
 export interface ShoppingHistoryEntry {
   name: string;
-  qty: string;
 }
 
 function isHistoryEntry(value: unknown): value is ShoppingHistoryEntry {
   if (!value || typeof value !== "object") return false;
-  const entry = value as ShoppingHistoryEntry;
-  return (
-    typeof entry.name === "string" &&
-    entry.name.trim().length > 0 &&
-    typeof entry.qty === "string"
-  );
+  const entry = value as { name?: unknown; qty?: unknown };
+  // Older versions also saved recipe ingredients, with their quantities and no
+  // record of where they came from. Drop anything saved with a quantity.
+  return typeof entry.name === "string" && entry.name.trim().length > 0 && !entry.qty;
 }
 
 export function loadShoppingHistory(): ShoppingHistoryEntry[] {
@@ -32,7 +30,7 @@ export function loadShoppingHistory(): ShoppingHistoryEntry[] {
       const key = name.toLowerCase();
       if (seen.has(key)) continue;
       seen.add(key);
-      next.push({ name, qty: value.qty.trim() });
+      next.push({ name });
       if (next.length >= SHOPPING_HISTORY_CAP) break;
     }
     return next;
@@ -45,7 +43,7 @@ function saveShoppingHistory(entries: ShoppingHistoryEntry[]): void {
   localStorage.setItem(SHOPPING_HISTORY_STORAGE_KEY, JSON.stringify(entries));
 }
 
-export function recordShoppingHistory(name: string, qty: string): void {
+export function recordShoppingHistory(name: string): void {
   if (typeof window === "undefined") return;
   const trimmed = name.trim();
   if (!trimmed) return;
@@ -53,9 +51,7 @@ export function recordShoppingHistory(name: string, qty: string): void {
   const rest = loadShoppingHistory().filter(
     (entry) => entry.name.toLowerCase() !== key,
   );
-  saveShoppingHistory(
-    [{ name: trimmed, qty: qty.trim() }, ...rest].slice(0, SHOPPING_HISTORY_CAP),
-  );
+  saveShoppingHistory([{ name: trimmed }, ...rest].slice(0, SHOPPING_HISTORY_CAP));
 }
 
 export function matchShoppingHistory(
