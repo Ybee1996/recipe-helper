@@ -532,8 +532,7 @@ export function ShoppingListPanel({ onNavigate }: { onNavigate?: () => void }) {
   }
 
   function acceptSuggestion(entry: ShoppingHistoryEntry) {
-    const usedQty = qty.trim() ? qty.trim() : entry.qty;
-    addItem({ name: entry.name, qty: usedQty });
+    addItem({ name: entry.name, qty: qty.trim() });
     resetAddForm();
   }
 
@@ -709,7 +708,6 @@ export function ShoppingListPanel({ onNavigate }: { onNavigate?: () => void }) {
           </div>
           <ul id={SUGGEST_LIST_ID} role="listbox" className="px-2 pb-2">
             {suggestions.map((entry, index) => {
-              const qtyLabel = formatSuggestQty(entry.qty);
               const selected = highlight === index;
               return (
                 <li key={entry.name.toLowerCase()}>
@@ -735,11 +733,6 @@ export function ShoppingListPanel({ onNavigate }: { onNavigate?: () => void }) {
                     >
                       {entry.name}
                     </span>
-                    {qtyLabel ? (
-                      <span className="shrink-0 text-right text-[1.03rem] tabular-nums text-[var(--ink-faint)]">
-                        {qtyLabel}
-                      </span>
-                    ) : null}
                   </button>
                 </li>
               );
@@ -1065,12 +1058,6 @@ function GripIcon({ className }: { className?: string }) {
       <circle cx="15" cy="18" r="1.6" />
     </svg>
   );
-}
-
-function formatSuggestQty(qty: string): string {
-  const trimmed = qty.trim();
-  if (!trimmed) return "";
-  return /^\d+(\.\d+)?$/.test(trimmed) ? `${trimmed}×` : trimmed;
 }
 
 const SWIPE_LOCK_PX = 8;
