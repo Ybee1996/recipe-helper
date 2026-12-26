@@ -149,7 +149,7 @@ const RULES: Record<Exclude<BuiltInAisleId, "other">, string[]> = {
   dairy: [
     "milk", "semi skimmed", "skimmed milk", "whole milk", "oat milk", "almond milk",
     "soya milk", "buttermilk", "butter", "margarine", "spread", "cheese", "cheddar",
-    "mozzarella", "parmesan", "feta", "halloumi", "goats cheese", "cream cheese",
+    "mozzarella", "parmesan", "parmigiano", "parmigiano reggiano", "feta", "halloumi", "goats cheese", "cream cheese",
     "soft cheese", "cottage cheese", "ricotta", "mascarpone", "paneer", "brie", "stilton",
     "cream", "double cream", "single cream", "whipping cream", "soured cream",
     "sour cream", "creme fraiche", "yoghurt", "yogurt", "custard", "fresh pasta",
@@ -162,7 +162,7 @@ const RULES: Record<Exclude<BuiltInAisleId, "other">, string[]> = {
     "couscous", "bulgur", "quinoa", "lentil", "chickpea", "kidney bean", "black bean",
     "butter bean", "cannellini", "baked bean", "tinned tomato", "chopped tomato",
     "plum tomatoes tinned", "passata", "tomato puree", "tomato paste", "sun dried tomato",
-    "stock", "stock cube", "stock pot", "stock paste", "gravy", "jus", "coconut milk",
+    "stock", "broth", "stock cube", "stock pot", "stock paste", "gravy", "jus", "coconut milk",
     "coconut cream", "honey", "maple syrup", "jam",
     "marmalade", "peanut butter", "chocolate spread", "cereal", "porridge", "oat",
     "granola", "muesli", "weetabix", "biscuit", "crisp", "chocolate", "milk chocolate",

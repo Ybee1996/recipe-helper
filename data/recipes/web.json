@@ -1,0 +1,42 @@
+[
+  {
+    "id": "web-salmon-orzo",
+    "title": "Salmon Orzo",
+    "source": "web",
+    "protein": "fish",
+    "cookTimeMin": 40,
+    "servings": 4,
+    "tags": ["pasta", "one-dish", "baked"],
+    "allergens": ["fish", "milk", "gluten"],
+    "ingredients": [
+      {"name": "Salmon Fillets", "qty2": "4"},
+      {"name": "Chopped Parsley", "qty2": "3 tbsp"},
+      {"name": "Juiced Lemon", "qty2": "1"},
+      {"name": "Chopped Asparagus", "qty2": "1 bundle"},
+      {"name": "Peas", "qty2": "1 cup"},
+      {"name": "Uncooked Orzo", "qty2": "1 lb"},
+      {"name": "Veggie Broth", "qty2": "3.5 cups"},
+      {"name": "Grated Parmigiano Reggiano", "qty2": "1/2 cup"},
+      {"name": "Fresh Spinach", "qty2": "2 cups"},
+      {"name": "Thinly Sliced Lemon", "qty2": "1"}
+    ],
+    "pantry": [
+      {"name": "Melted Butter", "qty2": "3 tbsp", "pantry": true},
+      {"name": "Olive Oil", "qty2": "3 tbsp", "pantry": true},
+      {"name": "Salt", "qty2": "3/4 tsp", "pantry": true},
+      {"name": "Black Pepper", "qty2": "1/4 tsp", "pantry": true},
+      {"name": "Garlic Powder", "qty2": "1 tsp", "pantry": true}
+    ],
+    "tools": ["4.5 qt baking dish", "fork", "lid or aluminum foil"],
+    "steps": [
+      {"n": 1, "title": "Preheat the Oven", "text": "Preheat oven to 400F."},
+      {"n": 2, "title": "Make the Marinade", "text": "To a 4.5 qt baking dish, add the olive oil, butter, lemon juice, parsley, salt, pepper and garlic powder. Use a fork to mix the ingredients."},
+      {"n": 3, "title": "Coat the Salmon", "text": "Dip the salmon fillets in the marinade, coat and set aside."},
+      {"n": 4, "title": "Add the Orzo", "text": "To the same dish, add the peas, asparagus, orzo and broth."},
+      {"n": 5, "title": "Bake Covered", "text": "Cover with a lid or aluminum foil and cook in the oven for 20 min."},
+      {"n": 6, "title": "Stir in the Spinach", "text": "Remove from the oven, add the grated Parmigiano Reggiano and spinach, and mix together until the spinach wilts."},
+      {"n": 7, "title": "Bake the Salmon", "text": "Place the salmon fillets into the baking dish, nestled in the orzo. Top with the lemon slices and cook uncovered for 15-20 minutes, depending on how you like your salmon."}
+    ],
+    "highProtein": true
+  }
+]
