@@ -7,6 +7,7 @@ import { ShoppingListTrigger } from "@/components/ShoppingListOverlay";
 import { useShoppingList } from "@/components/ShoppingListProvider";
 import {
   AddIcon,
+  PlanIcon,
   RecipesIcon,
   TAB_TARGET_CLASS,
   TabBarItemBody,
@@ -22,6 +23,7 @@ type TabHref = (typeof NAV_TABS)[number]["href"];
 
 const TAB_ICONS: Record<TabHref, React.ReactNode> = {
   "/": <RecipesIcon />,
+  "/plan": <PlanIcon />,
   "/add": <AddIcon />,
 };
 

@@ -11,6 +11,8 @@ export interface Pack {
   size: number;
   /** Normal shelf price, without a loyalty card. */
   pence: number;
+  /** Price with the shop's loyalty card, when lower. */
+  cardPence?: number;
   note?: string;
 }
 
@@ -21,6 +23,13 @@ export interface PricedIngredient {
   aliases?: string[];
   /** Base units in one of each other unit, e.g. { sachet: 30 }. */
   convert?: Record<string, number>;
+  /** Grams in one, when recipes may give either a count or a weight. */
+  gramsEach?: number;
+  /** What one item is called in the shop, and how many units it holds. */
+  sold?: string;
+  perItem?: number;
+  /** Set when the packs aren't this shop's own price. */
+  estimate?: "other shops" | "typical price";
   /** Lasts for weeks once opened, so a later week may not need to buy it. */
   keeps: boolean;
   /** True when a conversion or pack count is a guess rather than printed. */
@@ -35,11 +44,15 @@ export interface BasketLine {
   need: number;
   packs: { pack: Pack; count: number }[];
   pence: number;
+  cardPence: number;
   leftover: number;
   /** Cost of only the amount cooked. Never use this as the till price. */
   usedPence: number;
   keeps: boolean;
   assumed: boolean;
+  estimate?: PricedIngredient["estimate"];
+  sold?: string;
+  perItem?: number;
 }
 
 export type UnpricedReason = "unknown ingredient" | "unknown quantity" | "no price";
@@ -49,6 +62,8 @@ export interface Basket {
   /** Left out of every total, so the totals are too low while this has entries. */
   unpriced: { name: string; qty: string; reason: UnpricedReason }[];
   pence: number;
+  /** The same basket with a loyalty card. */
+  cardPence: number;
   /** The part of `pence` spent on things that keep. */
   keepsPence: number;
   usedPence: number;
@@ -75,7 +90,17 @@ export function toBaseUnits(qty: string, ingredient: PricedIngredient): number |
   for (const unit of [word, word.replace(/s$/, ""), word.replace(/es$/, "")]) {
     if (Object.hasOwn(convert, unit)) return parsed.value * convert[unit];
   }
-  if (word === "") return ingredient.unit === "each" ? parsed.value : null;
+  const { gramsEach } = ingredient;
+  if (word === "") {
+    if (ingredient.unit === "each") return parsed.value;
+    return gramsEach ? parsed.value * gramsEach : null;
+  }
+  if (ingredient.unit === "each" && gramsEach) {
+    if (word === "g") return parsed.value / gramsEach;
+    if (word === "kg") return (parsed.value * 1000) / gramsEach;
+  }
+  // Cream, yoghurt and sauces: close enough to a gram per ml.
+  if (word === "ml" && ingredient.unit === "g") return parsed.value;
   if (word === ingredient.unit) return parsed.value;
   if (word === "kg" && ingredient.unit === "g") return parsed.value * 1000;
   if (word === "l" && ingredient.unit === "ml") return parsed.value * 1000;
@@ -119,6 +144,16 @@ export function cheapestPacks(
   return [...counts].map(([pack, count]) => ({ pack, count }));
 }
 
+/** The planner prices thousands of baskets from the same few pack lists. */
+const chosen = new WeakMap<readonly Pack[], Map<number, ReturnType<typeof cheapestPacks>>>();
+
+function choosePacks(need: number, packs: readonly Pack[]) {
+  let known = chosen.get(packs);
+  if (!known) chosen.set(packs, (known = new Map()));
+  if (!known.has(need)) known.set(need, cheapestPacks(need, packs));
+  return known.get(need)!;
+}
+
 /** Merge what the recipes need, then price it as whole packs. */
 export function priceBasket(
   items: readonly { name: string; qty: string }[],
@@ -153,7 +188,7 @@ export function priceBasket(
 
   const lines: BasketLine[] = [];
   for (const [ingredient, need] of needs) {
-    const packs = cheapestPacks(need, ingredient.packs);
+    const packs = choosePacks(need, ingredient.packs);
     if (!packs) {
       unpriced.push({ name: ingredient.key, qty: String(need), reason: "no price" });
       continue;
@@ -166,10 +201,13 @@ export function priceBasket(
       need,
       packs,
       pence,
+      cardPence: packs.reduce((sum, { pack, count }) => sum + (pack.cardPence ?? pack.pence) * count, 0),
       leftover: Math.max(0, bought - need),
       usedPence: (pence * Math.min(need, bought)) / bought,
       keeps: ingredient.keeps,
       assumed: ingredient.assumed ?? false,
+      ...(ingredient.sold ? { sold: ingredient.sold, perItem: ingredient.perItem ?? 1 } : {}),
+      ...(ingredient.estimate ? { estimate: ingredient.estimate } : {}),
     });
   }
 
@@ -178,6 +216,7 @@ export function priceBasket(
     lines,
     unpriced,
     pence: sum((line) => line.pence),
+    cardPence: sum((line) => line.cardPence),
     keepsPence: sum((line) => (line.keeps ? line.pence : 0)),
     usedPence: Math.round(sum((line) => line.usedPence)),
   };

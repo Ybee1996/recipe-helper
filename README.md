@@ -62,9 +62,14 @@ npm run hf:review -- --apply       # restores steps and ingredients from the car
 
 `--apply` backs up every row it changes to `backups/` first, writes them in one transaction, and prints the command to undo it (`npm run hf:review -- --restore backups/<file>`). The app's edit form saves ingredients, pantry and steps whenever you save a recipe (even just a new title), so unchanged copies are cleared to let the fix show; your title, rating and notes stay. Steps or ingredients you really changed in the app are kept, and the report shows how they differ from the card; add `--replace-edits` to use the card instead. `--files` runs the same review on `data/recipes/*.json`.
 
-## Check basket prices (trial)
+## Plan dinners to a budget
 
-`npm run price:proof` prices five recipes as one Sainsbury's shop, in whole packs, for 2 people (`npm run price:proof -- 4` for 4). It doesn't touch the app or the database. Prices, pack sizes and sachet weights are in `data/pricing/sainsburys-proof.json`; correct them there from a receipt. The sums are in `lib/basket.ts`.
+The Plan tab picks dinners from your recipes to fit a budget at Sainsbury's, Aldi, Lidl, Tesco or Waitrose, then adds them to the calendar and the shopping list. Untick anything you already have. Butter, oil, salt, flour, stock, dried herbs and basic spices count as already in.
+
+- **Prices** come from SmartShelf's public pages and are saved in the `price_pages` table (created on first use). Press "Get prices" once, then "Update prices" about once a week. They are online prices, so the till may differ.
+- **Costs are for whole packs**, shared between recipes. HelloFresh sachets have no printed weight, so typical ones are assumed.
+- **Estimates** are marked "about": another shop's price, or a typical one when no shop lists the item. Lidl doesn't publish its prices, so Aldi's are used.
+- Ingredient matching, the store-cupboard list and typical prices are in `lib/price-catalogue.ts`; the planner is `lib/planner.ts`.
 
 ## Deploy
 

@@ -1,5 +1,6 @@
 export const NAV_TABS = [
   { href: "/", label: "Recipes" },
+  { href: "/plan", label: "Plan" },
   { href: "/add", label: "Add" },
 ] as const;
 

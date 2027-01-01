@@ -14,7 +14,6 @@
     "db:push": "tsx scripts/db-push.ts",
     "db:seed": "tsx scripts/db-seed.ts",
     "hf:review": "tsx scripts/fix-hf-cards.ts",
-    "price:proof": "tsx scripts/price-proof.ts",
     "test": "tsx --test lib/*.test.ts"
   },
   "dependencies": {

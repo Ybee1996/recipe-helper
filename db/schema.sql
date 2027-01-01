@@ -44,3 +44,9 @@ CREATE TABLE IF NOT EXISTS app_settings (
   key text PRIMARY KEY,
   value jsonb NOT NULL
 );
+
+CREATE TABLE IF NOT EXISTS price_pages (
+  page text PRIMARY KEY,
+  products jsonb NOT NULL,
+  fetched_at timestamptz NOT NULL DEFAULT now()
+);
