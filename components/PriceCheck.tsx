@@ -7,6 +7,7 @@ import { useShoppingList } from "@/components/ShoppingListProvider";
 import { expectedPence } from "@/lib/price-checks";
 import { SHOPS } from "@/lib/prices";
 import { PLAN_KEY, parsePlan, type Shopped } from "@/lib/saved-plan";
+import { withQuality } from "@/lib/standards";
 
 /** Line total as it stands: changed, left alone, or 0 for not bought. */
 export const paidPence = (shopped: Shopped, i: number) =>
@@ -79,13 +80,13 @@ export function PriceCheck({
               mark(i, false);
               setPaid(i, e.target.checked ? undefined : null);
             }}
-            aria-label={`Bought ${line.item}`}
+            aria-label={`Bought ${withQuality(line.item, line.standard)}`}
             className="size-6 shrink-0 accent-[var(--accent)]"
           />
           <span className="min-w-0">
-            <span className={`block font-semibold ${bought ? "" : "text-[var(--muted)]"}`}>{line.item}</span>
+            <span className={`block font-semibold ${bought ? "" : "text-[var(--muted)]"}`}>{withQuality(line.item, line.standard)}</span>
             <span className="line-clamp-2 text-xs text-[var(--muted)]">
-              {!bought ? "Didn’t buy this" : `${line.count > 1 ? `${line.count} × ` : ""}${line.pack}`}
+              {!bought ? "Didn’t buy this" : `${line.count > 1 ? `${line.count} × ` : ""}${line.pack === withQuality(line.item, line.standard) ? "Price was a guess" : line.pack}`}
             </span>
             {bad.has(i) ? (
               <span className="block text-xs font-semibold text-[var(--danger)]">Enter a price, like 1.45</span>
@@ -100,7 +101,7 @@ export function PriceCheck({
             pence={paidPence(shopped, i) || expected}
             disabled={!bought}
             invalid={bad.has(i)}
-            label={`Paid for ${line.count > 1 ? `all ${line.count} ` : ""}${line.item}, in pounds`}
+            label={`Paid for ${line.count > 1 ? `all ${line.count} ` : ""}${withQuality(line.item, line.standard)}, in pounds`}
             enterKeyHint="next"
             onChange={(pence) => {
               mark(i, pence === null);

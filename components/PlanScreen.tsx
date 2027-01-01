@@ -44,6 +44,7 @@ import {
   type SavedPlan,
   type Shopped,
 } from "@/lib/saved-plan";
+import { withQuality } from "@/lib/standards";
 import type { Recipe } from "@/lib/types";
 import { useRecipes } from "@/lib/use-recipes";
 
@@ -161,7 +162,7 @@ function Planner({ recipes }: { recipes: Recipe[] }) {
   const { view, go, back } = useView(plan, loaded);
   const { rules, choices, shopped } = plan;
   const shop = SHOPS.find(({ id }) => id === plan.shop)!;
-  const priced = useMemo(() => shopPrices(prices.snapshot, plan.shop), [prices.snapshot, plan.shop]);
+  const priced = useMemo(() => shopPrices(prices.snapshot, plan.shop, rules.standards), [prices.snapshot, plan.shop, rules.standards]);
   const start = plan.start && (plan.start > today || plan.upToDate) ? plan.start : today;
 
   const dinners = useMemo(
@@ -294,7 +295,7 @@ function Planner({ recipes }: { recipes: Recipe[] }) {
         .map(({ key, uses }) => {
           const line = lines.get(key);
           return {
-            name: key,
+            name: withQuality(key, line?.standard),
             qty: line ? packLabel(line) : uses.length === 1 ? uses[0].qty : "",
             recipeId: PLAN_LIST_SOURCE,
             recipeTitle: "Meal plan",
@@ -500,6 +501,7 @@ function Planner({ recipes }: { recipes: Recipe[] }) {
             <ShopCompare
               items={items}
               snapshot={prices.snapshot}
+              standards={rules.standards}
               shop={plan.shop}
               onShop={(id) => change({ shop: id })}
             />

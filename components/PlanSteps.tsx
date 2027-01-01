@@ -22,9 +22,10 @@ import { useCategories } from "@/components/CategoriesProvider";
 import type { Basket } from "@/lib/basket";
 import { formatDayHeading, toCalendarDate, todayDate } from "@/lib/calendar";
 import { budgetStatus, eveningsFor, type PlanItem, type PlanRules } from "@/lib/planner";
-import { cheapestShop, compareShops, totalFor } from "@/lib/compare-shops";
+import { cheapestShop, compareShops, mostlyGuessed, totalFor } from "@/lib/compare-shops";
 import type { PriceSnapshot, ShopId } from "@/lib/prices";
 import { MAX_NIGHTS, MAX_PEOPLE, MAX_SERVES } from "@/lib/saved-plan";
+import { QUALITY_WORD, STANDARDS, withQuality, type Standard } from "@/lib/standards";
 import { PROTEIN_FILTERS, proteinLabel, type DietaryFilter, type Recipe } from "@/lib/types";
 
 const OLD_PRICES_DAYS = 8;
@@ -258,6 +259,13 @@ export function FoodStep({
         onChange={(minutes) => onRules({ maxMinutes: minutes || null })}
       />
       <Chips legend="Diet" options={DIETS} chosen={rules.dietary} onChange={(dietary) => onRules({ dietary })} />
+      <Chips
+        legend="Free range and organic"
+        hint="Costs more, so you may get different dinners for your budget"
+        options={STANDARDS}
+        chosen={rules.standards}
+        onChange={(standards) => onRules({ standards })}
+      />
       <p
         aria-live="polite"
         className={`rounded-2xl px-4 py-3 font-semibold ${matches ? "bg-[var(--plan-soft)]" : "bg-[var(--accent-soft)]"}`}
@@ -277,23 +285,25 @@ export function FoodStep({
 export function ShopCompare({
   items,
   snapshot,
+  standards,
   shop,
   onShop,
 }: {
   items: PlanItem[];
   snapshot: PriceSnapshot | null;
+  standards: readonly Standard[];
   shop: ShopId;
   onShop: (shop: ShopId) => void;
 }) {
   const [open, setOpen] = useState(false);
   const [withCards, setWithCards] = useState(false);
-  const totals = useMemo(() => compareShops(items, snapshot), [items, snapshot]);
-  const sorted = useMemo(() => compareShops(items, snapshot, withCards), [items, snapshot, withCards]);
+  const totals = useMemo(() => compareShops(items, snapshot, { standards }), [items, snapshot, standards]);
+  const sorted = useMemo(() => compareShops(items, snapshot, { standards, withCards }), [items, snapshot, standards, withCards]);
   const current = totals.find(({ id }) => id === shop);
   const best = cheapestShop(totals);
-  if (!current || !best) return null;
-  const saving = current.pence - best.shop.pence;
-  const top = cheapestShop(sorted, withCards)!;
+  if (!current) return null;
+  const saving = best ? current.pence - best.shop.pence : 0;
+  const top = cheapestShop(sorted, withCards);
   return (
     <>
       <button
@@ -307,7 +317,9 @@ export function ShopCompare({
           <span className="block text-sm text-[var(--muted)]">
             {current.borrowed
               ? "Based on Aldi’s prices"
-              : saving > 0
+              : !best || (saving <= 0 && best.shop.id !== shop)
+                ? "Mostly estimated, so hard to compare"
+                : saving > 0
                 ? `${best.shop.label} ${best.sure ? "is" : "may be"} ${pounds(saving)} cheaper`
                 : best.sure
                   ? "The cheapest for these dinners"
@@ -326,7 +338,9 @@ export function ShopCompare({
                 const notes = [
                   row.borrowed
                     ? "Based on Aldi’s prices, as Lidl doesn’t publish its own"
-                    : row.estimatedPence > 0
+                    : mostlyGuessed(row)
+                      ? `Mostly a guess: ${pounds(row.estimatedPence)} is from other shops’ prices`
+                      : row.estimatedPence > 0
                       ? `${pounds(row.estimatedPence)} of this is estimated`
                       : null,
                   !withCards && row.card && row.cardPence < row.pence
@@ -349,7 +363,7 @@ export function ShopCompare({
                       <span className="min-w-0 flex-1">
                         <span className="flex flex-wrap items-center gap-x-2 font-semibold">
                           {row.label}
-                          {row.id === top.shop.id ? (
+                          {row.id === top?.shop.id ? (
                             <span className="rounded-full bg-[var(--plan-soft)] px-2 py-0.5 text-xs">
                               {top.sure ? "Cheapest" : "Looks cheapest"}
                             </span>
@@ -379,9 +393,9 @@ export function ShopCompare({
                 className="size-6 accent-[var(--accent)]"
               />
             </label>
-            {!top.sure ? (
+            {top && !top.sure ? (
               <p className="pb-2 text-sm text-[var(--muted)]">
-                The top two are close enough that the estimates could change the order.
+                The closest shops are near enough that the estimates could change the order.
               </p>
             ) : null}
           </div>
@@ -644,9 +658,9 @@ export function ListStep({
             className="size-6 shrink-0 accent-[var(--accent)]"
           />
           <span className="min-w-0 flex-1">
-            <span className={`block font-semibold ${item.buy ? "" : "text-[var(--muted)]"}`}>{item.key}</span>
+            <span className={`block font-semibold ${item.buy ? "" : "text-[var(--muted)]"}`}>{withQuality(item.key, line?.standard)}</span>
             <span className="line-clamp-2 text-sm text-[var(--muted)]">
-              {item.buy && packs && packs !== item.key
+              {item.buy && packs && packs !== withQuality(item.key, line?.standard)
                 ? packs
                 : item.uses
                     .map(({ qty }) => qty)
@@ -702,6 +716,18 @@ export function ListStep({
               <li>
                 {pounds(estimated.reduce((sum, line) => sum + line.pence, 0))} is estimated: the{" "}
                 {plural(estimated.length, "item")} marked “about”.
+              </li>
+            ) : null}
+            {basket.lines.some((line) => line.unmet) ? (
+              <li>
+                No {[...new Set(basket.lines.flatMap(({ unmet }) => (unmet ? [QUALITY_WORD[unmet].toLowerCase()] : [])))].join(" or ")}{" "}
+                price found for{" "}
+                {basket.lines
+                  .flatMap(({ key, unmet, standard }) =>
+                    unmet ? [`${key.toLowerCase()}${standard ? ` (using ${QUALITY_WORD[standard].toLowerCase()})` : ""}`] : [],
+                  )
+                  .join(", ")}
+                , so {basket.lines.filter(({ unmet }) => unmet).length === 1 ? "it’s" : "they’re"} priced as the nearest match.
               </li>
             ) : null}
             {basket.unpriced.length ? (

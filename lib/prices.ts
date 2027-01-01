@@ -1,4 +1,5 @@
 import type { PricedIngredient } from "./basket";
+import { applyStandards, type Standard } from "./standards";
 import { applyChecks, type PriceCheck } from "./price-checks";
 import type { PriceShop } from "./price-source";
 import { readLocal, writeLocal } from "./local-db";
@@ -25,8 +26,9 @@ export const SHOPS = [
 export type ShopId = (typeof SHOPS)[number]["id"];
 
 /** A shop's prices as published, and with what the household paid on top. */
-export function shopPrices(snapshot: PriceSnapshot | null, shop: ShopId) {
-  const online = snapshot?.shops?.[SHOPS.find(({ id }) => id === shop)!.prices] ?? null;
+export function shopPrices(snapshot: PriceSnapshot | null, shop: ShopId, standards: readonly Standard[] = []) {
+  const all = snapshot?.shops?.[SHOPS.find(({ id }) => id === shop)!.prices] ?? null;
+  const online = all && applyStandards(all, standards);
   return online && { online, prices: applyChecks(online, snapshot?.checks ?? [], shop) };
 }
 

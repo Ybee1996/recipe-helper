@@ -1,6 +1,7 @@
 import { basketQty, priceBasket, type Basket, type PricedIngredient } from "./basket";
 import { applyFilters } from "./filters";
 import { catalogueKey, isStaple, isTapWater } from "./price-catalogue";
+import type { Standard } from "./standards";
 import type { DietaryFilter, Protein, Recipe } from "./types";
 
 /** Over budget by up to this much is fine; beyond it the plan is marked. */
@@ -18,6 +19,8 @@ export interface PlanRules {
   /** Empty means any dinner. */
   proteins: Protein[];
   dietary: DietaryFilter[];
+  /** Free range or organic, wherever a shop sells it. */
+  standards: Standard[];
 }
 
 /** "Need it" (true) or "got it" (false), by ingredient, where someone said so. */

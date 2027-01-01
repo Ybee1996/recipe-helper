@@ -2,6 +2,7 @@ import { isCalendarDate } from "./calendar";
 import type { BuyChoices, PlanRules } from "./planner";
 import type { ShoppedLine } from "./price-checks";
 import { SHOPS, type ShopId } from "./prices";
+import { STANDARDS } from "./standards";
 import { DIETARY_FILTERS, isProtein } from "./types";
 
 /** The plan being worked on, kept on this device until it is saved. */
@@ -42,7 +43,7 @@ export const MAX_SERVES = 12;
 
 export const NEW_PLAN: SavedPlan = {
   shop: "sainsburys",
-  rules: { budgetPence: 4000, people: 2, serves: 4, nights: 5, maxMinutes: null, proteins: [], dietary: [] },
+  rules: { budgetPence: 4000, people: 2, serves: 4, nights: 5, maxMinutes: null, proteins: [], dietary: [], standards: [] },
   start: null,
   dinners: [],
   choices: {},
@@ -56,7 +57,9 @@ export const NEW_PLAN: SavedPlan = {
  * Changes whenever the dinners should be picked again. Not for the shop: the
  * point of comparing shops is to price the same dinners elsewhere.
  */
-export const choicesKey = ({ rules }: Pick<SavedPlan, "rules">) => JSON.stringify(rules);
+export const choicesKey = ({ rules }: Pick<SavedPlan, "rules">) =>
+  // Left out when empty, so plans from before it existed still count as current.
+  JSON.stringify({ ...rules, standards: rules.standards.length ? rules.standards : undefined });
 
 /** True when the dinners weren't picked for the current choices. */
 export const isStale = (plan: Pick<SavedPlan, "rules" | "dinners" | "madeFor">) =>
@@ -116,6 +119,7 @@ export function parsePlan(raw: string | null): SavedPlan {
       maxMinutes: whole(rules.maxMinutes, 1, 600, 0) || null,
       proteins: list(rules.proteins).filter(isProtein),
       dietary: DIETARY_FILTERS.filter((diet) => list(rules.dietary).includes(diet)),
+      standards: STANDARDS.map(({ id }) => id).filter((id) => list(rules.standards).includes(id)),
     },
     start: isCalendarDate(value.start) ? value.start : null,
     dinners: (list(value.dinners) as SavedPlan["dinners"])

@@ -18,6 +18,10 @@ export interface Pack {
   checkedAt?: string;
 }
 
+export type Quality = "free_range" | "organic";
+
+type Estimate = "other shops" | "typical price";
+
 export interface PricedIngredient {
   key: string;
   unit: BaseUnit;
@@ -31,7 +35,15 @@ export interface PricedIngredient {
   sold?: string;
   perItem?: number;
   /** Set when the packs aren't this shop's own price. */
-  estimate?: "other shops" | "typical price";
+  estimate?: Estimate;
+  /** What kind of food it is, where free range or organic makes sense. */
+  group?: "animal" | "veg";
+  /** Its free range and organic versions; null where no shop lists one. */
+  better?: Partial<Record<Quality, { packs: Pack[]; estimate?: Estimate } | null>>;
+  /** Set when the packs are the version asked for. */
+  standard?: Quality;
+  /** Set when that version was asked for but no shop lists one. */
+  unmet?: Quality;
   /** Lasts for weeks once opened, so a later week may not need to buy it. */
   keeps: boolean;
   /** True when a conversion or pack count is a guess rather than printed. */
@@ -55,6 +67,8 @@ export interface BasketLine {
   estimate?: PricedIngredient["estimate"];
   sold?: string;
   perItem?: number;
+  standard?: Quality;
+  unmet?: Quality;
 }
 
 export type UnpricedReason = "unknown ingredient" | "unknown quantity" | "no price";
@@ -209,6 +223,8 @@ export function priceBasket(
       keeps: ingredient.keeps,
       assumed: ingredient.assumed ?? false,
       ...(ingredient.sold ? { sold: ingredient.sold, perItem: ingredient.perItem ?? 1 } : {}),
+      ...(ingredient.standard ? { standard: ingredient.standard } : {}),
+      ...(ingredient.unmet ? { unmet: ingredient.unmet } : {}),
       ...(ingredient.estimate ? { estimate: ingredient.estimate } : {}),
     });
   }

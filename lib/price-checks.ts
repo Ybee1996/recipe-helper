@@ -1,4 +1,5 @@
-import type { Basket, Pack, PricedIngredient } from "./basket";
+import type { Basket, Pack, PricedIngredient, Quality } from "./basket";
+import { meets } from "./standards";
 
 /** What the household paid for a pack, set against the price it was shown. */
 export interface PriceCheck {
@@ -32,8 +33,12 @@ export function applyChecks(
     if (check.shop === shop) byItem.set(check.item, [...(byItem.get(check.item) ?? []), check]);
   }
   return list.map((ingredient) => {
-    const mine = byItem.get(ingredient.key);
-    if (!mine) return ingredient;
+    const { standard } = ingredient;
+    // What organic chicken cost says nothing about ordinary chicken, or the reverse.
+    const mine = byItem
+      .get(ingredient.key)
+      ?.filter(({ pack }) => !ingredient.estimate || (standard ? meets(pack, standard) : !meets(pack, "free_range")));
+    if (!mine?.length) return ingredient;
     if (ingredient.estimate) {
       const newest = mine.reduce((a, b) => (a.at > b.at ? a : b));
       const { estimate: _, ...rest } = ingredient;
@@ -70,6 +75,8 @@ export interface ShoppedLine {
   /** What the price stands on before the household's own, per pack. */
   online: number;
   estimate: boolean;
+  /** Set when it was the free range or organic version. */
+  standard?: Quality;
 }
 
 /** Guesses first: they are the likeliest to be wrong. */
@@ -88,6 +95,7 @@ export function shoppedLines(basket: Basket, online: readonly PricedIngredient[]
           base.get(line.key)?.packs.find(({ name, size }) => name === pack.name && size === pack.size)?.pence ??
           pack.pence,
         estimate: Boolean(line.estimate),
+        ...(line.standard ? { standard: line.standard } : {}),
       })),
     )
     .sort((a, b) => Number(b.estimate) - Number(a.estimate));

@@ -31,7 +31,7 @@ test("prices the same shopping everywhere, cheapest first", () => {
 });
 
 test("loyalty prices can change the order", () => {
-  assert.equal(compareShops(items, snapshot, true)[0].id, "tesco");
+  assert.equal(compareShops(items, snapshot, { withCards: true })[0].id, "tesco");
 });
 
 test("says when estimates could change which is cheapest", () => {
@@ -46,4 +46,14 @@ test("Lidl is never called cheapest on borrowed prices", () => {
   const totals = compareShops(items, paid);
   assert.equal(totals[0].id, "lidl");
   assert.equal(cheapestShop(totals)!.shop.id, "aldi");
+});
+
+test("a shop that is mostly guesswork isn't called the cheapest", () => {
+  const shop = { card: null, borrowed: false, label: "" };
+  const totals = [
+    { ...shop, id: "aldi" as const, pence: 4000, cardPence: 4000, estimatedPence: 3500 },
+    { ...shop, id: "sainsburys" as const, pence: 4600, cardPence: 4600, estimatedPence: 200 },
+  ];
+  assert.equal(cheapestShop(totals)?.shop.id, "sainsburys");
+  assert.equal(cheapestShop(totals.slice(0, 1)), null);
 });

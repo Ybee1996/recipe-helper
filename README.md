@@ -68,6 +68,7 @@ The Plan tab is a step-by-step flow (people, budget, food, dinners, list) that p
 
 - **Prices** come from SmartShelf's public pages and are saved in the `price_pages` table (created on first use). Press "Get prices" once, then "Update prices" about once a week. They are online prices, so the till may differ.
 - **Shops**: plans start with Sainsbury's prices. "Compare shops" prices the same basket at every shop (`lib/compare-shops.ts`) and switches with a tap.
+- **Free range and organic** are choices on the Food step (`lib/standards.ts`). They use products labelled that way. If the shop lists none, another shop's price for the same standard is used and marked "about"; if no shop does, the nearest match is used and the List step says so.
 - **Costs are for whole packs**, shared between recipes. HelloFresh sachets have no printed weight, so typical ones are assumed.
 - **Estimates** are marked "about": another shop's price, or a typical one when no shop lists the item. Lidl doesn't publish its prices, so Aldi's are used.
 - **Checking prices after a shop**: confirm them all in one tap, or change the wrong ones. What you paid is kept in `price_checks` for the whole household. It replaces an estimate for good; a real online price takes over again when it changes, or after 60 days (`lib/price-checks.ts`).

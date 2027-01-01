@@ -25,7 +25,7 @@ const prices = priceList("sainsburys", [
   { id: "2", shop: "sainsburys", name: "King Prawns 150g", pence: 900, grams: 150 },
   { id: "3", shop: "sainsburys", name: "Pork Mince 500g", pence: 245, grams: 500 },
 ]);
-const rules: PlanRules = { budgetPence: 1000, people: 2, serves: 2, nights: 2, maxMinutes: null, proteins: [], dietary: [] };
+const rules: PlanRules = { budgetPence: 1000, people: 2, serves: 2, nights: 2, maxMinutes: null, proteins: [], dietary: [], standards: [] };
 
 /** Two meals for 2 unless told otherwise; `keep` holds recipe ids. */
 const buildPlan = ({ keep = [null, null], ...rest }: Omit<Parameters<typeof build>[0], "slots"> & { keep?: (string | null)[] }) =>

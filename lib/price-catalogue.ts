@@ -1,5 +1,6 @@
-import type { BaseUnit, Pack, PricedIngredient } from "./basket";
+import type { BaseUnit, Pack, PricedIngredient, Quality } from "./basket";
 import { PRICE_SHOPS, productCore, type PriceShop, type ShopProduct } from "./price-source";
+import { meets, withQuality } from "./standards";
 
 /**
  * How recipe ingredients map to supermarket products. Prices are never kept
@@ -28,6 +29,8 @@ interface Rule {
   /** A standard store-cupboard item, taken as already in. */
   staple?: boolean;
   guess?: { name: string; size: number; pence: number };
+  /** Which standards make sense for it. */
+  group?: "animal" | "veg";
 }
 
 const SPOONS = { tbsp: 15, tsp: 5, tablespoon: 15, teaspoon: 5 };
@@ -67,6 +70,13 @@ const blend = (key: string, names: string[], near: string, pence = 130, want?: R
   ...(want ? { want } : {}),
   guess: { name: near, size: 40, pence },
 });
+
+const inGroup = (group: Rule["group"], rules: Rule[]): Rule[] => rules.map((rule) => ({ ...rule, group }));
+
+/** Meat and eggs sold as free range. Beef and dairy rarely say either way. */
+const FREE_RANGE = new Set([
+  "Chicken breast", "Chicken thigh", "Turkey mince", "Pork mince", "Pork sausages", "Bacon", "Eggs",
+]);
 
 const RULES: Rule[] = [
   // Store cupboard, taken as already in.
@@ -140,7 +150,8 @@ const RULES: Rule[] = [
   staple("Worcester sauce", ["worcestershire sauce"]),
   staple("Tomato puree", ["tomato purée", "tomato paste"]),
 
-  // Meat and fish
+  // Meat
+  ...inGroup("animal", [
   { key: "Beef mince", names: ["beef mince", "minced beef", "lean beef mince", "ground beef"], want: /beef mince/, unit: "g", grams: [250, 1100] },
   { key: "Pork mince", names: ["pork mince", "minced pork"], want: /(?:lean )?pork (?:lean )?mince/, unit: "g", grams: [250, 1100] },
   { key: "Turkey mince", names: ["turkey mince"], want: /turkey (?:thigh |breast )?mince/, unit: "g" },
@@ -150,11 +161,15 @@ const RULES: Rule[] = [
   { key: "Pork sausages", names: ["pork sausage", "sausage", "honey mustard sausage", "pork and oregano sausage meat", "sausage meat", "sausagemeat"], want: /(?:thick |butchers select )?pork sausages/, unit: "g", gramsEach: 57, grams: [300, 1000] },
   { key: "Bacon", names: ["bacon", "streaky bacon", "streaky bacon rasher", "smoked streaky bacon", "back bacon", "bacon rasher", "bacon lardon", "lardon", "pancetta"], want: /(?:oakhurst )?(?:smoked |unsmoked )?(?:streaky |back )?bacon(?: rashers?)?(?: unsmoked)?|(?:oakhurst )?(?:smoked |unsmoked |dry cure )?(?:bacon )?lardons/, grams: [100, 600], unit: "g", gramsEach: 20, convert: { rasher: 20 } },
   { key: "Chorizo", names: ["chorizo", "diced chorizo", "chorizo sausage", "cooking chorizo"], want: /(?:diced chorizo|(?:spicy )?chorizo ring(?: mild)?)/, unit: "g", grams: [80, 400], keeps: true },
+  ]),
+
+  // Fish
   { key: "Cod", names: ["cod fillet", "cod", "cod loin", "white fish fillet", "haddock fillet"], want: /(?:skinless |boneless |& )*cod (?:fillets?|loins?)(?: pieces)?/, unit: "g", gramsEach: 120 },
   { key: "Salmon", names: ["salmon fillet", "salmon"], want: /(?:skinless |boneless |& )*salmon fillets?/, grams: [200, 1000], unit: "g", gramsEach: 120, guess: { name: "2 salmon fillets 240g", size: 240, pence: 480 } },
   { key: "King prawns", names: ["king prawn", "prawn", "raw king prawn"], want: /(?:raw )?(?:peeled )?king prawns/, unit: "g" },
 
   // Fruit and veg
+  ...inGroup("veg", [
   { key: "Onion", names: ["onion", "brown onion", "white onion", "yellow onion"], want: /(?:brown )?onions/, unit: "each", gramsEach: 150 },
   { key: "Red onion", names: ["red onion"], want: /red onions/, unit: "each", gramsEach: 150 },
   { key: "Shallot", names: ["echalion shallot", "shallot", "banana shallot"], want: /(?:echalion |banana )?shallots/, unit: "each", gramsEach: 50, guess: { name: "Shallots 300g", size: 6, pence: 110 } },
@@ -202,8 +217,10 @@ const RULES: Rule[] = [
   herb("Basil", ["basil leaf"]),
   herb("Thyme", ["thyme sprig"]),
   herb("Rosemary", ["rosemary sprig"]),
+  ]),
 
   // Dairy
+  ...inGroup("animal", [
   { key: "Mature cheddar", names: ["mature cheddar cheese", "cheddar cheese", "cheddar", "mature cheddar", "grated cheddar"], want: /(?:grated )?mature (?:white )?(?:grated )?cheddar(?: cheese)?/, unit: "g", grams: [200, 900] },
   { key: "Parmesan-style cheese", names: ["grated hard italian style cheese", "parmesan", "parmesan cheese", "grated parmesan", "parmigiano reggiano", "grana padano"], want: /(?:grated )?(?:grana padano|parmigiano reggiano)(?: cheese| wedge| grated| pdo| dop cheese strength)*/, unit: "g", keeps: true, convert: { tbsp: 7 } },
   { key: "Feta-style cheese", names: ["greek style salad cheese", "feta", "feta cheese"], want: /greek (?:style salad cheese|feta(?: cheese)?)/, unit: "g" },
@@ -215,6 +232,7 @@ const RULES: Rule[] = [
   { key: "Natural yoghurt", names: ["low fat natural yoghurt", "natural yoghurt", "natural yogurt", "greek style natural yoghurt", "greek yoghurt", "greek yogurt", "plain yogurt", "plain yoghurt"], want: /(?:fat free |low fat )?natural yog(?:h)?urt|greek style (?:natural )?yog(?:h)?urt/, unit: "g", convert: SPOONS, grams: [200, 1100] },
   { key: "Eggs", names: ["egg", "free range egg"], want: /(?:mixed (?:weight|sized?) |barn |merevale |white |fr )*eggs/, unit: "each", guess: { name: "6 eggs", size: 6, pence: 165 } },
   { key: "Milk", names: ["milk", "semi skimmed milk", "whole milk"], want: /semi skimmed milk(?: pints?)?/, unit: "g", convert: SPOONS, guess: { name: "Milk, 2 pints", size: 1136, pence: 120 } },
+  ]),
 
   // Rice, pasta, bread
   { key: "Basmati rice", names: ["basmati rice", "rice", "long grain rice", "white rice"], want: /(?:salaam |laila |tilda pure )?basmati rice/, unit: "g", keeps: true, grams: [400, 2100] },
@@ -351,6 +369,7 @@ function packSize(product: ShopProduct, rule: Rule): number | null {
   if (rule.tin) return product.grams ? 1 : null;
   if (rule.unit === "each") {
     if (product.count) return product.count * (rule.perItem ?? 1);
+    if (!product.grams && rule.convert?.bunch && /\bbunch/i.test(product.name)) return rule.convert.bunch;
     if (product.grams && rule.gramsEach) return Math.max(1, Math.round(product.grams / rule.gramsEach));
     return product.grams ? null : (rule.perItem ?? 1);
   }
@@ -390,29 +409,65 @@ function otherShops(byShop: Map<PriceShop, Pack[]>): Pack | null {
   return best.length ? best[Math.floor(best.length / 2)] : null;
 }
 
+/** Words on dearer ranges that don't change what the product is. */
+const DEARER =
+  /\b(?:yeo valley|rachel s|woodland|beech|(?:dry )?cured|golden yolk|blacktail|fr|half fat|strength|min)\b/g;
+
+const plainer = (core: string) =>
+  core
+    .replace(DEARER, " ")
+    .replace(/natural greek style/, "greek style natural")
+    .replace(/\s+/g, " ")
+    .trim();
+
+type Cored = { product: ShopProduct; core: string };
+
+/** The packs each shop sells that are this ingredient. */
+function packsFor(rule: Rule, products: readonly Cored[]): Map<PriceShop, Pack[]> {
+  const byShop = new Map<PriceShop, Pack[]>();
+  if (!rule.want) return byShop;
+  const want = new RegExp(`^(?:${rule.want.source})$`);
+  for (const { product, core } of products) {
+    if (!want.test(core)) continue;
+    let pack = looseItem(product, rule);
+    if (!pack) {
+      const size = packSize(product, rule);
+      if (!size) continue;
+      pack = { name: product.name, size, pence: product.pence };
+      if (product.cardPence) pack.cardPence = product.cardPence;
+    }
+    byShop.set(product.shop, [...(byShop.get(product.shop) ?? []), pack]);
+  }
+  for (const [shop, packs] of byShop) byShop.set(shop, usefulPacks(packs));
+  return byShop;
+}
+
 /** Every known ingredient with this shop's packs, or an estimate. */
 export function priceList(shop: PriceShop, products: readonly ShopProduct[]): PricedIngredient[] {
   const cores = products.map((product) => ({ product, core: productCore(product.name) }));
-  return RULES.map((rule) => {
-    const byShop = new Map<PriceShop, Pack[]>();
-    if (rule.want) {
-      const want = new RegExp(`^(?:${rule.want.source})$`);
-      const found = new Map<PriceShop, Pack[]>(PRICE_SHOPS.map((id) => [id, []]));
-      for (const { product, core } of cores) {
-        if (!want.test(core)) continue;
-        const loose = looseItem(product, rule);
-        if (loose) {
-          found.get(product.shop)!.push(loose);
-          continue;
+  const better = (quality: Quality) =>
+    cores
+      .filter(({ product }) => meets(product.name, quality))
+      // "Organic Peppers" with no count or weight: no telling how many, so no fair price.
+      .filter(({ product, core }) => product.count || product.grams || /\bbunch/i.test(product.name) || !/s$/.test(core))
+      .map(({ product, core }) => ({ product, core: plainer(core) }));
+  const pools: Record<Quality, Cored[]> = { organic: better("organic"), free_range: better("free_range") };
+
+  const version = (rule: Rule, quality: Quality) => {
+    const byShop = packsFor(rule, pools[quality]);
+    const own = byShop.get(shop);
+    if (own?.length) return { packs: own };
+    const stand = otherShops(byShop);
+    return stand
+      ? {
+          packs: [{ name: withQuality(rule.key, quality), size: stand.size, pence: stand.pence }],
+          estimate: "other shops" as const,
         }
-        const size = packSize(product, rule);
-        if (!size) continue;
-        const pack: Pack = { name: product.name, size, pence: product.pence };
-        if (product.cardPence) pack.cardPence = product.cardPence;
-        found.get(product.shop)!.push(pack);
-      }
-      for (const [id, packs] of found) if (packs.length) byShop.set(id, usefulPacks(packs));
-    }
+      : null;
+  };
+
+  return RULES.map((rule) => {
+    const byShop = packsFor(rule, cores);
     let packs = byShop.get(shop) ?? [];
     let estimate: PricedIngredient["estimate"];
     if (!packs.length && !rule.staple) {
@@ -434,6 +489,15 @@ export function priceList(shop: PriceShop, products: readonly ShopProduct[]): Pr
       ...(rule.sold ? { sold: rule.sold, perItem: rule.perItem ?? 1 } : {}),
       ...(rule.convert ? { convert: rule.convert } : {}),
       ...(estimate ? { estimate } : {}),
+      ...(rule.group
+        ? {
+            group: rule.group,
+            better: {
+              organic: version(rule, "organic"),
+              ...(FREE_RANGE.has(rule.key) ? { free_range: version(rule, "free_range") } : {}),
+            },
+          }
+        : {}),
     };
   });
 }
