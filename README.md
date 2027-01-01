@@ -62,6 +62,10 @@ npm run hf:review -- --apply       # restores steps and ingredients from the car
 
 `--apply` backs up every row it changes to `backups/` first, writes them in one transaction, and prints the command to undo it (`npm run hf:review -- --restore backups/<file>`). The app's edit form saves ingredients, pantry and steps whenever you save a recipe (even just a new title), so unchanged copies are cleared to let the fix show; your title, rating and notes stay. Steps or ingredients you really changed in the app are kept, and the report shows how they differ from the card; add `--replace-edits` to use the card instead. `--files` runs the same review on `data/recipes/*.json`.
 
+## Check basket prices (trial)
+
+`npm run price:proof` prices five recipes as one Sainsbury's shop, in whole packs, for 2 people (`npm run price:proof -- 4` for 4). It doesn't touch the app or the database. Prices, pack sizes and sachet weights are in `data/pricing/sainsburys-proof.json`; correct them there from a receipt. The sums are in `lib/basket.ts`.
+
 ## Deploy
 
 On Vercel, set `DATABASE_URL`, `OPENAI_API_KEY`, `AUTH_SECRET`, and `SITE_PASSWORD` (plus optional `SITE_PASSWORD_2`). Generate `AUTH_SECRET` with `openssl rand -base64 32`. After deploy, the site asks for the household password; the session stays valid for 90 days on that browser or Home Screen app.
