@@ -18,6 +18,8 @@ import {
   budgetStatus,
   buildPlan,
   eligibleRecipes,
+  eveningsFor,
+  mealsToAdd,
   packLabel,
   planBasket,
   planItems,
@@ -26,6 +28,7 @@ import { SHOPS, fetchPrices, updatePrices, type PriceSnapshot } from "@/lib/pric
 import {
   MAX_NIGHTS,
   MAX_PEOPLE,
+  MAX_SERVES,
   NEW_PLAN,
   PLAN_KEY,
   parsePlan,
@@ -163,15 +166,15 @@ function Planner({ recipes }: { recipes: Recipe[] }) {
 
   const dinners = useMemo(
     () =>
-      plan.dinners.flatMap(({ id, locked }) => {
+      plan.dinners.flatMap(({ id, locked, serves }) => {
         const recipe = recipes.find((r) => r.id === id);
-        return recipe ? [{ recipe, locked }] : [];
+        return recipe ? [{ recipe, locked, serves }] : [];
       }),
     [plan.dinners, recipes],
   );
   const items = useMemo(
-    () => planItems(dinners.map(({ recipe }) => recipe), rules.people, choices),
-    [dinners, rules.people, choices],
+    () => planItems(dinners, choices),
+    [dinners, choices],
   );
   const basket = useMemo(() => (prices ? planBasket(items, prices) : null), [items, prices]);
   const allowed = useMemo(() => eligibleRecipes(recipes, rules), [recipes, rules]);
@@ -195,48 +198,64 @@ function Planner({ recipes }: { recipes: Recipe[] }) {
       .map(({ recipeId }) => recipeId);
   };
 
-  function fill(keep: (string | null)[], avoid: string[] = []) {
+  function fill(slots: { id: string | null; serves: number }[], avoid: string[] = []) {
     if (!prices) return;
     const next = buildPlan({
       recipes,
-      rules: { ...rules, nights: keep.length },
+      rules,
       prices,
       choices,
-      keep,
+      slots,
       avoid,
       recent: recent(),
       seed: newSeed(),
     });
     const locked = new Set(plan.dinners.flatMap((dinner) => (dinner.locked ? [dinner.id] : [])));
-    change({ dinners: next.map(({ id }) => ({ id, locked: locked.has(id) })) });
-    if (next.length < keep.length) {
+    change({ dinners: next.map(({ recipe, serves }) => ({ id: recipe.id, serves, locked: locked.has(recipe.id) })) });
+    if (next.length < slots.length) {
       setMessage(
-        `Only ${next.length} of ${keep.length} nights filled: not enough recipes match these choices.`,
+        `Only ${next.length} of ${slots.length} meals found: not enough recipes match these choices.`,
       );
     }
   }
 
   function makePlan() {
-    const kept = dinners.filter(({ locked }) => locked).map(({ recipe }) => recipe.id);
-    const nights = Math.max(rules.nights, kept.length);
-    // Kept dinners stay on their own nights when they still fit.
-    const keep: (string | null)[] = Array.from({ length: nights }, (_, i) =>
-      dinners[i]?.locked ? dinners[i].recipe.id : null,
-    );
-    for (const id of kept) if (!keep.includes(id)) keep[keep.indexOf(null)] = id;
-    fill(keep);
+    const kept = dinners
+      .filter(({ locked }) => locked)
+      .map(({ recipe, serves }) => ({ id: recipe.id as string | null, serves }));
+    const slots = Array.from({ length: mealsToAdd(rules, kept) }, () => ({
+      id: null as string | null,
+      serves: rules.serves,
+    }));
+    // Locked meals go back in the place they had, as far as it still exists.
+    dinners.forEach(({ locked }, i) => {
+      if (locked) slots.splice(i, 0, kept.shift()!);
+    });
+    fill(slots);
   }
 
   function swap(index: number) {
     fill(
-      dinners.map(({ recipe }, i) => (i === index ? null : recipe.id)),
+      dinners.map(({ recipe, serves }, i) => ({ id: i === index ? null : recipe.id, serves })),
       [dinners[index].recipe.id],
     );
   }
 
   const withoutDinner = (index: number) => dinners.filter((_, i) => i !== index);
-  const asDinners = (list: typeof dinners) => list.map(({ recipe, locked }) => ({ id: recipe.id, locked }));
-  const dateFor = (index: number) => toCalendarDate(addDays(parseCalendarDate(start), index));
+  const asDinners = (list: typeof dinners) => list.map(({ recipe, locked, serves }) => ({ id: recipe.id, locked, serves }));
+  /** The evenings each meal is eaten on: cooked on the first, leftovers after. */
+  let evenings = 0;
+  const datesFor = dinners.map(({ serves }) =>
+    Array.from({ length: eveningsFor(serves, rules.people) }, () =>
+      toCalendarDate(addDays(parseCalendarDate(start), evenings++)),
+    ),
+  );
+  const meals = mealsToAdd(rules, []);
+  const servesOptions = range(MAX_SERVES).filter((n) => n >= rules.people);
+  const servesLabel = (n: number) => {
+    const nights = eveningsFor(n, rules.people);
+    return nights > 1 ? `${n} (${nights} evenings)` : String(n);
+  };
 
   function save() {
     if (!basket) return;
@@ -255,7 +274,7 @@ function Planner({ recipes }: { recipes: Recipe[] }) {
           };
         }),
     );
-    const nights = dinners.map(({ recipe }, i) => ({ recipe, cookDate: dateFor(i) }));
+    const nights = dinners.flatMap(({ recipe }, i) => datesFor[i].map((cookDate) => ({ recipe, cookDate })));
     for (const old of plan.saved ?? []) {
       if (nights.some((n) => n.recipe.id === old.recipeId && n.cookDate === old.cookDate)) continue;
       const entry = entries.find((e) => e.recipeId === old.recipeId && e.cookDate === old.cookDate);
@@ -334,10 +353,17 @@ function Planner({ recipes }: { recipes: Recipe[] }) {
             />
           </label>
           <label className="text-sm font-semibold">
-            People
+            People eating
             <select
               value={rules.people}
-              onChange={(e) => setRules({ people: Number(e.target.value) })}
+              onChange={(e) => {
+                const people = Number(e.target.value);
+                change({
+                  rules: { ...rules, people, serves: Math.max(people, rules.serves) },
+                  // No meal already planned should leave someone without.
+                  dinners: plan.dinners.map((d) => ({ ...d, serves: Math.max(people, d.serves) })),
+                });
+              }}
               className={`mt-1 ${FIELD}`}
             >
               {range(MAX_PEOPLE).map((n) => (
@@ -346,7 +372,21 @@ function Planner({ recipes }: { recipes: Recipe[] }) {
             </select>
           </label>
           <label className="text-sm font-semibold">
-            Nights
+            Each meal serves
+            <select
+              value={rules.serves}
+              onChange={(e) => setRules({ serves: Number(e.target.value) })}
+              className={`mt-1 ${FIELD}`}
+            >
+              {servesOptions.map((n) => (
+                <option key={n} value={n}>
+                  {servesLabel(n)}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="text-sm font-semibold">
+            Evenings to cover
             <select
               value={rules.nights}
               onChange={(e) => setRules({ nights: Number(e.target.value) })}
@@ -373,7 +413,7 @@ function Planner({ recipes }: { recipes: Recipe[] }) {
             </select>
           </label>
           <label className="text-sm font-semibold">
-            First night
+            First evening
             <input
               type="date"
               value={start}
@@ -401,7 +441,11 @@ function Planner({ recipes }: { recipes: Recipe[] }) {
           chosen={rules.dietary}
           onChange={(dietary) => setRules({ dietary })}
         />
-        <p className="mt-4 text-sm text-[var(--muted)]">
+        <p className="mt-4 text-sm font-semibold">
+          {meals} meal{meals === 1 ? "" : "s"} to cook, covering {meals * eveningsFor(rules.serves, rules.people)}{" "}
+          evening{meals * eveningsFor(rules.serves, rules.people) === 1 ? "" : "s"}.
+        </p>
+        <p className="mt-1 text-sm text-[var(--muted)]">
           {allowed.length} recipe{allowed.length === 1 ? " matches" : "s match"}.
           {noTime > 0 ? ` ${noTime} of them ${noTime === 1 ? "has" : "have"} no cooking time set.` : ""}
         </p>
@@ -460,22 +504,50 @@ function Planner({ recipes }: { recipes: Recipe[] }) {
 
       {dinners.length > 0 && basket ? (
         <>
-          <Cost basket={basket} budgetPence={rules.budgetPence} meals={dinners.length * rules.people} card={shop.card} />
+          <Cost basket={basket} budgetPence={rules.budgetPence} portions={dinners.reduce((sum, { serves }) => sum + serves, 0)} card={shop.card} />
 
           <section aria-labelledby="plan-dinners" className="mt-6">
             <h2 id="plan-dinners" className="text-xl font-medium" style={{ fontFamily: DISPLAY_FONT }}>
               Dinners
             </h2>
             <ol className="mt-3 space-y-2">
-              {dinners.map(({ recipe, locked }, i) => (
+              {dinners.map(({ recipe, locked, serves }, i) => (
                 <li key={recipe.id} className={CARD}>
                   <p className="text-xs font-semibold text-[var(--muted)]">
-                    {formatDayHeading(dateFor(i))}
+                    {formatDayHeading(datesFor[i][0])}
                     {recipe.cookTimeMin ? ` · ${recipe.cookTimeMin} min` : ""}
                   </p>
                   <Link href={`/recipe/${recipe.id}`} className={`mt-1 block rounded font-semibold ${FOCUS}`}>
                     {recipe.title}
                   </Link>
+                  {datesFor[i].length > 1 ? (
+                    <p className="mt-1 text-sm text-[var(--muted)]">
+                      Leftovers {datesFor[i].slice(1).map(formatDayHeading).join(", ")}
+                    </p>
+                  ) : null}
+                  <label className="mt-2 flex items-center gap-2 text-sm font-semibold">
+                    Serves
+                    <select
+                      aria-label={`${recipe.title} serves`}
+                      value={serves}
+                      onChange={(e) =>
+                        change({
+                          dinners: asDinners(dinners).map((d, j) =>
+                            j === i ? { ...d, serves: Number(e.target.value) } : d,
+                          ),
+                        })
+                      }
+                      className={`${FIELD} w-auto!`}
+                    >
+                      {range(MAX_SERVES)
+                        .filter((n) => n >= rules.people || n === serves)
+                        .map((n) => (
+                          <option key={n} value={n}>
+                            {servesLabel(n)}
+                          </option>
+                        ))}
+                    </select>
+                  </label>
                   <div className="mt-2 flex flex-wrap gap-2">
                     <button
                       type="button"
@@ -516,7 +588,7 @@ function Planner({ recipes }: { recipes: Recipe[] }) {
                 aria-label="Add a recipe yourself"
                 value=""
                 onChange={(e) =>
-                  change({ dinners: [...asDinners(dinners), { id: e.target.value, locked: true }] })
+                  change({ dinners: [...asDinners(dinners), { id: e.target.value, locked: true, serves: rules.serves }] })
                 }
                 className={`mt-2 ${FIELD}`}
               >
@@ -560,12 +632,12 @@ function Planner({ recipes }: { recipes: Recipe[] }) {
 function Cost({
   basket,
   budgetPence,
-  meals,
+  portions,
   card,
 }: {
   basket: ReturnType<typeof planBasket>;
   budgetPence: number;
-  meals: number;
+  portions: number;
   card: string | null;
 }) {
   const status = budgetStatus(basket.pence, budgetPence);
@@ -590,7 +662,7 @@ function Cost({
         {status === "within" ? `${gap} left` : status === "over" ? `${gap} over budget` : `Slightly over, by ${gap}`}
       </p>
       <ul className="mt-2 space-y-1 text-sm text-[var(--muted)]">
-        <li>{pounds(basket.pence / meals)} a portion, paying for whole packs.</li>
+        <li>{pounds(basket.pence / portions)} a portion, paying for whole packs.</li>
         {card && basket.cardPence < basket.pence ? (
           <li>
             {pounds(basket.cardPence)} with {card}.

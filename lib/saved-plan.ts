@@ -11,7 +11,7 @@ export interface SavedPlan {
   rules: PlanRules;
   /** First night, or null for today. */
   start: string | null;
-  dinners: { id: string; locked: boolean }[];
+  dinners: { id: string; locked: boolean; serves: number }[];
   choices: BuyChoices;
   /** Calendar nights added by the last save, so saving again replaces them. */
   saved: { recipeId: string; cookDate: string }[] | null;
@@ -21,10 +21,11 @@ export interface SavedPlan {
 
 export const MAX_PEOPLE = 8;
 export const MAX_NIGHTS = 7;
+export const MAX_SERVES = 12;
 
 export const NEW_PLAN: SavedPlan = {
   shop: "sainsburys",
-  rules: { budgetPence: 4000, people: 2, nights: 5, maxMinutes: null, proteins: [], dietary: [] },
+  rules: { budgetPence: 4000, people: 2, serves: 4, nights: 5, maxMinutes: null, proteins: [], dietary: [] },
   start: null,
   dinners: [],
   choices: {},
@@ -47,11 +48,13 @@ export function parsePlan(raw: string | null): SavedPlan {
   if (!value || typeof value !== "object") return NEW_PLAN;
   const rules: Partial<PlanRules> = value.rules ?? {};
   const base = NEW_PLAN.rules;
+  const people = whole(rules.people, 1, MAX_PEOPLE, base.people);
   return {
     shop: SHOPS.find((shop) => shop.id === value.shop)?.id ?? NEW_PLAN.shop,
     rules: {
       budgetPence: whole(rules.budgetPence, 0, 100_000, base.budgetPence),
-      people: whole(rules.people, 1, MAX_PEOPLE, base.people),
+      people,
+      serves: whole(rules.serves, people, MAX_SERVES, Math.max(people, base.serves)),
       nights: whole(rules.nights, 1, MAX_NIGHTS, base.nights),
       maxMinutes: whole(rules.maxMinutes, 1, 600, 0) || null,
       proteins: list(rules.proteins).filter(isProtein),
@@ -61,7 +64,12 @@ export function parsePlan(raw: string | null): SavedPlan {
     dinners: (list(value.dinners) as SavedPlan["dinners"])
       .filter((dinner) => typeof dinner?.id === "string")
       .slice(0, MAX_NIGHTS)
-      .map(({ id, locked }) => ({ id, locked: Boolean(locked) })),
+      .map(({ id, locked, serves }) => ({
+        id,
+        locked: Boolean(locked),
+        // Plans from before meals had their own size fed everyone once.
+        serves: whole(serves, 1, MAX_SERVES, people),
+      })),
     choices: Object.fromEntries(
       Object.entries(value.choices ?? {}).filter(([, buy]) => typeof buy === "boolean"),
     ),

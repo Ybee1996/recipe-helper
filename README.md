@@ -64,7 +64,7 @@ npm run hf:review -- --apply       # restores steps and ingredients from the car
 
 ## Plan dinners to a budget
 
-The Plan tab picks dinners from your recipes to fit a budget at Sainsbury's, Aldi, Lidl, Tesco or Waitrose, then adds them to the calendar and the shopping list. Untick anything you already have. Butter, oil, salt, flour, stock, dried herbs and basic spices count as already in.
+The Plan tab picks dinners from your recipes to fit a budget at Sainsbury's, Aldi, Lidl, Tesco or Waitrose, then adds them to the calendar and the shopping list. "Each meal serves" can be more than the people eating: cook for four and two of you eat it over two evenings. Untick anything you already have. Butter, oil, salt, flour, stock, dried herbs and basic spices count as already in.
 
 - **Prices** come from SmartShelf's public pages and are saved in the `price_pages` table (created on first use). Press "Get prices" once, then "Update prices" about once a week. They are online prices, so the till may differ.
 - **Costs are for whole packs**, shared between recipes. HelloFresh sachets have no printed weight, so typical ones are assumed.

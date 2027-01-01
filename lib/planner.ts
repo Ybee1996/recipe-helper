@@ -8,7 +8,11 @@ export const SLIGHTLY_OVER = 0.1;
 
 export interface PlanRules {
   budgetPence: number;
+  /** How many eat each evening. */
   people: number;
+  /** How many portions each meal makes; spares are eaten on later evenings. */
+  serves: number;
+  /** Evenings to cover. */
   nights: number;
   maxMinutes: number | null;
   /** Empty means any dinner. */
@@ -18,6 +22,21 @@ export interface PlanRules {
 
 /** "Need it" (true) or "got it" (false), by ingredient, where someone said so. */
 export type BuyChoices = Record<string, boolean>;
+
+/** A recipe and how many portions to make of it. */
+export interface Meal {
+  recipe: Recipe;
+  serves: number;
+}
+
+/** Evenings one cook-up feeds everyone for. */
+export const eveningsFor = (serves: number, people: number) => Math.max(1, Math.floor(serves / people));
+
+/** Meals to cook so that, with those already kept, every evening is covered. */
+export function mealsToAdd(rules: PlanRules, kept: readonly { serves: number }[]): number {
+  const covered = kept.reduce((sum, { serves }) => sum + eveningsFor(serves, rules.people), 0);
+  return Math.max(0, Math.ceil((rules.nights - covered) / eveningsFor(rules.serves, rules.people)));
+}
 
 export interface PlanItem {
   key: string;
@@ -35,9 +54,9 @@ export function budgetStatus(pence: number, budgetPence: number): BudgetStatus {
 }
 
 /** Everything the recipes use, merged, with whether it needs buying. */
-export function planItems(recipes: readonly Recipe[], people: number, choices: BuyChoices): PlanItem[] {
+export function planItems(meals: readonly Meal[], choices: BuyChoices): PlanItem[] {
   const items = new Map<string, PlanItem>();
-  for (const recipe of recipes) {
+  for (const { recipe, serves } of meals) {
     const all = [
       ...recipe.ingredients.map((item) => ({ item, pantry: Boolean(item.pantry) })),
       ...recipe.pantry.map((item) => ({ item, pantry: true })),
@@ -51,7 +70,7 @@ export function planItems(recipes: readonly Recipe[], people: number, choices: B
       // One recipe listing it as a normal ingredient is enough to buy it.
       entry.staple = entry.staple && staple;
       entry.buy = Object.hasOwn(choices, key) ? choices[key] : !entry.staple;
-      entry.uses.push({ qty: basketQty(item, people, recipe.servings || 2), recipe: recipe.title });
+      entry.uses.push({ qty: basketQty(item, serves, recipe.servings || 2), recipe: recipe.title });
       if (!known) items.set(key, entry);
     }
   }
@@ -112,7 +131,7 @@ export function buildPlan({
   rules,
   prices,
   choices = {},
-  keep = [],
+  slots,
   avoid = [],
   recent = [],
   seed,
@@ -121,19 +140,17 @@ export function buildPlan({
   rules: PlanRules;
   prices: readonly PricedIngredient[];
   choices?: BuyChoices;
-  /** One entry per night: a recipe id to keep there, or null to fill. */
-  keep?: readonly (string | null)[];
+  /** One entry per meal: what to keep there, or how many a new one serves. */
+  slots: readonly { id: string | null; serves: number }[];
   /** Ids not to suggest. */
   avoid?: readonly string[];
   /** Ids cooked lately or already planned: used only if nothing else fits. */
   recent?: readonly string[];
   seed: number;
-}): Recipe[] {
+}): Meal[] {
   const next = random(seed);
   const byId = new Map(recipes.map((recipe) => [recipe.id, recipe]));
-  const plan: (Recipe | null)[] = Array.from({ length: rules.nights }, (_, i) =>
-    keep[i] ? (byId.get(keep[i]) ?? null) : null,
-  );
+  const plan: (Recipe | null)[] = slots.map(({ id }) => (id ? (byId.get(id) ?? null) : null));
   const open = plan.flatMap((recipe, i) => (recipe ? [] : [i]));
   const taken = new Set([...plan.flatMap((recipe) => (recipe ? [recipe.id] : [])), ...avoid]);
   const pool = eligibleRecipes(recipes, rules)
@@ -158,9 +175,12 @@ export function buildPlan({
     );
   }
 
+  const toMeals = (chosen: readonly (Recipe | null)[]): Meal[] =>
+    chosen.flatMap((recipe, i) => (recipe ? [{ recipe, serves: slots[i].serves }] : []));
+
   const score = (chosen: readonly (Recipe | null)[]) => {
     const dinners = chosen.filter((recipe): recipe is Recipe => recipe !== null);
-    const basket = planBasket(planItems(dinners, rules.people, choices), prices);
+    const basket = planBasket(planItems(toMeals(chosen), choices), prices);
     const proteins = new Map<string, number>();
     for (const { protein } of dinners) proteins.set(protein, (proteins.get(protein) ?? 0) + 1);
     const sameAgain = [...proteins.values()].reduce((sum, n) => sum + (n * (n - 1)) / 2, 0);
@@ -208,7 +228,7 @@ export function buildPlan({
     }
     if (!improved) break;
   }
-  return plan.filter((recipe): recipe is Recipe => recipe !== null);
+  return toMeals(plan);
 }
 
 /** What to pick up, short enough for the shopping list: "2×500g". */

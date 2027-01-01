@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { budgetStatus, buildPlan, eligibleRecipes, packLabel, planBasket, planItems, type PlanRules } from "./planner";
+import { budgetStatus, buildPlan as build, mealsToAdd, eligibleRecipes, packLabel, planBasket, planItems, type PlanRules } from "./planner";
 import { priceList } from "./price-catalogue";
 import { parsePlan, NEW_PLAN } from "./saved-plan";
 import type { Recipe } from "./types";
@@ -25,7 +25,11 @@ const prices = priceList("sainsburys", [
   { id: "2", shop: "sainsburys", name: "King Prawns 150g", pence: 900, grams: 150 },
   { id: "3", shop: "sainsburys", name: "Pork Mince 500g", pence: 245, grams: 500 },
 ]);
-const rules: PlanRules = { budgetPence: 1000, people: 2, nights: 2, maxMinutes: null, proteins: [], dietary: [] };
+const rules: PlanRules = { budgetPence: 1000, people: 2, serves: 2, nights: 2, maxMinutes: null, proteins: [], dietary: [] };
+
+/** Two meals for 2 unless told otherwise; `keep` holds recipe ids. */
+const buildPlan = ({ keep = [null, null], ...rest }: Omit<Parameters<typeof build>[0], "slots"> & { keep?: (string | null)[] }) =>
+  build({ ...rest, slots: keep.map((id) => ({ id, serves: 2 })) }).map((meal) => meal.recipe);
 
 const chilli = recipe("chilli", [["Beef Mince", "240g"], ["Unsalted Butter", "20g"]], {
   pantry: [{ name: "Water", qty2: "100ml" }, { name: "Olive Oil", qty2: "1 tbsp" }],
@@ -35,16 +39,16 @@ const prawns = recipe("prawns", [["King Prawns", "150g"]], { protein: "fish" });
 const pork = recipe("pork", [["Pork Mince", "240g"]], { protein: "pork" });
 
 test("only what needs buying is priced, and ticks override that", () => {
-  const items = planItems([chilli, burger], 2, {});
+  const items = planItems([{ recipe: chilli, serves: 2 }, { recipe: burger, serves: 2 }], {});
   assert.deepEqual(items.map(({ key, buy }) => [key, buy]), [["Beef mince", true], ["Butter", false], ["Olive oil", false]]);
   assert.equal(planBasket(items, prices).pence, 350, "one pack covers both");
-  assert.equal(planBasket(planItems([chilli], 2, { "Beef mince": false }), prices).pence, 0);
-  const butter = planBasket(planItems([chilli], 2, { Butter: true }), prices);
+  assert.equal(planBasket(planItems([{ recipe: chilli, serves: 2 }], { "Beef mince": false }), prices).pence, 0);
+  const butter = planBasket(planItems([{ recipe: chilli, serves: 2 }], { Butter: true }), prices);
   assert.deepEqual(butter.unpriced.map(({ name }) => name), ["Butter"]);
 });
 
 test("amounts follow the number of people", () => {
-  assert.equal(planBasket(planItems([chilli], 6, {}), prices).pence, 700);
+  assert.equal(planBasket(planItems([{ recipe: chilli, serves: 6 }], {}), prices).pence, 700);
 });
 
 test("a plan avoids going over budget and keeps locked dinners", () => {
@@ -62,6 +66,19 @@ test("a plan avoids going over budget and keeps locked dinners", () => {
 
 test("too few recipes gives a shorter plan, never a repeat", () => {
   assert.deepEqual(buildPlan({ recipes: [pork], rules, prices, seed: 1 }), [pork]);
+});
+
+test("bigger meals cover more evenings, so fewer are cooked", () => {
+  const five = { ...rules, people: 2, nights: 5 };
+  assert.equal(mealsToAdd({ ...five, serves: 2 }, []), 5);
+  assert.equal(mealsToAdd({ ...five, serves: 4 }, []), 3);
+  assert.equal(mealsToAdd({ ...five, serves: 3 }, []), 5, "one spare portion isn't an evening");
+  assert.equal(mealsToAdd({ ...five, serves: 4 }, [{ serves: 4 }, { serves: 2 }]), 1);
+});
+
+test("each meal is bought for the number it serves", () => {
+  const items = planItems([{ recipe: chilli, serves: 4 }, { recipe: burger, serves: 2 }], {});
+  assert.equal(planBasket(items, prices).lines[0].need, 720);
 });
 
 test("two cards with one title count as the same dinner", () => {
@@ -90,8 +107,8 @@ test("garlic goes on the list as bulbs", () => {
   ]);
   const few = recipe("few", [["Garlic Clove", "4"]]);
   const lots = recipe("lots", [["Garlic Clove", "32"]]);
-  assert.equal(packLabel(planBasket(planItems([few], 2, {}), garlic).lines[0]), "1 bulb");
-  assert.equal(packLabel(planBasket(planItems([lots], 2, {}), garlic).lines[0]), "4 bulbs");
+  assert.equal(packLabel(planBasket(planItems([{ recipe: few, serves: 2 }], {}), garlic).lines[0]), "1 bulb");
+  assert.equal(packLabel(planBasket(planItems([{ recipe: lots, serves: 2 }], {}), garlic).lines[0]), "4 bulbs");
 });
 
 test("rules filter recipes; an unknown cooking time isn't a reason to drop one", () => {
@@ -111,8 +128,14 @@ test("slightly over is its own status", () => {
 });
 
 test("list labels say what to pick up, in 8 characters", () => {
-  const [line] = planBasket(planItems([chilli], 6, {}), prices).lines;
+  const [line] = planBasket(planItems([{ recipe: chilli, serves: 6 }], {}), prices).lines;
   assert.equal(packLabel(line), "2×500g");
+});
+
+test("a plan saved before meals had a size keeps its amounts", () => {
+  const old = parsePlan('{"rules":{"people":2,"nights":5},"dinners":[{"id":"x","locked":true}]}');
+  assert.deepEqual(old.dinners, [{ id: "x", locked: true, serves: 2 }]);
+  assert.equal(old.rules.serves, 4);
 });
 
 test("a damaged saved plan falls back to the defaults", () => {
