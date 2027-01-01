@@ -23,6 +23,16 @@ test("butter, oil and the like are taken as already in", () => {
   assert.equal(isTapWater("Water for the Rice"), true);
 });
 
+test("store-cupboard items are named exactly, not lumped together", () => {
+  assert.equal(catalogueKey("Ground Cumin"), "Ground cumin");
+  assert.equal(catalogueKey("Mustard Seeds"), "Mustard seeds");
+  assert.equal(catalogueKey("Beef Stock Paste"), "Beef stock");
+  assert.equal(catalogueKey("Chicken Stock Paste"), "Chicken stock");
+  assert.equal(catalogueKey("Cider Vinegar"), "Cider vinegar");
+  assert.equal(catalogueKey("Dried Thyme"), "Thyme, dried");
+  assert.equal(isStaple("Thyme"), false);
+});
+
 test("different names for one ingredient merge", () => {
   assert.equal(catalogueKey("2 onions, finely chopped".slice(2)), "Onion");
   assert.equal(catalogueKey("Large onions"), "Onion");

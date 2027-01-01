@@ -36,7 +36,7 @@ const pork = recipe("pork", [["Pork Mince", "240g"]], { protein: "pork" });
 
 test("only what needs buying is priced, and ticks override that", () => {
   const items = planItems([chilli, burger], 2, {});
-  assert.deepEqual(items.map(({ key, buy }) => [key, buy]), [["Beef mince", true], ["Butter", false], ["Oil", false]]);
+  assert.deepEqual(items.map(({ key, buy }) => [key, buy]), [["Beef mince", true], ["Butter", false], ["Olive oil", false]]);
   assert.equal(planBasket(items, prices).pence, 350, "one pack covers both");
   assert.equal(planBasket(planItems([chilli], 2, { "Beef mince": false }), prices).pence, 0);
   const butter = planBasket(planItems([chilli], 2, { Butter: true }), prices);
