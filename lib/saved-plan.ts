@@ -52,13 +52,20 @@ export const NEW_PLAN: SavedPlan = {
   shopped: null,
 };
 
-/** Changes whenever the dinners should be picked again. */
-export const choicesKey = ({ shop, rules }: Pick<SavedPlan, "shop" | "rules">) => JSON.stringify([shop, rules]);
+/**
+ * Changes whenever the dinners should be picked again. Not for the shop: the
+ * point of comparing shops is to price the same dinners elsewhere.
+ */
+export const choicesKey = ({ rules }: Pick<SavedPlan, "rules">) => JSON.stringify(rules);
+
+/** True when the dinners weren't picked for the current choices. */
+export const isStale = (plan: Pick<SavedPlan, "rules" | "dinners" | "madeFor">) =>
+  plan.dinners.length > 0 && plan.madeFor !== choicesKey(plan);
 
 /** Once every evening it put on the calendar has passed, a plan makes way for the next. */
 export function dropFinished(plan: SavedPlan, today: string): SavedPlan {
   if (!plan.upToDate || !plan.saved?.length || plan.saved.some(({ cookDate }) => cookDate >= today)) return plan;
-  return { ...NEW_PLAN, shop: plan.shop, rules: plan.rules, shopped: plan.shopped };
+  return { ...NEW_PLAN, rules: plan.rules, shopped: plan.shopped };
 }
 
 function parseShopped(value: unknown): Shopped | null {

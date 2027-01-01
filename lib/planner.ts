@@ -38,6 +38,12 @@ export function mealsToAdd(rules: PlanRules, kept: readonly { serves: number }[]
   return Math.max(0, Math.ceil((rules.nights - covered) / eveningsFor(rules.serves, rules.people)));
 }
 
+/** How many meals, from the first, are enough to cover every evening. */
+export function mealsNeeded(rules: PlanRules, meals: readonly { serves: number }[]): number {
+  const enough = meals.findIndex((_, i) => mealsToAdd(rules, meals.slice(0, i + 1)) === 0);
+  return enough < 0 ? meals.length : enough + 1;
+}
+
 export interface PlanItem {
   key: string;
   /** Each recipe's own amount. */

@@ -55,7 +55,7 @@ test("reads money as people type it", () => {
 });
 
 test("an address opens its step only once the plan has got that far", () => {
-  assert.equal(viewFor("shop", NEW_PLAN), "shop");
+  assert.equal(viewFor("budget", NEW_PLAN), "budget");
   assert.equal(viewFor("list", NEW_PLAN), "people");
   const made = { ...NEW_PLAN, dinners: [{ id: "a", locked: false, serves: 2 }] };
   assert.equal(viewFor(null, made), "dinners");
@@ -70,5 +70,5 @@ test("last week's plan makes way, keeping the choices and the price check", () =
   assert.deepEqual(plan.shopped, shopped);
   assert.equal(dropFinished(plan, "2027-01-03"), plan);
   const next = dropFinished(plan, "2027-01-04");
-  assert.deepEqual([next.dinners, next.shop, next.shopped], [[], "aldi", shopped]);
+  assert.deepEqual([next.dinners, next.shop, next.shopped], [[], "sainsburys", shopped]);
 });

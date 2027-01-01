@@ -3,7 +3,7 @@ import type { SavedPlan } from "./saved-plan";
 /** The planner's steps, in order. */
 export const STEPS = [
   { id: "people", label: "People" },
-  { id: "shop", label: "Shop" },
+  { id: "budget", label: "Budget" },
   { id: "food", label: "Food" },
   { id: "dinners", label: "Dinners" },
   { id: "list", label: "List" },

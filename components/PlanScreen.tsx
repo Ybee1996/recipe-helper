@@ -7,6 +7,7 @@ import { useCalendar } from "@/components/CalendarProvider";
 import { LoadProblem } from "@/components/LoadProblem";
 import { DISPLAY_FONT, FOCUS, Icon, MAIN_BUTTON, pounds } from "@/components/PlanControls";
 import {
+  BudgetStep,
   CostLine,
   DinnersStep,
   DoneScreen,
@@ -14,7 +15,7 @@ import {
   ListStep,
   PeopleStep,
   PricesCard,
-  ShopStep,
+  ShopCompare,
 } from "@/components/PlanSteps";
 import { PriceCheck, paidTotal } from "@/components/PriceCheck";
 import { useShoppingList } from "@/components/ShoppingListProvider";
@@ -24,6 +25,7 @@ import {
   buildPlan,
   eligibleRecipes,
   eveningsFor,
+  mealsNeeded,
   mealsToAdd,
   packLabel,
   planBasket,
@@ -37,6 +39,7 @@ import {
   PLAN_LIST_SOURCE,
   choicesKey,
   dropFinished,
+  isStale,
   parsePlan,
   type SavedPlan,
   type Shopped,
@@ -48,7 +51,7 @@ const newSeed = () => Math.floor(Math.random() * 2 ** 31);
 
 const TITLES: Record<PlanView, { title: string; intro?: string }> = {
   people: { title: "Who’s eating?", intro: "Cook extra and the leftovers cover another evening." },
-  shop: { title: "Budget and shop" },
+  budget: { title: "What’s your budget?", intro: "We start with Sainsbury’s prices. Compare the other shops once you have dinners." },
   food: { title: "What do you fancy?" },
   dinners: { title: "Your dinners", intro: "Swap anything you don’t fancy. Keep the ones you do." },
   list: { title: "What do you need?", intro: "Untick anything you’ve already got." },
@@ -173,7 +176,7 @@ function Planner({ recipes }: { recipes: Recipe[] }) {
   const basket = useMemo(() => (priced ? planBasket(items, priced.prices) : null), [items, priced]);
   const allowed = useMemo(() => eligibleRecipes(recipes, rules), [recipes, rules]);
   const noTime = rules.maxMinutes ? allowed.filter((recipe) => !recipe.cookTimeMin).length : 0;
-  const stale = plan.madeFor !== null && plan.madeFor !== choicesKey(plan);
+  const stale = isStale(plan);
   const canPlan = priced !== null && allowed.length > 0;
 
   /** The evenings each meal is eaten on: cooked on the first, leftovers after. */
@@ -268,6 +271,16 @@ function Planner({ recipes }: { recipes: Recipe[] }) {
     fill(slots, done);
   }
 
+  /** Changed choices take effect on the way to the dinners; kept ones stay. */
+  function open(next: PlanView) {
+    if ((next === "dinners" || next === "list") && stale && canPlan) {
+      pickDinners("Picked again to match your choices.");
+      go("dinners");
+    } else {
+      go(next);
+    }
+  }
+
   const asSlots = (emptyAt?: number) =>
     dinners.map(({ recipe, serves }, i) => ({ id: i === emptyAt ? null : recipe.id, serves }));
 
@@ -344,7 +357,7 @@ function Planner({ recipes }: { recipes: Recipe[] }) {
 
   function startAgain() {
     // Forget what this plan saved, so the next one doesn't replace it.
-    change({ dinners: [], choices: {}, saved: null, start: null, madeFor: null });
+    change({ shop: NEW_PLAN.shop, dinners: [], choices: {}, saved: null, start: null, madeFor: null });
     go("people");
   }
 
@@ -360,8 +373,8 @@ function Planner({ recipes }: { recipes: Recipe[] }) {
   const action: { label: string; run: () => void; disabled?: boolean } | null = (() => {
     switch (view) {
       case "people":
-        return { label: "Next: budget and shop", run: () => go("shop") };
-      case "shop":
+        return { label: "Next: your budget", run: () => go("budget") };
+      case "budget":
         return {
           label: "Next: what you fancy",
           run: () => (badBudget ? document.getElementById("plan-budget")?.focus() : go("food")),
@@ -376,8 +389,8 @@ function Planner({ recipes }: { recipes: Recipe[] }) {
           label: needsPick ? (plan.dinners.length ? "Pick dinners again" : "Find my dinners") : "Next: your dinners",
           disabled: !canPlan,
           run: () => {
-            if (needsPick) pickDinners();
-            go("dinners");
+            if (plan.dinners.length === 0) pickDinners();
+            open("dinners");
           },
         };
       case "dinners":
@@ -448,7 +461,7 @@ function Planner({ recipes }: { recipes: Recipe[] }) {
                         type="button"
                         aria-current={id === view ? "step" : undefined}
                         disabled={!canOpen(id, plan)}
-                        onClick={() => go(id)}
+                        onClick={() => open(id)}
                         className={`flex min-h-11 w-full flex-col items-stretch justify-center gap-1.5 rounded-lg text-xs disabled:cursor-default ${FOCUS} ${
                           id === view ? "font-bold text-[var(--ink)]" : "font-semibold text-[var(--muted)]"
                         }`}
@@ -483,6 +496,14 @@ function Planner({ recipes }: { recipes: Recipe[] }) {
         </h1>
         {TITLES[view].intro ? <p className="mt-1 text-[var(--muted)]">{TITLES[view].intro}</p> : null}
         <div className="mt-5">
+          {(view === "dinners" || view === "list") && dinners.length ? (
+            <ShopCompare
+              items={items}
+              snapshot={prices.snapshot}
+              shop={plan.shop}
+              onShop={(id) => change({ shop: id })}
+            />
+          ) : null}
           {view === "people" ? (
             <>
               {shopped && !shopped.checked ? (
@@ -506,23 +527,28 @@ function Planner({ recipes }: { recipes: Recipe[] }) {
                     dinners: plan.dinners.map((d) => ({ ...d, serves: Math.max(people, d.serves) })),
                   })
                 }
-                onRules={setRules}
+                onServes={(serves) =>
+                  change({
+                    rules: { ...rules, serves },
+                    // Meals still at the usual size follow it.
+                    dinners: plan.dinners.map((d) => (d.serves === rules.serves ? { ...d, serves } : d)),
+                  })
+                }
+                onNights={(nights) => setRules({ nights })}
                 onStart={(date) => change({ start: date })}
               />
             </>
-          ) : view === "shop" ? (
-            <ShopStep
-              shop={plan.shop}
+          ) : view === "budget" ? (
+            <BudgetStep
               budgetPence={rules.budgetPence}
               badBudget={badBudget}
-              onShop={(id) => change({ shop: id })}
               onBudget={(pence) => {
                 setBadBudget(pence === null);
                 if (pence !== null) setRules({ budgetPence: pence });
               }}
             >
               <PricesCard {...prices} onUpdate={() => void prices.update()} />
-            </ShopStep>
+            </BudgetStep>
           ) : view === "food" ? (
             <div className="space-y-7">
               <FoodStep rules={rules} matches={allowed.length} noTime={noTime} onRules={setRules} />
@@ -536,6 +562,12 @@ function Planner({ recipes }: { recipes: Recipe[] }) {
               stale={stale}
               canPlan={canPlan}
               recipes={recipes}
+              extra={dinners.length - mealsNeeded(rules, dinners)}
+              onTrim={() => {
+                const before = asDinners(dinners);
+                change({ dinners: before.slice(0, mealsNeeded(rules, dinners)) });
+                setNotice({ on: "dinners", text: "Removed the extra dinners.", undo: before });
+              }}
               onReplan={() => pickDinners("Picked again.")}
               onFill={() =>
                 fill([

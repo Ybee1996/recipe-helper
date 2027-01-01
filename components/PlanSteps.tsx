@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import {
   CARD,
   Chips,
@@ -22,7 +22,8 @@ import { useCategories } from "@/components/CategoriesProvider";
 import type { Basket } from "@/lib/basket";
 import { formatDayHeading, toCalendarDate, todayDate } from "@/lib/calendar";
 import { budgetStatus, eveningsFor, type PlanItem, type PlanRules } from "@/lib/planner";
-import { SHOPS, type PriceSnapshot, type ShopId } from "@/lib/prices";
+import { cheapestShop, compareShops, totalFor } from "@/lib/compare-shops";
+import type { PriceSnapshot, ShopId } from "@/lib/prices";
 import { MAX_NIGHTS, MAX_PEOPLE, MAX_SERVES } from "@/lib/saved-plan";
 import { PROTEIN_FILTERS, proteinLabel, type DietaryFilter, type Recipe } from "@/lib/types";
 
@@ -49,14 +50,16 @@ export function PeopleStep({
   start,
   meals,
   onPeople,
-  onRules,
+  onServes,
+  onNights,
   onStart,
 }: {
   rules: PlanRules;
   start: string;
   meals: number;
   onPeople: (people: number) => void;
-  onRules: (next: Partial<PlanRules>) => void;
+  onServes: (serves: number) => void;
+  onNights: (nights: number) => void;
   onStart: (date: string | null) => void;
 }) {
   const covered = meals * eveningsFor(rules.serves, rules.people);
@@ -70,14 +73,14 @@ export function PeopleStep({
           value={rules.serves}
           min={rules.people}
           max={MAX_SERVES}
-          onChange={(serves) => onRules({ serves })}
+          onChange={onServes}
         />
         <Stepper
           label="Evenings to cover"
           value={rules.nights}
           min={1}
           max={MAX_NIGHTS}
-          onChange={(nights) => onRules({ nights })}
+          onChange={onNights}
         />
         <label className="flex min-h-18 items-center justify-between gap-3 p-4 font-semibold">
           First evening
@@ -161,18 +164,14 @@ export function PricesCard({
 
 const BUDGET_STEP = 500;
 
-export function ShopStep({
-  shop,
+export function BudgetStep({
   budgetPence,
   badBudget,
-  onShop,
   onBudget,
   children,
 }: {
-  shop: ShopId;
   budgetPence: number;
   badBudget: boolean;
-  onShop: (shop: ShopId) => void;
   onBudget: (pence: number | null) => void;
   children: React.ReactNode;
 }) {
@@ -194,9 +193,8 @@ export function ShopStep({
   );
   return (
     <div className="space-y-6">
-      <section>
-        <h2 className="font-semibold">Dinner budget</h2>
-        <div className={`mt-2.5 p-4 ${CARD}`}>
+      <section aria-label="Dinner budget">
+        <div className={`p-4 ${CARD}`}>
           <div className="flex items-center justify-center gap-3">
             {nudge(-1)}
             <MoneyInput
@@ -221,35 +219,6 @@ export function ShopStep({
           </p>
         </div>
       </section>
-      <fieldset>
-        <legend className="font-semibold">Where are you shopping?</legend>
-        <div className={`mt-2.5 divide-y divide-[var(--line)] overflow-hidden ${CARD}`}>
-          {SHOPS.map(({ id, label }) => (
-            <label
-              key={id}
-              className={`flex min-h-14 cursor-pointer items-center gap-3 px-4 py-2 has-focus-visible:ring-2 has-focus-visible:ring-[var(--accent)] has-focus-visible:ring-inset ${
-                id === shop ? "bg-[var(--accent-soft)]" : ""
-              }`}
-            >
-              <input
-                type="radio"
-                name="plan-shop"
-                checked={id === shop}
-                onChange={() => onShop(id)}
-                className="size-5 accent-[var(--accent)] outline-none"
-              />
-              <span>
-                <span className="block font-semibold">{label}</span>
-                {id === "lidl" ? (
-                  <span className="block text-sm text-[var(--muted)]">
-                    Lidl doesn’t publish prices, so this starts from Aldi’s
-                  </span>
-                ) : null}
-              </span>
-            </label>
-          ))}
-        </div>
-      </fieldset>
       {children}
     </div>
   );
@@ -304,12 +273,132 @@ export function FoodStep({
   );
 }
 
+/** Which shop the plan is priced at, and what it would cost elsewhere. */
+export function ShopCompare({
+  items,
+  snapshot,
+  shop,
+  onShop,
+}: {
+  items: PlanItem[];
+  snapshot: PriceSnapshot | null;
+  shop: ShopId;
+  onShop: (shop: ShopId) => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const [withCards, setWithCards] = useState(false);
+  const totals = useMemo(() => compareShops(items, snapshot), [items, snapshot]);
+  const sorted = useMemo(() => compareShops(items, snapshot, withCards), [items, snapshot, withCards]);
+  const current = totals.find(({ id }) => id === shop);
+  const best = cheapestShop(totals);
+  if (!current || !best) return null;
+  const saving = current.pence - best.shop.pence;
+  const top = cheapestShop(sorted, withCards)!;
+  return (
+    <>
+      <button
+        type="button"
+        aria-haspopup="dialog"
+        onClick={() => setOpen(true)}
+        className={`mb-4 flex min-h-16 w-full items-center justify-between gap-3 px-4 py-3 text-left ${CARD} ${FOCUS}`}
+      >
+        <span className="min-w-0">
+          <span className="block font-semibold">{current.label} prices</span>
+          <span className="block text-sm text-[var(--muted)]">
+            {current.borrowed
+              ? "Based on Aldi’s prices"
+              : saving > 0
+                ? `${best.shop.label} ${best.sure ? "is" : "may be"} ${pounds(saving)} cheaper`
+                : best.sure
+                  ? "The cheapest for these dinners"
+                  : "Looks the cheapest for these dinners"}
+          </span>
+        </span>
+        <span className="shrink-0 rounded-full bg-[var(--chip)] px-4 py-2.5 text-sm font-semibold">Compare</span>
+      </button>
+      {open ? (
+        <Sheet title="Compare shops" onClose={() => setOpen(false)}>
+          <div data-sheet-scroll className="overflow-y-auto overscroll-contain px-5">
+            <p className="text-sm text-[var(--muted)]">The same shopping at each shop. Tap one to use its prices.</p>
+            <ul className="mt-3 space-y-2">
+              {sorted.map((row) => {
+                const chosen = row.id === shop;
+                const notes = [
+                  row.borrowed
+                    ? "Based on Aldi’s prices, as Lidl doesn’t publish its own"
+                    : row.estimatedPence > 0
+                      ? `${pounds(row.estimatedPence)} of this is estimated`
+                      : null,
+                  !withCards && row.card && row.cardPence < row.pence
+                    ? `${pounds(row.cardPence)} with ${row.card}`
+                    : null,
+                ].filter(Boolean);
+                return (
+                  <li key={row.id}>
+                    <button
+                      type="button"
+                      aria-pressed={chosen}
+                      onClick={() => {
+                        setOpen(false);
+                        if (!chosen) onShop(row.id);
+                      }}
+                      className={`flex min-h-16 w-full items-center gap-3 rounded-2xl border px-4 py-3 text-left ${FOCUS} ${
+                        chosen ? "border-[var(--accent)] bg-[var(--accent-soft)]" : "border-[var(--line)]"
+                      }`}
+                    >
+                      <span className="min-w-0 flex-1">
+                        <span className="flex flex-wrap items-center gap-x-2 font-semibold">
+                          {row.label}
+                          {row.id === top.shop.id ? (
+                            <span className="rounded-full bg-[var(--plan-soft)] px-2 py-0.5 text-xs">
+                              {top.sure ? "Cheapest" : "Looks cheapest"}
+                            </span>
+                          ) : null}
+                        </span>
+                        {notes.map((note) => (
+                          <span key={note} className="block text-sm text-[var(--muted)]">
+                            {note}
+                          </span>
+                        ))}
+                      </span>
+                      <span className="shrink-0 text-lg font-semibold tabular-nums">{pounds(totalFor(row, withCards))}</span>
+                      <span className={`shrink-0 text-[var(--accent)] ${chosen ? "" : "invisible"}`}>
+                        <Icon name="tick" />
+                      </span>
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+            <label className="mt-2 flex min-h-14 cursor-pointer items-center justify-between gap-3 font-semibold">
+              Use Nectar and Clubcard prices
+              <input
+                type="checkbox"
+                checked={withCards}
+                onChange={(e) => setWithCards(e.target.checked)}
+                className="size-6 accent-[var(--accent)]"
+              />
+            </label>
+            {!top.sure ? (
+              <p className="pb-2 text-sm text-[var(--muted)]">
+                The top two are close enough that the estimates could change the order.
+              </p>
+            ) : null}
+          </div>
+        </Sheet>
+      ) : null}
+    </>
+  );
+}
+
 export function DinnersStep({
   meals,
   people,
   nights,
   stale,
+  extra,
   canPlan,
+  onTrim,
   onReplan,
   onFill,
   onShuffle,
@@ -324,6 +413,9 @@ export function DinnersStep({
   people: number;
   nights: number;
   stale: boolean;
+  /** Meals beyond what the evenings need. */
+  extra: number;
+  onTrim: () => void;
   canPlan: boolean;
   onReplan: () => void;
   onFill: () => void;
@@ -399,6 +491,16 @@ export function DinnersStep({
           </li>
         ))}
       </ol>
+      {extra > 0 && !stale ? (
+        <div className="mt-3 flex items-center justify-between gap-3 rounded-3xl border border-dashed border-[var(--ink-faint)] p-4">
+          <p className="text-sm font-semibold">
+            These cover {plural(covered, "evening")}. You asked for {nights}.
+          </p>
+          <button type="button" onClick={onTrim} className={`shrink-0 ${QUIET_BUTTON}`}>
+            Remove {extra}
+          </button>
+        </div>
+      ) : null}
       {covered < nights ? (
         <div className="mt-3 flex items-center justify-between gap-3 rounded-3xl border border-dashed border-[var(--ink-faint)] p-4">
           <p className="text-sm font-semibold">

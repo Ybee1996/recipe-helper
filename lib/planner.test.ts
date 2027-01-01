@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { budgetStatus, buildPlan as build, mealsToAdd, eligibleRecipes, packLabel, planBasket, planItems, type PlanRules } from "./planner";
+import { budgetStatus, buildPlan as build, mealsNeeded, mealsToAdd, eligibleRecipes, packLabel, planBasket, planItems, type PlanRules } from "./planner";
 import { priceList } from "./price-catalogue";
-import { parsePlan, NEW_PLAN } from "./saved-plan";
+import { choicesKey, isStale, parsePlan, NEW_PLAN } from "./saved-plan";
 import type { Recipe } from "./types";
 
 const recipe = (id: string, ingredients: [string, string][], extra: Partial<Recipe> = {}): Recipe => ({
@@ -74,6 +74,20 @@ test("bigger meals cover more evenings, so fewer are cooked", () => {
   assert.equal(mealsToAdd({ ...five, serves: 4 }, []), 3);
   assert.equal(mealsToAdd({ ...five, serves: 3 }, []), 5, "one spare portion isn't an evening");
   assert.equal(mealsToAdd({ ...five, serves: 4 }, [{ serves: 4 }, { serves: 2 }]), 1);
+});
+
+test("knows how many meals are enough", () => {
+  const four = { ...rules, people: 2, serves: 4, nights: 4 };
+  const meals = (...serves: number[]) => serves.map((n) => ({ serves: n }));
+  assert.equal(mealsNeeded(four, meals(4, 4, 4, 4, 4)), 2);
+  assert.equal(mealsNeeded(four, meals(2, 4, 4, 4)), 3);
+  assert.equal(mealsNeeded(four, meals(4)), 1);
+});
+
+test("dinners from before choices were recorded count as out of date", () => {
+  const old = parsePlan('{"rules":{"people":2,"serves":4,"nights":4},"dinners":[{"id":"x","serves":4}]}');
+  assert.equal(isStale(old), true);
+  assert.equal(isStale({ ...old, madeFor: choicesKey(old) }), false);
 });
 
 test("each meal is bought for the number it serves", () => {
