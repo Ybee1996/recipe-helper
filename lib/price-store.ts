@@ -36,16 +36,24 @@ async function ensureTable() {
       PRIMARY KEY (shop, item, pack)
     )
   `;
+  // Added after the first version of the table.
+  await getSql()`
+    ALTER TABLE price_checks
+      ADD COLUMN IF NOT EXISTS guess boolean NOT NULL DEFAULT false,
+      ADD COLUMN IF NOT EXISTS instead_of text,
+      ADD COLUMN IF NOT EXISTS standard text
+  `;
   tableReady = true;
 }
 
 async function loadChecks(): Promise<PriceCheck[]> {
   const rows = (await getSql()`
-    SELECT shop, item, pack, size, pence, shown, checked_at FROM price_checks
-  `) as (Omit<PriceCheck, "at"> & { checked_at: string | Date })[];
-  return rows.map(({ checked_at, ...row }) => ({
+    SELECT shop, item, pack, size, pence, shown, guess, instead_of, standard, checked_at FROM price_checks
+  `) as (Omit<PriceCheck, "at" | "insteadOf"> & { instead_of: string | null; checked_at: string | Date })[];
+  return rows.map(({ checked_at, instead_of, ...row }) => ({
     ...row,
     size: Number(row.size),
+    insteadOf: instead_of,
     at: new Date(checked_at).toISOString(),
   }));
 }
@@ -53,14 +61,32 @@ async function loadChecks(): Promise<PriceCheck[]> {
 /** Keep the latest price paid for each pack. */
 export async function storeChecks(checks: readonly Omit<PriceCheck, "at">[]): Promise<void> {
   await ensureTable();
+  const rows = JSON.stringify(checks.map(({ insteadOf, ...check }) => ({ ...check, instead_of: insteadOf })));
+  // A newer answer to "what did you buy instead?" replaces the older one, and
+  // buying the suggested pack after all takes the answer back.
   await getSql()`
-    INSERT INTO price_checks (shop, item, pack, size, pence, shown)
-    SELECT DISTINCT ON (shop, item, pack) shop, item, pack, size, pence, shown
-    FROM jsonb_to_recordset(${JSON.stringify(checks)}::jsonb)
-      AS c(shop text, item text, pack text, size double precision, pence integer, shown integer)
-    ON CONFLICT (shop, item, pack) DO UPDATE
-    SET size = EXCLUDED.size, pence = EXCLUDED.pence, shown = EXCLUDED.shown, checked_at = now()
+    DELETE FROM price_checks p
+    USING jsonb_to_recordset(${rows}::jsonb) AS c(shop text, item text, pack text, instead_of text)
+    WHERE p.shop = c.shop AND p.item = c.item AND p.pack <> c.pack
+      AND p.instead_of IN (c.instead_of, c.pack)
   `;
+  await getSql()`
+    INSERT INTO price_checks (shop, item, pack, size, pence, shown, guess, instead_of, standard)
+    SELECT DISTINCT ON (shop, item, pack) shop, item, pack, size, pence, shown, guess, instead_of, standard
+    FROM jsonb_to_recordset(${rows}::jsonb)
+      AS c(shop text, item text, pack text, size double precision, pence integer, shown integer,
+           guess boolean, instead_of text, standard text)
+    ON CONFLICT (shop, item, pack) DO UPDATE
+    SET size = EXCLUDED.size, pence = EXCLUDED.pence, shown = EXCLUDED.shown, guess = EXCLUDED.guess,
+        instead_of = COALESCE(EXCLUDED.instead_of, price_checks.instead_of),
+        standard = EXCLUDED.standard, checked_at = now()
+  `;
+}
+
+/** Forget a price, for when it was typed wrongly. */
+export async function forgetCheck({ shop, item, pack }: Pick<PriceCheck, "shop" | "item" | "pack">): Promise<void> {
+  await ensureTable();
+  await getSql()`DELETE FROM price_checks WHERE shop = ${shop} AND item = ${item} AND pack = ${pack}`;
 }
 
 export async function loadPrices(): Promise<PriceSnapshot> {

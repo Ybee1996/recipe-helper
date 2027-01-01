@@ -1,4 +1,5 @@
 import { basketQty, priceBasket, type Basket, type PricedIngredient } from "./basket";
+import { cookMinutes } from "./cook-time";
 import { applyFilters } from "./filters";
 import { catalogueKey, isStaple, isTapWater } from "./price-catalogue";
 import type { Standard } from "./standards";
@@ -93,13 +94,13 @@ export function planBasket(items: readonly PlanItem[], prices: readonly PricedIn
   );
 }
 
-/** Recipes the rules allow. Ones with no cooking time set are let through. */
+/** Recipes the rules allow. Ones with no cooking time to go on are let through. */
 export function eligibleRecipes(recipes: readonly Recipe[], rules: PlanRules): Recipe[] {
   return applyFilters([...recipes], { proteins: rules.proteins, dietary: rules.dietary }).filter(
     (recipe) =>
       recipe.ingredients.length > 0 &&
       (rules.proteins.length > 0 || recipe.protein !== "dessert") &&
-      (rules.maxMinutes === null || !recipe.cookTimeMin || recipe.cookTimeMin <= rules.maxMinutes),
+      (rules.maxMinutes === null || (cookMinutes(recipe) ?? 0) <= rules.maxMinutes),
   );
 }
 
@@ -116,6 +117,7 @@ function random(seed: number): () => number {
 }
 
 const MAX_CANDIDATES = 80;
+const UNDER_BUDGET_WEIGHT = 0.08;
 
 /** Title words that don't say what kind of dinner it is. */
 const PLAIN_WORDS = new Set(
@@ -130,6 +132,9 @@ function dishWords(title: string): string[] {
 const sameDinner = (a: Recipe, b: Recipe) =>
   a.id === b.id || a.title.trim().toLowerCase() === b.title.trim().toLowerCase();
 
+/** How much a dinner had `days` ago counts against it: most at first, gone in ten weeks. */
+const tooSoon = (days: number) => (days <= 14 ? 600 : Math.max(0, 600 * (1 - (days - 14) / 56)));
+
 /**
  * Picks dinners whose whole shop fits the budget. Judging the shop as one
  * basket is what makes recipes that share a pack worth cooking together.
@@ -142,7 +147,7 @@ export function buildPlan({
   choices = {},
   slots,
   avoid = [],
-  recent = [],
+  recent = {},
   seed,
 }: {
   recipes: readonly Recipe[];
@@ -153,8 +158,8 @@ export function buildPlan({
   slots: readonly { id: string | null; serves: number }[];
   /** Ids not to suggest. */
   avoid?: readonly string[];
-  /** Ids cooked lately or already planned: used only if nothing else fits. */
-  recent?: readonly string[];
+  /** Days since each recipe was last cooked; 0 if it is already planned. */
+  recent?: Readonly<Record<string, number>>;
   seed: number;
 }): Meal[] {
   const next = random(seed);
@@ -172,15 +177,20 @@ export function buildPlan({
   for (const recipe of [...pool.map((entry) => entry.recipe), ...plan]) {
     if (recipe) words.set(recipe.id, dishWords(recipe.title));
   }
-  const recentIds = new Set(recent);
+  // By title, as two cards for one dish are the same dinner to whoever eats it.
+  const lastHad = new Map<string, number>();
+  for (const [id, days] of Object.entries(recent)) {
+    const title = byId.get(id)?.title.trim().toLowerCase();
+    if (title) lastHad.set(title, Math.min(days, lastHad.get(title) ?? Infinity));
+  }
   const appeal = new Map<string, number>();
   for (const { recipe, luck } of pool) {
     appeal.set(
       recipe.id,
       luck * 300 -
         (recipe.rating ?? 3) * 60 -
-        (recipe.favourite ? 100 : 0) +
-        (recentIds.has(recipe.id) ? 600 : 0),
+        (recipe.favourite ? 150 : 0) +
+        tooSoon(lastHad.get(recipe.title.trim().toLowerCase()) ?? Infinity),
     );
   }
 
@@ -204,7 +214,8 @@ export function buildPlan({
     }
     return (
       alike * 700 +
-      basket.pence * 0.35 +
+      // Within budget, cost only settles near ties: the money is there to be spent.
+      basket.pence * UNDER_BUDGET_WEIGHT +
       Math.max(0, basket.pence - rules.budgetPence) * 3 +
       basket.unpriced.length * 100 +
       sameAgain * 120 +

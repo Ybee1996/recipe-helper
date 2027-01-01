@@ -21,6 +21,7 @@ import { PriceCheck, paidTotal } from "@/components/PriceCheck";
 import { useShoppingList } from "@/components/ShoppingListProvider";
 import { addDays, parseCalendarDate, toCalendarDate, todayDate } from "@/lib/calendar";
 import { STEPS, canOpen, viewFor, type PlanView } from "@/lib/plan-steps";
+import { listChanges } from "@/lib/plan-list";
 import {
   buildPlan,
   eligibleRecipes,
@@ -47,6 +48,21 @@ import {
 import { withQuality } from "@/lib/standards";
 import type { Recipe } from "@/lib/types";
 import { useRecipes } from "@/lib/use-recipes";
+
+/** Prices typed halfway through a shop survive a change to the plan. */
+function carryOver(before: Shopped | null, next: Shopped): Shopped {
+  if (!before || before.checked || before.shop !== next.shop) return next;
+  const same = (a: Shopped["lines"][number], b: Shopped["lines"][number]) =>
+    a.item === b.item && a.pack === b.pack && a.size === b.size && a.count === b.count;
+  const out: Shopped = { ...next, usedCard: before.usedCard };
+  next.lines.forEach((line, i) => {
+    const at = before.lines.findIndex((old) => same(old, line));
+    if (at < 0) return;
+    if (before.paid[at] !== undefined) out.paid[i] = before.paid[at];
+    if (before.swaps[at]) out.swaps[i] = before.swaps[at];
+  });
+  return out;
+}
 
 const newSeed = () => Math.floor(Math.random() * 2 ** 31);
 
@@ -148,7 +164,7 @@ function Planner({ recipes }: { recipes: Recipe[] }) {
   const [notice, setNotice] = useState<{ on: PlanView; text: string; undo?: SavedPlan["dinners"] } | null>(null);
   const prices = usePrices();
   const { entries, addToCalendar, removeEntry, openCalendar } = useCalendar();
-  const { addItems, removeByRecipe, openList } = useShoppingList();
+  const { items: listed, addItems, removeItem, updateItemQtys, setChecked, removeByRecipe, openList } = useShoppingList();
   const today = todayDate();
 
   useEffect(() => {
@@ -214,16 +230,15 @@ function Planner({ recipes }: { recipes: Recipe[] }) {
   const asDinners = (list: typeof dinners) =>
     list.map(({ recipe, locked, serves }) => ({ id: recipe.id, locked, serves }));
 
-  /** Dinners cooked in the last two weeks or already planned, other than by this plan. */
+  /** Days since each dinner was last on the calendar, or 0 if it still is, other than by this plan. */
   const recent = () => {
-    const from = toCalendarDate(addDays(new Date(), -14));
-    return entries
-      .filter(
-        ({ recipeId, cookDate }) =>
-          cookDate >= from &&
-          !plan.saved?.some((night) => night.recipeId === recipeId && night.cookDate === cookDate),
-      )
-      .map(({ recipeId }) => recipeId);
+    const days: Record<string, number> = {};
+    for (const { recipeId, cookDate } of entries) {
+      if (plan.saved?.some((night) => night.recipeId === recipeId && night.cookDate === cookDate)) continue;
+      const ago = Math.round((+parseCalendarDate(today) - +parseCalendarDate(cookDate)) / 86_400_000);
+      days[recipeId] = Math.min(days[recipeId] ?? Infinity, Math.max(0, ago));
+    }
+    return days;
   };
 
   function fill(slots: { id: string | null; serves: number }[], done?: string, avoid: string[] = []) {
@@ -287,10 +302,8 @@ function Planner({ recipes }: { recipes: Recipe[] }) {
 
   function save() {
     if (!basket || !priced) return;
-    removeByRecipe(PLAN_LIST_SOURCE);
     const lines = new Map(basket.lines.map((line) => [line.key, line]));
-    addItems(
-      items
+    const wanted = items
         .filter((item) => item.buy)
         .map(({ key, uses }) => {
           const line = lines.get(key);
@@ -300,12 +313,26 @@ function Planner({ recipes }: { recipes: Recipe[] }) {
             recipeId: PLAN_LIST_SOURCE,
             recipeTitle: "Meal plan",
           };
-        }),
+        });
+    if (plan.saved) {
+      // Someone may be halfway round the shop: leave alone what hasn't changed.
+      const changes = listChanges(listed.filter((item) => item.recipeId === PLAN_LIST_SOURCE), wanted);
+      for (const id of changes.remove) removeItem(id);
+      updateItemQtys(changes.qtys);
+      for (const id of changes.untick) setChecked(id, false);
+      addItems(changes.add);
+    } else {
+      removeByRecipe(PLAN_LIST_SOURCE);
+      addItems(wanted);
+    }
+    const nights = meals.flatMap(({ recipe, serves, dates }) =>
+      dates.map((cookDate, i) => ({ recipe, cookDate, serves, leftovers: i > 0 })),
     );
-    const nights = meals.flatMap(({ recipe, dates }) => dates.map((cookDate) => ({ recipe, cookDate })));
     for (const old of plan.saved ?? []) {
-      if (nights.some((n) => n.recipe.id === old.recipeId && n.cookDate === old.cookDate)) continue;
       const entry = entries.find((e) => e.recipeId === old.recipeId && e.cookDate === old.cookDate);
+      const night = nights.find((n) => n.recipe.id === old.recipeId && n.cookDate === old.cookDate);
+      // Same dinner, same portions: nothing to change.
+      if (night && night.serves === entry?.serves && night.leftovers === entry?.leftovers) continue;
       // Dinners already eaten stay on the calendar.
       if (entry && entry.cookDate >= today) removeEntry(entry.id);
     }
@@ -314,23 +341,25 @@ function Planner({ recipes }: { recipes: Recipe[] }) {
         plan.saved?.some((old) => old.recipeId === recipe.id && old.cookDate === cookDate) ||
         !entries.some((e) => e.recipeId === recipe.id && e.cookDate === cookDate),
     );
-    for (const { recipe, cookDate } of nights) {
+    for (const { recipe, cookDate, serves, leftovers } of nights) {
       addToCalendar({
         recipeId: recipe.id,
         cookDate,
         title: recipe.title,
         imageUrl: recipe.imageUrl,
         imageFocus: recipe.imageFocus,
+        serves,
+        leftovers,
       });
     }
-    const bought = shoppedLines(basket, priced.online);
+    const bought = shoppedLines(basket, priced.online, priced.borrowed);
     setPlan((current) => ({
       ...current,
       start,
       saved: added.map(({ recipe, cookDate }) => ({ recipeId: recipe.id, cookDate })),
       upToDate: true,
       shopped: bought.length
-        ? { shop: current.shop, lines: bought, paid: {}, usedCard: false, checked: false }
+        ? carryOver(current.shopped, { shop: current.shop, lines: bought, paid: {}, swaps: {}, usedCard: false, checked: false })
         : null,
     }));
     go("done");
@@ -340,7 +369,7 @@ function Planner({ recipes }: { recipes: Recipe[] }) {
     setSaving(true);
     setNotice(null);
     try {
-      const checks = checksFrom(done.shop, done.lines, done.paid, done.usedCard);
+      const checks = checksFrom(done.shop, done.lines, done.paid, done.usedCard, done.swaps);
       if (checks.length) {
         await saveChecks(checks);
         // Saved either way; prices catch up next time if this can't load.
@@ -367,7 +396,7 @@ function Planner({ recipes }: { recipes: Recipe[] }) {
   const stepAt = STEPS.findIndex(({ id }) => id === view);
   const inSteps = stepAt >= 0;
   const needsPick = plan.dinners.length === 0 || stale;
-  const changes = shopped ? Object.keys(shopped.paid).length : 0;
+  const changes = shopped ? new Set([...Object.keys(shopped.paid), ...Object.keys(shopped.swaps)]).size : 0;
   const waiting = prices.progress !== null;
 
   /** The one main action of each screen. */
@@ -549,12 +578,12 @@ function Planner({ recipes }: { recipes: Recipe[] }) {
                 if (pence !== null) setRules({ budgetPence: pence });
               }}
             >
-              <PricesCard {...prices} onUpdate={() => void prices.update()} />
+              <PricesCard {...prices} onUpdate={() => void prices.update()} onForgot={prices.reload} />
             </BudgetStep>
           ) : view === "food" ? (
             <div className="space-y-7">
               <FoodStep rules={rules} matches={allowed.length} noTime={noTime} onRules={setRules} />
-              {!priced ? <PricesCard {...prices} onUpdate={() => void prices.update()} /> : null}
+              {!priced ? <PricesCard {...prices} onUpdate={() => void prices.update()} onForgot={prices.reload} /> : null}
             </div>
           ) : view === "dinners" ? (
             <DinnersStep

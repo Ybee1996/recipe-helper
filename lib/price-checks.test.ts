@@ -12,9 +12,9 @@ const list: PricedIngredient[] = [
   { key: "Dill", unit: "g", keeps: false, estimate: "typical price", packs: [{ name: "Dill", size: 20, pence: 65 }] },
 ];
 const check = (over: Partial<PriceCheck>): PriceCheck => ({
-  shop: "aldi", item: "Rice", pack: "Shop Rice 500g", size: 500, pence: 110, shown: 90, at: "2027-01-03T12:00:00Z", ...over,
+  shop: "aldi", item: "Rice", pack: "Shop Rice 500g", size: 500, pence: 110, shown: 90, guess: false, insteadOf: null, standard: null, at: "2027-01-03T12:00:00Z", ...over,
 });
-const rice = (checks: PriceCheck[], from = list) => applyChecks(from, checks, "aldi", NOW)[0].packs[0];
+const rice = (checks: PriceCheck[], from = list) => applyChecks(from, checks, "aldi", { now: NOW })[0].packs[0];
 
 test("a paid price is used until the online price moves or it gets old", () => {
   assert.equal(rice([check({})]).pence, 110);
@@ -25,7 +25,7 @@ test("a paid price is used until the online price moves or it gets old", () => {
 
 test("a paid price replaces an estimate for good", () => {
   const dill = check({ item: "Dill", pack: "Dill", size: 20, pence: 52, shown: 65, at: "2026-01-01T12:00:00Z" });
-  const [, after] = applyChecks(list, [dill], "aldi", NOW);
+  const [, after] = applyChecks(list, [dill], "aldi", { now: NOW });
   assert.equal(after.estimate, undefined);
   assert.equal(after.packs[0].pence, 52);
 });
@@ -43,7 +43,7 @@ test("only changes need typing, and guesses come first", () => {
 });
 
 test("checking again after a correction still compares with the online price", () => {
-  const mine = applyChecks(list, [check({})], "aldi", NOW);
+  const mine = applyChecks(list, [check({})], "aldi", { now: NOW });
   const lines = shoppedLines(priceBasket([{ name: "Rice", qty: "100g" }], mine), list);
   const [again] = checksFrom("aldi", lines, {}, false);
   assert.equal(again.pence, 110);
@@ -65,7 +65,7 @@ test("an address opens its step only once the plan has got that far", () => {
 });
 
 test("last week's plan makes way, keeping the choices and the price check", () => {
-  const shopped = { shop: "aldi" as const, lines: shoppedLines(priceBasket([{ name: "Dill", qty: "1g" }], list), list), paid: { 0: null }, usedCard: false, checked: false };
+  const shopped = { shop: "aldi" as const, lines: shoppedLines(priceBasket([{ name: "Dill", qty: "1g" }], list), list), paid: { 0: null }, swaps: {}, usedCard: false, checked: false };
   const plan = parsePlan(JSON.stringify({ ...NEW_PLAN, shop: "aldi", upToDate: true, shopped, dinners: [{ id: "a", serves: 2 }], saved: [{ recipeId: "a", cookDate: "2027-01-03" }] }));
   assert.deepEqual(plan.shopped, shopped);
   assert.equal(dropFinished(plan, "2027-01-03"), plan);

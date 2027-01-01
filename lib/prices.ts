@@ -27,9 +27,11 @@ export type ShopId = (typeof SHOPS)[number]["id"];
 
 /** A shop's prices as published, and with what the household paid on top. */
 export function shopPrices(snapshot: PriceSnapshot | null, shop: ShopId, standards: readonly Standard[] = []) {
-  const all = snapshot?.shops?.[SHOPS.find(({ id }) => id === shop)!.prices] ?? null;
+  const source = SHOPS.find(({ id }) => id === shop)!.prices;
+  const borrowed = source !== shop;
+  const all = snapshot?.shops?.[source] ?? null;
   const online = all && applyStandards(all, standards);
-  return online && { online, prices: applyChecks(online, snapshot?.checks ?? [], shop) };
+  return online && { online, borrowed, prices: applyChecks(online, snapshot?.checks ?? [], shop, { borrowed }) };
 }
 
 /** Remember what was paid. Needs a connection. */
@@ -40,6 +42,16 @@ export async function saveChecks(checks: Omit<PriceCheck, "at">[]): Promise<void
     body: JSON.stringify({ checks }),
   });
   if (!res.ok) throw new Error("Couldn’t save your prices. Try again in a moment.");
+}
+
+/** Forget one paid price. Needs a connection. */
+export async function forgetPrice({ shop, item, pack }: PriceCheck): Promise<void> {
+  const res = await onlineFetch("/api/prices/checks", {
+    method: "DELETE",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ shop, item, pack }),
+  });
+  if (!res.ok) throw new Error("Couldn’t remove that. Try again in a moment.");
 }
 
 function parseSnapshot(value: unknown): PriceSnapshot | null {

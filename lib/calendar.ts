@@ -10,6 +10,10 @@ export interface CalendarEntry {
   title: string;
   imageUrl?: string | null;
   imageFocus?: ImageFocus | null;
+  /** Portions to cook, when a plan set it. */
+  serves?: number | null;
+  /** True when it was cooked on an earlier evening. */
+  leftovers?: boolean;
 }
 
 export interface CalendarRecipeOption {
@@ -80,7 +84,9 @@ export function isCalendarEntry(value: unknown): value is CalendarEntry {
     (entry.imageUrl === undefined ||
       entry.imageUrl === null ||
       typeof entry.imageUrl === "string") &&
-    isOptionalFocus(entry.imageFocus)
+    isOptionalFocus(entry.imageFocus) &&
+    (entry.serves == null || (Number.isInteger(entry.serves) && entry.serves > 0 && entry.serves <= 50)) &&
+    (entry.leftovers === undefined || typeof entry.leftovers === "boolean")
   );
 }
 
@@ -294,6 +300,8 @@ export function newCalendarEntry(
     title: input.title,
     imageUrl: input.imageUrl ?? null,
     imageFocus: input.imageFocus ?? null,
+    serves: input.serves ?? null,
+    leftovers: input.leftovers ?? false,
   };
 }
 

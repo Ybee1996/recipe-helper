@@ -453,6 +453,14 @@ export function priceList(shop: PriceShop, products: readonly ShopProduct[]): Pr
       .map(({ product, core }) => ({ product, core: plainer(core) }));
   const pools: Record<Quality, Cored[]> = { organic: better("organic"), free_range: better("free_range") };
 
+  const ordinary = cores.filter(({ product }) => !meets(product.name, "organic"));
+  /** A shop whose only listing is organic surely sells a cheaper one too. */
+  const ordinaryStand = (rule: Rule, packs: readonly Pack[]) => {
+    if (!packs.length || !packs.every(({ name }) => meets(name, "organic"))) return null;
+    const stand = otherShops(packsFor(rule, ordinary));
+    return stand && stand.pence / stand.size < packs[0].pence / packs[0].size ? stand : null;
+  };
+
   const version = (rule: Rule, quality: Quality) => {
     const byShop = packsFor(rule, pools[quality]);
     const own = byShop.get(shop);
@@ -470,8 +478,9 @@ export function priceList(shop: PriceShop, products: readonly ShopProduct[]): Pr
     const byShop = packsFor(rule, cores);
     let packs = byShop.get(shop) ?? [];
     let estimate: PricedIngredient["estimate"];
-    if (!packs.length && !rule.staple) {
-      const stand = otherShops(byShop);
+    const plain = ordinaryStand(rule, packs);
+    if ((!packs.length || plain) && !rule.staple) {
+      const stand = plain ?? otherShops(byShop);
       if (stand) {
         packs = [{ name: rule.key, size: stand.size, pence: stand.pence }];
         estimate = "other shops";

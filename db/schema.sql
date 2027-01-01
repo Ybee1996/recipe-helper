@@ -31,6 +31,9 @@ CREATE TABLE IF NOT EXISTS calendar_entries (
   recipe_id text NOT NULL,
   cook_date date NOT NULL,
   created_at timestamptz NOT NULL DEFAULT now(),
+  -- portions to cook, when a plan set it
+  serves integer,
+  leftovers boolean NOT NULL DEFAULT false,
   UNIQUE (recipe_id, cook_date)
 );
 
@@ -59,5 +62,11 @@ CREATE TABLE IF NOT EXISTS price_checks (
   pence integer NOT NULL,
   shown integer NOT NULL,
   checked_at timestamptz NOT NULL DEFAULT now(),
+  -- shown was a guess, not the shop's own price
+  guess boolean NOT NULL DEFAULT false,
+  -- the suggested pack this was bought in place of
+  instead_of text,
+  -- free_range or organic
+  standard text,
   PRIMARY KEY (shop, item, pack)
 );

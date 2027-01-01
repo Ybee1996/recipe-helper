@@ -18,8 +18,11 @@ import {
   plural,
   pounds,
 } from "@/components/PlanControls";
+import { LearnedPrices } from "@/components/LearnedPrices";
 import { useCategories } from "@/components/CategoriesProvider";
 import type { Basket } from "@/lib/basket";
+import { cookMinutes } from "@/lib/cook-time";
+import { recipeLink } from "@/lib/recipe-link";
 import { formatDayHeading, toCalendarDate, todayDate } from "@/lib/calendar";
 import { budgetStatus, eveningsFor, type PlanItem, type PlanRules } from "@/lib/planner";
 import { cheapestShop, compareShops, mostlyGuessed, totalFor } from "@/lib/compare-shops";
@@ -106,11 +109,13 @@ export function PricesCard({
   error,
   progress,
   onUpdate,
+  onForgot,
 }: {
   snapshot: PriceSnapshot | null;
   error: string | null;
   progress: number | null;
   onUpdate: () => void;
+  onForgot: () => Promise<void>;
 }) {
   const updated = snapshot?.updated;
   const old = updated ? Date.now() - +new Date(updated) > OLD_PRICES_DAYS * 86_400_000 : false;
@@ -159,6 +164,7 @@ export function PricesCard({
           {error}
         </p>
       ) : null}
+      <LearnedPrices checks={snapshot?.checks ?? []} onForgot={onForgot} />
     </section>
   );
 }
@@ -273,7 +279,8 @@ export function FoodStep({
         {matches ? `${plural(matches, "recipe")} to choose from` : "No recipes match. Try fewer choices."}
         {noTime > 0 ? (
           <span className="block text-sm font-normal">
-            {noTime} {noTime === 1 ? "has" : "have"} no cooking time, so may take longer
+            {noTime === 1 ? "1 cooking time is" : `${noTime} cooking times are`} estimated from the method. Edit a recipe to set
+            its real time.
           </span>
         ) : null}
       </p>
@@ -464,7 +471,11 @@ export function DinnersStep({
               <div className="min-w-0 flex-1">
                 <p className="text-sm font-semibold text-[var(--muted)]">
                   {formatDayHeading(dates[0])}
-                  {recipe.cookTimeMin ? ` · ${recipe.cookTimeMin} min` : ""}
+                  {recipe.cookTimeMin
+                    ? ` · ${recipe.cookTimeMin} min`
+                    : cookMinutes(recipe)
+                      ? ` · about ${cookMinutes(recipe)} min`
+                      : ""}
                 </p>
                 <h2 className="line-clamp-2 font-semibold leading-snug">{recipe.title}</h2>
                 <p className="mt-0.5 text-sm text-[var(--muted)]">
@@ -551,7 +562,7 @@ export function DinnersStep({
               />
             </div>
             <div className="mt-3 flex flex-col gap-2">
-              <Link href={`/recipe/${meal.recipe.id}`} className={QUIET_BUTTON}>
+              <Link href={recipeLink(meal.recipe.id, meal.serves)} className={QUIET_BUTTON}>
                 View recipe
               </Link>
               <button
@@ -784,9 +795,9 @@ export function DoneScreen({
         </section>
       ) : null}
       <ol className={`divide-y divide-[var(--line)] overflow-hidden ${CARD}`}>
-        {meals.map(({ recipe, dates }) => (
+        {meals.map(({ recipe, serves, dates }) => (
           <li key={recipe.id}>
-            <Link href={`/recipe/${recipe.id}`} className={`flex items-center gap-3 p-3 ${FOCUS} ring-inset`}>
+            <Link href={recipeLink(recipe.id, serves)} className={`flex items-center gap-3 p-3 ${FOCUS} ring-inset`}>
               <Thumb recipe={recipe} className="size-14 rounded-xl" />
               <span className="min-w-0">
                 <span className="block text-sm text-[var(--muted)]">

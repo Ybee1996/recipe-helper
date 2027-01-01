@@ -57,7 +57,7 @@ test("a pack that doesn't say how many it holds isn't priced as one", () => {
 });
 
 test("a price paid for one version isn't used for the other", () => {
-  const paid = { shop: "aldi", item: "Chicken breast", pack: "Free range chicken breast", size: 400, pence: 700, shown: 800, at: "2027-01-01T00:00:00Z" };
+  const paid = { shop: "aldi", item: "Chicken breast", pack: "Free range chicken breast", size: 400, pence: 700, shown: 800, guess: true, insteadOf: null, standard: "free_range" as const, at: "2027-01-01T00:00:00Z" };
   const at = (standards: Standard[], list = products) =>
     applyChecks(applyStandards(priceList("aldi", list), standards), [paid], "aldi").find((i) => i.key === "Chicken breast")!.packs[0].pence;
   assert.equal(at(["free_range"]), 700);

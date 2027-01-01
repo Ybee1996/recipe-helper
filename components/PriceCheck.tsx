@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { CARD, DISPLAY_FONT, FOCUS, MoneyInput, pounds } from "@/components/PlanControls";
+import { SwapSheet } from "@/components/SwapSheet";
 import { useShoppingList } from "@/components/ShoppingListProvider";
 import { expectedPence } from "@/lib/price-checks";
 import { SHOPS } from "@/lib/prices";
@@ -65,13 +66,17 @@ export function PriceCheck({
       else next.delete(i);
       return next;
     });
+  const [swapping, setSwapping] = useState<number | null>(null);
   const guesses = shopped.lines.filter((line) => line.estimate).length;
   const row = (line: Shopped["lines"][number], i: number) => {
     const bought = shopped.paid[i] !== null;
     const expected = expectedPence(line, shopped.usedCard);
-    const changed = bought && shopped.paid[i] !== undefined;
+    const swap = bought ? shopped.swaps[i] : undefined;
+    const changed = bought && (shopped.paid[i] !== undefined || swap !== undefined);
+    const count = (swap ?? line).count;
     return (
-      <li key={i} className={`flex items-center gap-3 px-4 py-2.5 ${changed ? "bg-[var(--plan-soft)]/50" : ""}`}>
+      <li key={i} className={`px-4 py-2.5 ${changed ? "bg-[var(--plan-soft)]/50" : ""}`}>
+        <div className="flex items-center gap-3">
         <label className="flex min-h-12 min-w-0 flex-1 cursor-pointer items-center gap-3">
           <input
             type="checkbox"
@@ -86,7 +91,7 @@ export function PriceCheck({
           <span className="min-w-0">
             <span className={`block font-semibold ${bought ? "" : "text-[var(--muted)]"}`}>{withQuality(line.item, line.standard)}</span>
             <span className="line-clamp-2 text-xs text-[var(--muted)]">
-              {!bought ? "Didn’t buy this" : `${line.count > 1 ? `${line.count} × ` : ""}${line.pack === withQuality(line.item, line.standard) ? "Price was a guess" : line.pack}`}
+              {!bought ? "Didn’t buy this" : `${count > 1 ? `${count} × ` : ""}${swap ? swap.name : line.pack === withQuality(line.item, line.standard) ? "Price was a guess" : line.pack}`}
             </span>
             {bad.has(i) ? (
               <span className="block text-xs font-semibold text-[var(--danger)]">Enter a price, like 1.45</span>
@@ -97,11 +102,11 @@ export function PriceCheck({
         </label>
         <span className="shrink-0 text-center">
           <MoneyInput
-            key={String(bought)}
+            key={`${bought} ${swap?.name} ${swap?.count}`}
             pence={paidPence(shopped, i) || expected}
             disabled={!bought}
             invalid={bad.has(i)}
-            label={`Paid for ${line.count > 1 ? `all ${line.count} ` : ""}${withQuality(line.item, line.standard)}, in pounds`}
+            label={`Paid for ${count > 1 ? `all ${count} ` : ""}${withQuality(line.item, line.standard)}, in pounds`}
             enterKeyHint="next"
             onChange={(pence) => {
               mark(i, pence === null);
@@ -109,8 +114,20 @@ export function PriceCheck({
             }}
             className="w-24"
           />
-          {line.count > 1 ? <span className="block text-xs text-[var(--muted)]">for {line.count}</span> : null}
+          {count > 1 ? <span className="block text-xs text-[var(--muted)]">for {count}</span> : null}
         </span>
+        </div>
+        {bought && line.unit ? (
+          <button
+            type="button"
+            aria-haspopup="dialog"
+            aria-label={`${swap ? "Change what" : "Bought a different"} ${withQuality(line.item, line.standard)}${swap ? " you bought" : ""}`}
+            onClick={() => setSwapping(i)}
+            className={`ml-9 min-h-11 text-sm font-semibold text-[var(--plan)] underline underline-offset-4 ${FOCUS}`}
+          >
+            {swap ? "Change" : "Bought a different one?"}
+          </button>
+        ) : null}
       </li>
     );
   };
@@ -154,10 +171,33 @@ export function PriceCheck({
       {group("Check these first", "These were estimates, so they’re the likeliest to be wrong.", 0, guesses)}
       {group(
         guesses ? "Everything else" : "What you bought",
-        "Untick anything you didn’t buy, or bought in a different size.",
+        "Untick anything you didn’t buy.",
         guesses,
         shopped.lines.length,
       )}
+      {swapping !== null ? (
+        <SwapSheet
+          line={shopped.lines[swapping]}
+          swap={shopped.swaps[swapping]}
+          paid={paidPence(shopped, swapping)}
+          onClose={() => setSwapping(null)}
+          onSave={(swap, pence) => {
+            mark(swapping, false);
+            onChange({
+              ...shopped,
+              swaps: { ...shopped.swaps, [swapping]: swap },
+              paid: { ...shopped.paid, [swapping]: pence },
+            });
+            setSwapping(null);
+          }}
+          onClear={() => {
+            const { [swapping]: _swap, ...swaps } = shopped.swaps;
+            const { [swapping]: _paid, ...paid } = shopped.paid;
+            onChange({ ...shopped, swaps, paid });
+            setSwapping(null);
+          }}
+        />
+      ) : null}
     </div>
   );
 }

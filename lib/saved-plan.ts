@@ -1,6 +1,6 @@
 import { isCalendarDate } from "./calendar";
 import type { BuyChoices, PlanRules } from "./planner";
-import type { ShoppedLine } from "./price-checks";
+import type { ShoppedLine, Swap } from "./price-checks";
 import { SHOPS, type ShopId } from "./prices";
 import { STANDARDS } from "./standards";
 import { DIETARY_FILTERS, isProtein } from "./types";
@@ -33,6 +33,8 @@ export interface Shopped {
   lines: ShoppedLine[];
   /** Line totals changed so far, or null for "didn't buy it", by line. */
   paid: Record<number, number | null>;
+  /** Bought in place of what was suggested, by line. */
+  swaps: Record<number, Swap>;
   usedCard: boolean;
   checked: boolean;
 }
@@ -87,6 +89,11 @@ function parseShopped(value: unknown): Shopped | null {
     lines: shopped.lines,
     paid: Object.fromEntries(
       Object.entries(shopped.paid ?? {}).filter(([, pence]) => pence === null || Number.isInteger(pence)),
+    ),
+    swaps: Object.fromEntries(
+      Object.entries(shopped.swaps ?? {}).filter(
+        ([, swap]) => typeof swap?.name === "string" && swap.name && swap.size > 0 && swap.count > 0,
+      ),
     ),
     usedCard: shopped.usedCard === true,
     checked: shopped.checked === true,

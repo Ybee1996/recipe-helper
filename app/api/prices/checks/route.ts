@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import type { PriceCheck } from "@/lib/price-checks";
-import { storeChecks } from "@/lib/price-store";
+import { forgetCheck, storeChecks } from "@/lib/price-store";
 import { SHOPS } from "@/lib/prices";
 
 export const dynamic = "force-dynamic";
@@ -18,7 +18,10 @@ function isCheck(value: unknown): value is Omit<PriceCheck, "at"> {
     Number.isFinite(check.size) &&
     check.size > 0 &&
     pence(check.pence) &&
-    pence(check.shown)
+    pence(check.shown) &&
+    typeof check.guess === "boolean" &&
+    (check.insteadOf === null || text(check.insteadOf)) &&
+    (check.standard === null || check.standard === "free_range" || check.standard === "organic")
   );
 }
 
@@ -29,5 +32,15 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "Invalid request" }, { status: 400 });
   }
   await storeChecks(checks);
+  return NextResponse.json({ ok: true });
+}
+
+export async function DELETE(req: Request) {
+  const body = (await req.json().catch(() => null)) as { shop?: unknown; item?: unknown; pack?: unknown } | null;
+  const { shop, item, pack } = body ?? {};
+  if (!SHOPS.some(({ id }) => id === shop) || !text(item) || !text(pack)) {
+    return NextResponse.json({ error: "Invalid request" }, { status: 400 });
+  }
+  await forgetCheck({ shop: shop as string, item: item as string, pack: pack as string });
   return NextResponse.json({ ok: true });
 }

@@ -42,7 +42,7 @@ test("says when estimates could change which is cheapest", () => {
 });
 
 test("Lidl is never called cheapest on borrowed prices", () => {
-  const paid = { ...snapshot, checks: [{ shop: "lidl", item: "Rice", pack: "Rice", size: 500, pence: 100, shown: 150, at: new Date().toISOString() }] };
+  const paid = { ...snapshot, checks: [{ shop: "lidl", item: "Rice", pack: "Rice", size: 500, pence: 100, shown: 150, guess: true, insteadOf: null, standard: null, at: new Date().toISOString() }] };
   const totals = compareShops(items, paid);
   assert.equal(totals[0].id, "lidl");
   assert.equal(cheapestShop(totals)!.shop.id, "aldi");

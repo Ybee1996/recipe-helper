@@ -156,3 +156,14 @@ test("a damaged saved plan falls back to the defaults", () => {
   assert.deepEqual(parsePlan("{oops"), NEW_PLAN);
   assert.deepEqual(parsePlan('{"shop":"asda","rules":{"people":99},"dinners":[3]}'), NEW_PLAN);
 });
+
+test("within budget, a cheaper dinner isn't picked every time", () => {
+  const cheap = recipe("cheap", [["Pork Mince", "240g"]]);
+  const dearer = recipe("dearer", [["Beef Mince", "240g"]]);
+  const first = (recent: Record<string, number> = {}) =>
+    Array.from({ length: 40 }, (_, seed) => buildPlan({ recipes: [cheap, dearer], rules: { ...rules, budgetPence: 5000 }, prices, seed, keep: [null], recent })[0].id);
+  const often = first().filter((id) => id === "dearer").length;
+  assert.ok(often > 10 && often < 30, String(often));
+  assert.ok(first({ cheap: 3 }).every((id) => id === "dearer"), "had last week");
+  assert.ok(first({ cheap: 100 }).includes("cheap"), "long enough ago");
+});

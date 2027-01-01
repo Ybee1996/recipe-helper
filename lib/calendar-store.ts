@@ -14,6 +14,8 @@ type CalendarRow = {
   id: string;
   recipe_id: string;
   cook_date: unknown;
+  serves: number | null;
+  leftovers: boolean;
   title: string;
   overlay: unknown;
   data: unknown;
@@ -39,6 +41,12 @@ async function ensureCalendarTable() {
       created_at timestamptz NOT NULL DEFAULT now(),
       UNIQUE (recipe_id, cook_date)
     )
+  `;
+  // Added after the first version of the table.
+  await sql`
+    ALTER TABLE calendar_entries
+      ADD COLUMN IF NOT EXISTS serves integer,
+      ADD COLUMN IF NOT EXISTS leftovers boolean NOT NULL DEFAULT false
   `;
   await sql`ALTER TABLE recipes ADD COLUMN IF NOT EXISTS archived_at timestamptz`;
   tableReady = true;
@@ -70,6 +78,8 @@ function rowToEntry(row: CalendarRow): CalendarEntry | null {
     cookDate,
     title: row.title,
     ...imageFromRecipe(row.overlay, row.data),
+    serves: row.serves,
+    leftovers: row.leftovers,
   };
 }
 
@@ -98,7 +108,7 @@ export async function loadCalendarEntries(): Promise<CalendarEntry[]> {
   const sql = getSql();
   const rows = (await sql`
     SELECT e.id, e.recipe_id, to_char(e.cook_date, 'YYYY-MM-DD') AS cook_date,
-           r.title, r.overlay, r.data
+           e.serves, e.leftovers, r.title, r.overlay, r.data
     FROM calendar_entries e
     JOIN recipes r ON r.id = e.recipe_id
     WHERE r.archived_at IS NULL
@@ -141,11 +151,13 @@ export async function applyCalendarOp(op: CalendarOp): Promise<{
       if (!existing[0]) break;
       // to_date() keeps the civil day as text so session/server TZ cannot shift it.
       await sql`
-        INSERT INTO calendar_entries (id, recipe_id, cook_date)
+        INSERT INTO calendar_entries (id, recipe_id, cook_date, serves, leftovers)
         VALUES (
           ${op.entry.id},
           ${op.entry.recipeId},
-          to_date(${op.entry.cookDate}, 'YYYY-MM-DD')
+          to_date(${op.entry.cookDate}, 'YYYY-MM-DD'),
+          ${op.entry.serves ?? null},
+          ${op.entry.leftovers ?? false}
         )
         ON CONFLICT (recipe_id, cook_date) DO NOTHING
       `;

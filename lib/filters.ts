@@ -66,6 +66,8 @@ export function displayQty(
   if (baseServings != null) {
     return scaledQtyForServings(ingredient.qty2, baseServings, servings);
   }
+  // Cards print amounts for 2, 3 and 4; a plan can ask for others.
+  if (servings < 2 || servings > 4) return scaledQtyForServings(ingredient.qty2, 2, servings);
   return qtyForServings(ingredient, servings as 2 | 3 | 4);
 }
 
