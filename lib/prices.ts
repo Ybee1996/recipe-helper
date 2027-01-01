@@ -1,4 +1,5 @@
 import type { PricedIngredient } from "./basket";
+import { applyChecks, type PriceCheck } from "./price-checks";
 import type { PriceShop } from "./price-source";
 import { readLocal, writeLocal } from "./local-db";
 import { onlineFetch } from "./online-fetch";
@@ -7,6 +8,8 @@ export type PriceSnapshot = {
   /** When the oldest price in use was read. */
   updated: string | null;
   shops: Record<PriceShop, PricedIngredient[]> | null;
+  /** Prices the household paid. Missing in copies saved before these existed. */
+  checks?: PriceCheck[];
 };
 
 export type RefreshStep = { total: number; remaining: number; failed: string[] };
@@ -20,6 +23,22 @@ export const SHOPS = [
   { id: "waitrose", label: "Waitrose", prices: "waitrose", card: null },
 ] as const satisfies readonly { id: string; label: string; prices: PriceShop; card: string | null }[];
 export type ShopId = (typeof SHOPS)[number]["id"];
+
+/** A shop's prices as published, and with what the household paid on top. */
+export function shopPrices(snapshot: PriceSnapshot | null, shop: ShopId) {
+  const online = snapshot?.shops?.[SHOPS.find(({ id }) => id === shop)!.prices] ?? null;
+  return online && { online, prices: applyChecks(online, snapshot?.checks ?? [], shop) };
+}
+
+/** Remember what was paid. Needs a connection. */
+export async function saveChecks(checks: Omit<PriceCheck, "at">[]): Promise<void> {
+  const res = await onlineFetch("/api/prices/checks", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ checks }),
+  });
+  if (!res.ok) throw new Error("Couldn’t save your prices. Try again in a moment.");
+}
 
 function parseSnapshot(value: unknown): PriceSnapshot | null {
   const snapshot = value as PriceSnapshot | null;

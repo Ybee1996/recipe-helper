@@ -50,3 +50,14 @@ CREATE TABLE IF NOT EXISTS price_pages (
   products jsonb NOT NULL,
   fetched_at timestamptz NOT NULL DEFAULT now()
 );
+
+CREATE TABLE IF NOT EXISTS price_checks (
+  shop text NOT NULL,
+  item text NOT NULL,
+  pack text NOT NULL,
+  size double precision NOT NULL,
+  pence integer NOT NULL,
+  shown integer NOT NULL,
+  checked_at timestamptz NOT NULL DEFAULT now(),
+  PRIMARY KEY (shop, item, pack)
+);

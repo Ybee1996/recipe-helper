@@ -14,6 +14,8 @@ export interface Pack {
   /** Price with the shop's loyalty card, when lower. */
   cardPence?: number;
   note?: string;
+  /** When the household last paid this price. */
+  checkedAt?: string;
 }
 
 export interface PricedIngredient {

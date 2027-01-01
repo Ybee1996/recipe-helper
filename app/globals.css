@@ -110,6 +110,43 @@ a:active,
   scrollbar-width: none;
 }
 
+/* A step-by-step task takes the whole phone screen: no tab bar, and floating
+   timers sit above its action bar instead. */
+@media (width < 64rem) {
+  html:has([data-full-flow]) {
+    --tabbar-space: calc(9rem + env(safe-area-inset-bottom));
+  }
+  html:has([data-full-flow]) [data-tab-bar] {
+    display: none;
+  }
+}
+
+html:has(dialog[open]) {
+  overflow: hidden;
+}
+
+@keyframes step-in {
+  from {
+    opacity: 0;
+    transform: translateX(var(--step-from));
+  }
+}
+
+@keyframes sheet-in {
+  from {
+    transform: translateY(100%);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .step-in {
+    animation: step-in 0.28s cubic-bezier(0.32, 0.72, 0, 1);
+  }
+  .plan-sheet {
+    animation: sheet-in 0.3s cubic-bezier(0.32, 0.72, 0, 1);
+  }
+}
+
 @keyframes hold-pop {
   from {
     opacity: 0;

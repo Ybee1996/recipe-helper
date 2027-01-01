@@ -1,5 +1,6 @@
 import { getSql } from "./db";
 import { priceList } from "./price-catalogue";
+import type { PriceCheck } from "./price-checks";
 import { PRICE_PAGES, pricePageUrl } from "./price-pages";
 import { PRICE_SHOPS, parsePricePage, type ShopProduct } from "./price-source";
 import type { PriceSnapshot, RefreshStep } from "./prices";
@@ -23,7 +24,43 @@ async function ensureTable() {
       fetched_at timestamptz NOT NULL DEFAULT now()
     )
   `;
+  await getSql()`
+    CREATE TABLE IF NOT EXISTS price_checks (
+      shop text NOT NULL,
+      item text NOT NULL,
+      pack text NOT NULL,
+      size double precision NOT NULL,
+      pence integer NOT NULL,
+      shown integer NOT NULL,
+      checked_at timestamptz NOT NULL DEFAULT now(),
+      PRIMARY KEY (shop, item, pack)
+    )
+  `;
   tableReady = true;
+}
+
+async function loadChecks(): Promise<PriceCheck[]> {
+  const rows = (await getSql()`
+    SELECT shop, item, pack, size, pence, shown, checked_at FROM price_checks
+  `) as (Omit<PriceCheck, "at"> & { checked_at: string | Date })[];
+  return rows.map(({ checked_at, ...row }) => ({
+    ...row,
+    size: Number(row.size),
+    at: new Date(checked_at).toISOString(),
+  }));
+}
+
+/** Keep the latest price paid for each pack. */
+export async function storeChecks(checks: readonly Omit<PriceCheck, "at">[]): Promise<void> {
+  await ensureTable();
+  await getSql()`
+    INSERT INTO price_checks (shop, item, pack, size, pence, shown)
+    SELECT DISTINCT ON (shop, item, pack) shop, item, pack, size, pence, shown
+    FROM jsonb_to_recordset(${JSON.stringify(checks)}::jsonb)
+      AS c(shop text, item text, pack text, size double precision, pence integer, shown integer)
+    ON CONFLICT (shop, item, pack) DO UPDATE
+    SET size = EXCLUDED.size, pence = EXCLUDED.pence, shown = EXCLUDED.shown, checked_at = now()
+  `;
 }
 
 export async function loadPrices(): Promise<PriceSnapshot> {
@@ -43,6 +80,7 @@ export async function loadPrices(): Promise<PriceSnapshot> {
   const all = [...products.values()];
   return {
     updated: new Date(oldest).toISOString(),
+    checks: await loadChecks(),
     shops: Object.fromEntries(
       PRICE_SHOPS.map((shop) => [shop, priceList(shop, all)]),
     ) as PriceSnapshot["shops"],

@@ -1,21 +1,26 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
+import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { useCalendar } from "@/components/CalendarProvider";
-import { useCategories } from "@/components/CategoriesProvider";
 import { LoadProblem } from "@/components/LoadProblem";
+import { DISPLAY_FONT, FOCUS, Icon, MAIN_BUTTON, pounds } from "@/components/PlanControls";
+import {
+  CostLine,
+  DinnersStep,
+  DoneScreen,
+  FoodStep,
+  ListStep,
+  PeopleStep,
+  PricesCard,
+  ShopStep,
+} from "@/components/PlanSteps";
+import { PriceCheck, paidTotal } from "@/components/PriceCheck";
 import { useShoppingList } from "@/components/ShoppingListProvider";
-import { Spinner } from "@/components/Spinner";
+import { addDays, parseCalendarDate, toCalendarDate, todayDate } from "@/lib/calendar";
+import { STEPS, canOpen, viewFor, type PlanView } from "@/lib/plan-steps";
 import {
-  addDays,
-  formatDayHeading,
-  parseCalendarDate,
-  toCalendarDate,
-  todayDate,
-} from "@/lib/calendar";
-import {
-  budgetStatus,
   buildPlan,
   eligibleRecipes,
   eveningsFor,
@@ -24,85 +29,48 @@ import {
   planBasket,
   planItems,
 } from "@/lib/planner";
-import { SHOPS, fetchPrices, updatePrices, type PriceSnapshot } from "@/lib/prices";
+import { checksFrom, shoppedLines } from "@/lib/price-checks";
+import { SHOPS, fetchPrices, saveChecks, shopPrices, updatePrices, type PriceSnapshot } from "@/lib/prices";
 import {
-  MAX_NIGHTS,
-  MAX_PEOPLE,
-  MAX_SERVES,
   NEW_PLAN,
   PLAN_KEY,
+  PLAN_LIST_SOURCE,
+  choicesKey,
+  dropFinished,
   parsePlan,
   type SavedPlan,
+  type Shopped,
 } from "@/lib/saved-plan";
-import { PROTEIN_FILTERS, proteinLabel, type DietaryFilter, type Recipe } from "@/lib/types";
+import type { Recipe } from "@/lib/types";
 import { useRecipes } from "@/lib/use-recipes";
 
-const DISPLAY_FONT = "var(--font-display), Georgia, serif";
-/** Marks this plan's shopping list items, so saving again replaces them. */
-const LIST_SOURCE = "meal-plan";
-const OLD_PRICES_DAYS = 8;
-
-const DIETS: { id: DietaryFilter; label: string }[] = [
-  { id: "high_protein", label: "High protein" },
-  { id: "dairy_free", label: "Dairy free" },
-  { id: "gluten_free", label: "Gluten free" },
-  { id: "nut_free", label: "Nut free" },
-];
-
-const FOCUS =
-  "outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] focus-visible:ring-offset-1";
-const FIELD = `min-h-11 w-full rounded-xl border border-[var(--line)] bg-[var(--paper)] px-3 text-base ${FOCUS}`;
-const CARD = "rounded-2xl border border-[var(--line)] bg-[var(--card)] p-4";
-const MAIN_BUTTON = `min-h-12 rounded-full bg-[var(--accent)] px-5 text-sm font-semibold text-white disabled:opacity-50 ${FOCUS}`;
-const QUIET_BUTTON = `min-h-11 rounded-full border border-[var(--line)] px-4 text-sm font-semibold text-[var(--ink)] disabled:opacity-50 ${FOCUS}`;
-
-const pounds = (pence: number) => `£${(pence / 100).toFixed(2)}`;
 const newSeed = () => Math.floor(Math.random() * 2 ** 31);
-const range = (to: number) => Array.from({ length: to }, (_, i) => i + 1);
+
+const TITLES: Record<PlanView, { title: string; intro?: string }> = {
+  people: { title: "Who’s eating?", intro: "Cook extra and the leftovers cover another evening." },
+  shop: { title: "Budget and shop" },
+  food: { title: "What do you fancy?" },
+  dinners: { title: "Your dinners", intro: "Swap anything you don’t fancy. Keep the ones you do." },
+  list: { title: "What do you need?", intro: "Untick anything you’ve already got." },
+  done: { title: "You’re all set", intro: "Your dinners are on the calendar and your shopping list is ready." },
+  check: {
+    title: "What did you pay?",
+    intro: "Only change what was different. Anything you leave counts as right.",
+  },
+};
+
+const order = (view: PlanView) => [...STEPS.map(({ id }) => id), "done", "check"].indexOf(view);
 
 export function PlanScreen() {
   const { recipes } = useRecipes();
   if (!recipes) return <LoadProblem />;
-  return <Planner recipes={recipes} />;
-}
-
-function Chips<T extends string>({
-  legend,
-  options,
-  chosen,
-  onChange,
-}: {
-  legend: string;
-  options: { id: T; label: string }[];
-  chosen: readonly T[];
-  onChange: (next: T[]) => void;
-}) {
   return (
-    <fieldset className="mt-4">
-      <legend className="text-sm font-semibold">{legend}</legend>
-      <div className="mt-2 flex flex-wrap gap-2">
-        {options.map(({ id, label }) => {
-          const on = chosen.includes(id);
-          return (
-            <button
-              key={id}
-              type="button"
-              aria-pressed={on}
-              onClick={() => onChange(on ? chosen.filter((other) => other !== id) : [...chosen, id])}
-              className={`min-h-11 rounded-full px-4 text-sm font-semibold ${FOCUS} ${
-                on ? "bg-[var(--ink)] text-[var(--paper)]" : "bg-[var(--chip)] text-[var(--muted)]"
-              }`}
-            >
-              {label}
-            </button>
-          );
-        })}
-      </div>
-    </fieldset>
+    <Suspense fallback={null}>
+      <Planner recipes={recipes} />
+    </Suspense>
   );
 }
 
-/** Loads prices, and says how old they are. */
 function usePrices() {
   const [snapshot, setSnapshot] = useState<PriceSnapshot | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -135,34 +103,63 @@ function usePrices() {
     }
   }
 
-  return { snapshot, error, progress, update };
+  return { snapshot, error, progress, update, reload: async () => setSnapshot(await fetchPrices()) };
+}
+
+/**
+ * Which step is showing. It lives in the address, so the phone's own Back
+ * gesture and button move between steps.
+ */
+function useView(plan: SavedPlan, ready: boolean) {
+  const asked = useSearchParams().get("step");
+  const view = viewFor(asked, plan);
+  const address = (next: PlanView) => `/plan?step=${next}`;
+
+  useEffect(() => {
+    // The bare address, or a step the plan hasn't reached: show where it is.
+    if (ready && asked !== view && window.location.pathname === "/plan") {
+      window.history.replaceState(null, "", address(view));
+    }
+  }, [ready, asked, view]);
+
+  return {
+    view,
+    go: (next: PlanView) => {
+      if (next !== view) window.history.pushState({ cameFrom: view }, "", address(next));
+    },
+    /** To an earlier step, without piling up history when it is the last page. */
+    back: (to: PlanView) => {
+      if ((window.history.state as { cameFrom?: string } | null)?.cameFrom === to) window.history.back();
+      else window.history.replaceState(null, "", address(to));
+    },
+  };
 }
 
 function Planner({ recipes }: { recipes: Recipe[] }) {
   const [plan, setPlan] = useState<SavedPlan>(NEW_PLAN);
   const [loaded, setLoaded] = useState(false);
-  const [budgetText, setBudgetText] = useState("");
-  const [message, setMessage] = useState<string | null>(null);
-  const { snapshot, error, progress, update } = usePrices();
-  const { entries, addToCalendar, removeEntry } = useCalendar();
+  const [badBudget, setBadBudget] = useState(false);
+  const [badPrices, setBadPrices] = useState<ReadonlySet<number>>(new Set());
+  const [saving, setSaving] = useState(false);
+  const [notice, setNotice] = useState<{ on: PlanView; text: string; undo?: SavedPlan["dinners"] } | null>(null);
+  const prices = usePrices();
+  const { entries, addToCalendar, removeEntry, openCalendar } = useCalendar();
   const { addItems, removeByRecipe, openList } = useShoppingList();
-  const { categories } = useCategories();
+  const today = todayDate();
 
   useEffect(() => {
-    const saved = parsePlan(localStorage.getItem(PLAN_KEY));
-    setPlan(saved);
-    setBudgetText(String(saved.rules.budgetPence / 100));
+    setPlan(dropFinished(parsePlan(localStorage.getItem(PLAN_KEY)), todayDate()));
     setLoaded(true);
   }, []);
   useEffect(() => {
     if (loaded) localStorage.setItem(PLAN_KEY, JSON.stringify(plan));
   }, [plan, loaded]);
 
-  const { rules, choices } = plan;
+  const { view, go, back } = useView(plan, loaded);
+  const { rules, choices, shopped } = plan;
   const shop = SHOPS.find(({ id }) => id === plan.shop)!;
-  const prices = snapshot?.shops?.[shop.prices] ?? null;
-  const today = todayDate();
-  const start = plan.start && plan.start > today ? plan.start : today;
+  const priced = useMemo(() => shopPrices(prices.snapshot, plan.shop), [prices.snapshot, plan.shop]);
+  const start = plan.start && (plan.start > today || plan.upToDate) ? plan.start : today;
 
   const dinners = useMemo(
     () =>
@@ -172,19 +169,46 @@ function Planner({ recipes }: { recipes: Recipe[] }) {
       }),
     [plan.dinners, recipes],
   );
-  const items = useMemo(
-    () => planItems(dinners, choices),
-    [dinners, choices],
-  );
-  const basket = useMemo(() => (prices ? planBasket(items, prices) : null), [items, prices]);
+  const items = useMemo(() => planItems(dinners, choices), [dinners, choices]);
+  const basket = useMemo(() => (priced ? planBasket(items, priced.prices) : null), [items, priced]);
   const allowed = useMemo(() => eligibleRecipes(recipes, rules), [recipes, rules]);
   const noTime = rules.maxMinutes ? allowed.filter((recipe) => !recipe.cookTimeMin).length : 0;
+  const stale = plan.madeFor !== null && plan.madeFor !== choicesKey(plan);
+  const canPlan = priced !== null && allowed.length > 0;
+
+  /** The evenings each meal is eaten on: cooked on the first, leftovers after. */
+  let evening = 0;
+  const meals = dinners.map((dinner) => ({
+    ...dinner,
+    dates: Array.from({ length: eveningsFor(dinner.serves, rules.people) }, () =>
+      toCalendarDate(addDays(parseCalendarDate(start), evening++)),
+    ),
+  }));
+
+  // A new step starts at its top, with its heading read out.
+  const heading = useRef<HTMLHeadingElement>(null);
+  const shown = useRef<PlanView | null>(null);
+  const forwards = shown.current === null || order(view) >= order(shown.current);
+  useEffect(() => {
+    if (!loaded) return;
+    if (shown.current !== null && shown.current !== view) {
+      window.scrollTo(0, 0);
+      heading.current?.focus({ preventScroll: true });
+      setBadBudget(false);
+      setBadPrices(new Set());
+    }
+    shown.current = view;
+  }, [view, loaded]);
 
   const change = (next: Partial<SavedPlan>) => {
-    setMessage(null);
+    setNotice(null);
     setPlan((current) => ({ ...current, ...next, upToDate: false }));
   };
   const setRules = (next: Partial<SavedPlan["rules"]>) => change({ rules: { ...rules, ...next } });
+  const changeDinner = (index: number, next: Partial<SavedPlan["dinners"][number]>) =>
+    change({ dinners: asDinners(dinners).map((d, i) => (i === index ? { ...d, ...next } : d)) });
+  const asDinners = (list: typeof dinners) =>
+    list.map(({ recipe, locked, serves }) => ({ id: recipe.id, locked, serves }));
 
   /** Dinners cooked in the last two weeks or already planned, other than by this plan. */
   const recent = () => {
@@ -198,28 +222,38 @@ function Planner({ recipes }: { recipes: Recipe[] }) {
       .map(({ recipeId }) => recipeId);
   };
 
-  function fill(slots: { id: string | null; serves: number }[], avoid: string[] = []) {
-    if (!prices) return;
+  function fill(slots: { id: string | null; serves: number }[], done?: string, avoid: string[] = []) {
+    if (!priced) return;
+    const before = asDinners(dinners);
     const next = buildPlan({
       recipes,
       rules,
-      prices,
+      prices: priced.prices,
       choices,
       slots,
       avoid,
       recent: recent(),
       seed: newSeed(),
     });
-    const locked = new Set(plan.dinners.flatMap((dinner) => (dinner.locked ? [dinner.id] : [])));
-    change({ dinners: next.map(({ recipe, serves }) => ({ id: recipe.id, serves, locked: locked.has(recipe.id) })) });
+    // Nothing else fits: leave the plan as it was rather than lose a dinner.
+    if (avoid.length && next.length < slots.length) {
+      setNotice({ on: "dinners", text: "No other recipe matches your choices." });
+      return;
+    }
+    const locked = new Set(before.flatMap((dinner) => (dinner.locked ? [dinner.id] : [])));
+    change({
+      dinners: next.map(({ recipe, serves }) => ({ id: recipe.id, serves, locked: locked.has(recipe.id) })),
+      madeFor: choicesKey(plan),
+    });
     if (next.length < slots.length) {
-      setMessage(
-        `Only ${next.length} of ${slots.length} meals found: not enough recipes match these choices.`,
-      );
+      setNotice({ on: "dinners", text: `Only ${next.length} of ${slots.length} meals found. Not enough recipes match your choices.` });
+    } else if (done) {
+      setNotice({ on: "dinners", text: done, undo: before });
     }
   }
 
-  function makePlan() {
+  /** Pick every dinner afresh, apart from the kept ones. */
+  function pickDinners(done?: string) {
     const kept = dinners
       .filter(({ locked }) => locked)
       .map(({ recipe, serves }) => ({ id: recipe.id as string | null, serves }));
@@ -227,39 +261,19 @@ function Planner({ recipes }: { recipes: Recipe[] }) {
       id: null as string | null,
       serves: rules.serves,
     }));
-    // Locked meals go back in the place they had, as far as it still exists.
+    // Kept meals go back in the place they had, as far as it still exists.
     dinners.forEach(({ locked }, i) => {
       if (locked) slots.splice(i, 0, kept.shift()!);
     });
-    fill(slots);
+    fill(slots, done);
   }
 
-  function swap(index: number) {
-    fill(
-      dinners.map(({ recipe, serves }, i) => ({ id: i === index ? null : recipe.id, serves })),
-      [dinners[index].recipe.id],
-    );
-  }
-
-  const withoutDinner = (index: number) => dinners.filter((_, i) => i !== index);
-  const asDinners = (list: typeof dinners) => list.map(({ recipe, locked, serves }) => ({ id: recipe.id, locked, serves }));
-  /** The evenings each meal is eaten on: cooked on the first, leftovers after. */
-  let evenings = 0;
-  const datesFor = dinners.map(({ serves }) =>
-    Array.from({ length: eveningsFor(serves, rules.people) }, () =>
-      toCalendarDate(addDays(parseCalendarDate(start), evenings++)),
-    ),
-  );
-  const meals = mealsToAdd(rules, []);
-  const servesOptions = range(MAX_SERVES).filter((n) => n >= rules.people);
-  const servesLabel = (n: number) => {
-    const nights = eveningsFor(n, rules.people);
-    return nights > 1 ? `${n} (${nights} evenings)` : String(n);
-  };
+  const asSlots = (emptyAt?: number) =>
+    dinners.map(({ recipe, serves }, i) => ({ id: i === emptyAt ? null : recipe.id, serves }));
 
   function save() {
-    if (!basket) return;
-    removeByRecipe(LIST_SOURCE);
+    if (!basket || !priced) return;
+    removeByRecipe(PLAN_LIST_SOURCE);
     const lines = new Map(basket.lines.map((line) => [line.key, line]));
     addItems(
       items
@@ -269,12 +283,12 @@ function Planner({ recipes }: { recipes: Recipe[] }) {
           return {
             name: key,
             qty: line ? packLabel(line) : uses.length === 1 ? uses[0].qty : "",
-            recipeId: LIST_SOURCE,
+            recipeId: PLAN_LIST_SOURCE,
             recipeTitle: "Meal plan",
           };
         }),
     );
-    const nights = dinners.flatMap(({ recipe }, i) => datesFor[i].map((cookDate) => ({ recipe, cookDate })));
+    const nights = meals.flatMap(({ recipe, dates }) => dates.map((cookDate) => ({ recipe, cookDate })));
     for (const old of plan.saved ?? []) {
       if (nights.some((n) => n.recipe.id === old.recipeId && n.cookDate === old.cookDate)) continue;
       const entry = entries.find((e) => e.recipeId === old.recipeId && e.cookDate === old.cookDate);
@@ -295,459 +309,315 @@ function Planner({ recipes }: { recipes: Recipe[] }) {
         imageFocus: recipe.imageFocus,
       });
     }
+    const bought = shoppedLines(basket, priced.online);
     setPlan((current) => ({
       ...current,
       start,
       saved: added.map(({ recipe, cookDate }) => ({ recipeId: recipe.id, cookDate })),
       upToDate: true,
+      shopped: bought.length
+        ? { shop: current.shop, lines: bought, paid: {}, usedCard: false, checked: false }
+        : null,
     }));
-    setMessage("Added to your shopping list and calendar.");
+    go("done");
+  }
+
+  async function savePrices(done: Shopped) {
+    setSaving(true);
+    setNotice(null);
+    try {
+      const checks = checksFrom(done.shop, done.lines, done.paid, done.usedCard);
+      if (checks.length) {
+        await saveChecks(checks);
+        // Saved either way; prices catch up next time if this can't load.
+        await prices.reload().catch(() => {});
+      }
+      setPlan((current) => ({ ...current, shopped: { ...done, checked: true } }));
+      if (dinners.length && plan.upToDate) back("done");
+      else back(dinners.length ? "dinners" : "people");
+    } catch (error) {
+      setNotice({ on: "check", text: error instanceof Error ? error.message : "Couldn’t save your prices." });
+    } finally {
+      setSaving(false);
+    }
   }
 
   function startAgain() {
     // Forget what this plan saved, so the next one doesn't replace it.
-    change({ dinners: [], choices: {}, saved: null, start: null });
+    change({ dinners: [], choices: {}, saved: null, start: null, madeFor: null });
+    go("people");
   }
 
   if (!loaded) return null;
 
-  const ageDays = snapshot?.updated ? (Date.now() - +new Date(snapshot.updated)) / 86_400_000 : 0;
+  const stepAt = STEPS.findIndex(({ id }) => id === view);
+  const inSteps = stepAt >= 0;
+  const needsPick = plan.dinners.length === 0 || stale;
+  const changes = shopped ? Object.keys(shopped.paid).length : 0;
+  const waiting = prices.progress !== null;
+
+  /** The one main action of each screen. */
+  const action: { label: string; run: () => void; disabled?: boolean } | null = (() => {
+    switch (view) {
+      case "people":
+        return { label: "Next: budget and shop", run: () => go("shop") };
+      case "shop":
+        return {
+          label: "Next: what you fancy",
+          run: () => (badBudget ? document.getElementById("plan-budget")?.focus() : go("food")),
+        };
+      case "food":
+        if (!priced) {
+          return waiting
+            ? { label: `Getting prices, ${Math.round(prices.progress! * 100)}%`, run: () => {}, disabled: true }
+            : { label: "Get prices", run: () => void prices.update(), disabled: !prices.snapshot && !prices.error };
+        }
+        return {
+          label: needsPick ? (plan.dinners.length ? "Pick dinners again" : "Find my dinners") : "Next: your dinners",
+          disabled: !canPlan,
+          run: () => {
+            if (needsPick) pickDinners();
+            go("dinners");
+          },
+        };
+      case "dinners":
+        return { label: "Next: what you need", run: () => go("list"), disabled: dinners.length === 0 };
+      case "list":
+        return plan.upToDate
+          ? { label: "Done", run: () => go("done") }
+          : {
+              label: plan.saved ? "Update list and calendar" : "Add to list and calendar",
+              run: save,
+              disabled: !basket,
+            };
+      case "check":
+        return {
+          label: saving ? "Saving…" : changes ? `Save ${changes} change${changes === 1 ? "" : "s"}` : "All prices were right",
+          run: () => void savePrices(shopped!),
+          disabled: saving || badPrices.size > 0,
+        };
+      case "done":
+        return null;
+    }
+  })();
+
+  const backTo: PlanView | null =
+    view === "check" ? viewFor(null, plan) : stepAt > 0 ? STEPS[stepAt - 1].id : null;
+  const roundButton = `grid size-12 place-items-center rounded-full ${FOCUS}`;
 
   return (
-    <div className="px-4 pb-8 pt-6 lg:mx-auto lg:max-w-3xl lg:px-10 lg:pt-10">
-      <h1 className="text-3xl font-medium tracking-tight" style={{ fontFamily: DISPLAY_FONT }}>
-        Plan dinners
-      </h1>
-
-      <section aria-label="Your choices" className={`mt-5 ${CARD}`}>
-        <div className="grid grid-cols-2 gap-3">
-          <label className="text-sm font-semibold">
-            Shop
-            <select
-              value={plan.shop}
-              onChange={(e) => change({ shop: e.target.value as SavedPlan["shop"] })}
-              className={`mt-1 ${FIELD}`}
-            >
-              {SHOPS.map(({ id, label }) => (
-                <option key={id} value={id}>
-                  {label}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label className="text-sm font-semibold">
-            Dinner budget (£)
-            <input
-              type="text"
-              inputMode="decimal"
-              value={budgetText}
-              onChange={(e) => {
-                setBudgetText(e.target.value);
-                const value = Number(e.target.value.replace("£", ""));
-                if (e.target.value.trim() && value > 0 && value <= 1000) {
-                  setRules({ budgetPence: Math.round(value * 100) });
-                }
-              }}
-              onBlur={() => setBudgetText(String(rules.budgetPence / 100))}
-              className={`mt-1 ${FIELD}`}
-            />
-          </label>
-          <label className="text-sm font-semibold">
-            People eating
-            <select
-              value={rules.people}
-              onChange={(e) => {
-                const people = Number(e.target.value);
-                change({
-                  rules: { ...rules, people, serves: Math.max(people, rules.serves) },
-                  // No meal already planned should leave someone without.
-                  dinners: plan.dinners.map((d) => ({ ...d, serves: Math.max(people, d.serves) })),
-                });
-              }}
-              className={`mt-1 ${FIELD}`}
-            >
-              {range(MAX_PEOPLE).map((n) => (
-                <option key={n}>{n}</option>
-              ))}
-            </select>
-          </label>
-          <label className="text-sm font-semibold">
-            Each meal serves
-            <select
-              value={rules.serves}
-              onChange={(e) => setRules({ serves: Number(e.target.value) })}
-              className={`mt-1 ${FIELD}`}
-            >
-              {servesOptions.map((n) => (
-                <option key={n} value={n}>
-                  {servesLabel(n)}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label className="text-sm font-semibold">
-            Evenings to cover
-            <select
-              value={rules.nights}
-              onChange={(e) => setRules({ nights: Number(e.target.value) })}
-              className={`mt-1 ${FIELD}`}
-            >
-              {range(MAX_NIGHTS).map((n) => (
-                <option key={n}>{n}</option>
-              ))}
-            </select>
-          </label>
-          <label className="text-sm font-semibold">
-            Cooking time
-            <select
-              value={rules.maxMinutes ?? ""}
-              onChange={(e) => setRules({ maxMinutes: Number(e.target.value) || null })}
-              className={`mt-1 ${FIELD}`}
-            >
-              <option value="">Any</option>
-              {[20, 30, 45, 60].map((n) => (
-                <option key={n} value={n}>
-                  Up to {n} min
-                </option>
-              ))}
-            </select>
-          </label>
-          <label className="text-sm font-semibold">
-            First evening
-            <input
-              type="date"
-              value={start}
-              min={today}
-              onChange={(e) => change({ start: e.target.value || null })}
-              className={`mt-1 ${FIELD}`}
-            />
-          </label>
-        </div>
-        <Chips
-          legend="Only these (none picked means anything)"
-          options={[
-            ...PROTEIN_FILTERS.filter((id) => id !== "dessert").map((id) => ({
-              id: id as string,
-              label: proteinLabel(id),
-            })),
-            ...categories.map(({ id, label }) => ({ id, label })),
-          ]}
-          chosen={rules.proteins}
-          onChange={(proteins) => setRules({ proteins })}
-        />
-        <Chips
-          legend="Diet"
-          options={DIETS}
-          chosen={rules.dietary}
-          onChange={(dietary) => setRules({ dietary })}
-        />
-        <p className="mt-4 text-sm font-semibold">
-          {meals} meal{meals === 1 ? "" : "s"} to cook, covering {meals * eveningsFor(rules.serves, rules.people)}{" "}
-          evening{meals * eveningsFor(rules.serves, rules.people) === 1 ? "" : "s"}.
-        </p>
-        <p className="mt-1 text-sm text-[var(--muted)]">
-          {allowed.length} recipe{allowed.length === 1 ? " matches" : "s match"}.
-          {noTime > 0 ? ` ${noTime} of them ${noTime === 1 ? "has" : "have"} no cooking time set.` : ""}
-        </p>
-        <button
-          type="button"
-          disabled={!prices || allowed.length === 0}
-          onClick={makePlan}
-          className={`mt-3 w-full ${MAIN_BUTTON}`}
-        >
-          {dinners.length ? "Plan again, keeping locked dinners" : "Make a plan"}
-        </button>
-      </section>
-
-      <section aria-label="Prices" className="mt-3 text-sm text-[var(--muted)]">
-        {progress !== null ? (
-          <p role="status" className="flex items-center gap-2">
-            <Spinner size={16} /> Reading prices, {Math.round(progress * 100)}%. This takes a couple of minutes; keep
-            this page open.
-          </p>
-        ) : (
-          <div className="flex items-center justify-between gap-3">
-            <p>
-              {!snapshot
-                ? error
-                  ? "No prices loaded."
-                  : "Loading prices…"
-                : snapshot.updated
-                  ? `Online prices from ${formatDayHeading(toCalendarDate(new Date(snapshot.updated)))}.${
-                      ageDays > OLD_PRICES_DAYS ? " They’re getting old." : ""
-                    }`
-                  : "No prices yet. Get them once to start planning."}
-              {shop.id === "lidl" ? " Lidl doesn’t put its prices online, so these are Aldi’s." : ""}
-            </p>
-            <button type="button" onClick={() => void update()} className={`shrink-0 ${QUIET_BUTTON}`}>
-              {prices ? "Update prices" : "Get prices"}
-            </button>
-          </div>
-        )}
-        {error ? (
-          <p role="alert" className="mt-2 text-[var(--danger)]">
-            {error}
-          </p>
-        ) : null}
-      </section>
-
-      {message ? (
-        <p role="status" className="mt-4 rounded-xl bg-[var(--plan-soft)] px-4 py-3 text-sm font-semibold">
-          {message}{" "}
-          {plan.upToDate ? (
-            <button type="button" onClick={openList} className={`min-h-11 rounded underline ${FOCUS}`}>
-              Open list
-            </button>
-          ) : null}
-        </p>
-      ) : null}
-
-      {dinners.length > 0 && basket ? (
-        <>
-          <Cost basket={basket} budgetPence={rules.budgetPence} portions={dinners.reduce((sum, { serves }) => sum + serves, 0)} card={shop.card} />
-
-          <section aria-labelledby="plan-dinners" className="mt-6">
-            <h2 id="plan-dinners" className="text-xl font-medium" style={{ fontFamily: DISPLAY_FONT }}>
-              Dinners
-            </h2>
-            <ol className="mt-3 space-y-2">
-              {dinners.map(({ recipe, locked, serves }, i) => (
-                <li key={recipe.id} className={CARD}>
-                  <p className="text-xs font-semibold text-[var(--muted)]">
-                    {formatDayHeading(datesFor[i][0])}
-                    {recipe.cookTimeMin ? ` · ${recipe.cookTimeMin} min` : ""}
-                  </p>
-                  <Link href={`/recipe/${recipe.id}`} className={`mt-1 block rounded font-semibold ${FOCUS}`}>
-                    {recipe.title}
-                  </Link>
-                  {datesFor[i].length > 1 ? (
-                    <p className="mt-1 text-sm text-[var(--muted)]">
-                      Leftovers {datesFor[i].slice(1).map(formatDayHeading).join(", ")}
-                    </p>
-                  ) : null}
-                  <label className="mt-2 flex items-center gap-2 text-sm font-semibold">
-                    Serves
-                    <select
-                      aria-label={`${recipe.title} serves`}
-                      value={serves}
-                      onChange={(e) =>
-                        change({
-                          dinners: asDinners(dinners).map((d, j) =>
-                            j === i ? { ...d, serves: Number(e.target.value) } : d,
-                          ),
-                        })
-                      }
-                      className={`${FIELD} w-auto!`}
-                    >
-                      {range(MAX_SERVES)
-                        .filter((n) => n >= rules.people || n === serves)
-                        .map((n) => (
-                          <option key={n} value={n}>
-                            {servesLabel(n)}
-                          </option>
-                        ))}
-                    </select>
-                  </label>
-                  <div className="mt-2 flex flex-wrap gap-2">
-                    <button
-                      type="button"
-                      aria-pressed={locked}
-                      aria-label={`Lock ${recipe.title}`}
-                      onClick={() =>
-                        change({
-                          dinners: asDinners(dinners).map((d, j) => (j === i ? { ...d, locked: !locked } : d)),
-                        })
-                      }
-                      className={`${QUIET_BUTTON} ${locked ? "bg-[var(--plan-soft)]" : ""}`}
-                    >
-                      {locked ? "Locked" : "Lock"}
-                    </button>
-                    <button
-                      type="button"
-                      disabled={locked}
-                      aria-label={`Swap ${recipe.title}`}
-                      onClick={() => swap(i)}
-                      className={QUIET_BUTTON}
-                    >
-                      Swap
-                    </button>
-                    <button
-                      type="button"
-                      aria-label={`Remove ${recipe.title}`}
-                      onClick={() => change({ dinners: asDinners(withoutDinner(i)) })}
-                      className={QUIET_BUTTON}
-                    >
-                      Remove
-                    </button>
-                  </div>
-                </li>
-              ))}
-            </ol>
-            {dinners.length < MAX_NIGHTS ? (
-              <select
-                aria-label="Add a recipe yourself"
-                value=""
-                onChange={(e) =>
-                  change({ dinners: [...asDinners(dinners), { id: e.target.value, locked: true, serves: rules.serves }] })
-                }
-                className={`mt-2 ${FIELD}`}
-              >
-                <option value="">Add a recipe yourself…</option>
-                {recipes
-                  .filter(({ id }) => !dinners.some(({ recipe }) => recipe.id === id))
-                  .sort((a, b) => a.title.localeCompare(b.title))
-                  .map(({ id, title }) => (
-                    <option key={id} value={id}>
-                      {title}
-                    </option>
+    <form
+      noValidate
+      data-full-flow={view === "done" ? undefined : ""}
+      onSubmit={(e) => {
+        e.preventDefault();
+        if (action && !action.disabled) action.run();
+      }}
+      className={view === "done" ? "" : "flex min-h-dvh flex-col max-lg:pb-24"}
+    >
+      {view !== "done" ? (
+        <header className="sticky top-0 z-20 mt-[calc(env(safe-area-inset-top)*-1)] border-b border-[var(--line)]/70 bg-[var(--paper)]/95 pt-[env(safe-area-inset-top)] backdrop-blur-xl [@media(prefers-reduced-transparency:reduce)]:bg-[var(--paper)]">
+          <div className="mx-auto max-w-2xl px-2">
+            <div className="grid grid-cols-[3rem_1fr_3rem] items-center pt-1">
+              {backTo ? (
+                <button type="button" aria-label="Back" onClick={() => back(backTo)} className={roundButton}>
+                  <Icon name="back" size={24} />
+                </button>
+              ) : (
+                <span />
+              )}
+              <p className="text-center font-semibold">
+                {inSteps ? (
+                  <>
+                    Plan dinners <span className="sr-only">, step {stepAt + 1} of {STEPS.length}</span>
+                  </>
+                ) : (
+                  "Check prices"
+                )}
+              </p>
+              <Link href="/" aria-label="Close. Your plan is kept on this device" className={roundButton}>
+                <Icon name="close" size={22} />
+              </Link>
+            </div>
+            {inSteps ? (
+              <nav aria-label="Steps" className="px-2 pb-1">
+                <ol className="grid grid-cols-5 gap-1.5">
+                  {STEPS.map(({ id, label }, i) => (
+                    <li key={id}>
+                      <button
+                        type="button"
+                        aria-current={id === view ? "step" : undefined}
+                        disabled={!canOpen(id, plan)}
+                        onClick={() => go(id)}
+                        className={`flex min-h-11 w-full flex-col items-stretch justify-center gap-1.5 rounded-lg text-xs disabled:cursor-default ${FOCUS} ${
+                          id === view ? "font-bold text-[var(--ink)]" : "font-semibold text-[var(--muted)]"
+                        }`}
+                      >
+                        <span
+                          aria-hidden="true"
+                          className={`h-1 rounded-full ${i <= stepAt ? "bg-[var(--accent)]" : "bg-[var(--line)]"}`}
+                        />
+                        {label}
+                      </button>
+                    </li>
                   ))}
-              </select>
+                </ol>
+              </nav>
             ) : null}
-          </section>
+          </div>
+        </header>
+      ) : null}
 
-          <BuyList
-            items={items}
-            basket={basket}
-            onToggle={(key, buy) => change({ choices: { ...choices, [key]: buy } })}
-          />
+      <div
+        key={view}
+        className="step-in mx-auto w-full max-w-2xl flex-1 px-4 pb-8 pt-6"
+        style={{ "--step-from": forwards ? "2rem" : "-2rem" } as React.CSSProperties}
+      >
+        <h1
+          ref={heading}
+          tabIndex={-1}
+          className="text-3xl font-medium tracking-tight outline-none"
+          style={{ fontFamily: DISPLAY_FONT }}
+        >
+          {TITLES[view].title}
+        </h1>
+        {TITLES[view].intro ? <p className="mt-1 text-[var(--muted)]">{TITLES[view].intro}</p> : null}
+        <div className="mt-5">
+          {view === "people" ? (
+            <>
+              {shopped && !shopped.checked ? (
+                <button
+                  type="button"
+                  onClick={() => go("check")}
+                  className={`mb-4 flex min-h-14 w-full items-center justify-between gap-3 rounded-3xl bg-[var(--plan-soft)] px-4 py-3 text-left font-semibold ${FOCUS}`}
+                >
+                  Check last shop’s prices first
+                  <span aria-hidden="true">›</span>
+                </button>
+              ) : null}
+              <PeopleStep
+                rules={rules}
+                start={start}
+                meals={mealsToAdd(rules, [])}
+                onPeople={(people) =>
+                  change({
+                    rules: { ...rules, people, serves: Math.max(people, rules.serves) },
+                    // No meal already planned should leave someone without.
+                    dinners: plan.dinners.map((d) => ({ ...d, serves: Math.max(people, d.serves) })),
+                  })
+                }
+                onRules={setRules}
+                onStart={(date) => change({ start: date })}
+              />
+            </>
+          ) : view === "shop" ? (
+            <ShopStep
+              shop={plan.shop}
+              budgetPence={rules.budgetPence}
+              badBudget={badBudget}
+              onShop={(id) => change({ shop: id })}
+              onBudget={(pence) => {
+                setBadBudget(pence === null);
+                if (pence !== null) setRules({ budgetPence: pence });
+              }}
+            >
+              <PricesCard {...prices} onUpdate={() => void prices.update()} />
+            </ShopStep>
+          ) : view === "food" ? (
+            <div className="space-y-7">
+              <FoodStep rules={rules} matches={allowed.length} noTime={noTime} onRules={setRules} />
+              {!priced ? <PricesCard {...prices} onUpdate={() => void prices.update()} /> : null}
+            </div>
+          ) : view === "dinners" ? (
+            <DinnersStep
+              meals={meals}
+              people={rules.people}
+              nights={rules.nights}
+              stale={stale}
+              canPlan={canPlan}
+              recipes={recipes}
+              onReplan={() => pickDinners("Picked again.")}
+              onFill={() =>
+                fill([
+                  ...asSlots(),
+                  ...Array.from({ length: mealsToAdd(rules, dinners) }, () => ({ id: null, serves: rules.serves })),
+                ])
+              }
+              onShuffle={() => pickDinners("Swapped.")}
+              onSwap={(i) => fill(asSlots(i), `Swapped ${dinners[i].recipe.title}.`, [dinners[i].recipe.id])}
+              onLock={(i) => changeDinner(i, { locked: !dinners[i].locked })}
+              onServes={(i, serves) => changeDinner(i, { serves })}
+              onRemove={(i) => {
+                const before = asDinners(dinners);
+                change({ dinners: before.filter((_, j) => j !== i) });
+                setNotice({ on: "dinners", text: `Removed ${dinners[i].recipe.title}.`, undo: before });
+              }}
+              onAdd={(id) => change({ dinners: [...asDinners(dinners), { id, locked: true, serves: rules.serves }] })}
+            />
+          ) : view === "list" ? (
+            <ListStep
+              items={items}
+              basket={basket}
+              portions={dinners.reduce((sum, { serves }) => sum + serves, 0)}
+              card={shop.card}
+              onToggle={(key, buy) => change({ choices: { ...choices, [key]: buy } })}
+            />
+          ) : view === "check" && shopped ? (
+            <PriceCheck
+              shopped={shopped}
+              onChange={(next) => setPlan((current) => ({ ...current, shopped: next }))}
+              bad={badPrices}
+              setBad={setBadPrices}
+            />
+          ) : view === "done" ? (
+            <DoneScreen
+              meals={meals}
+              check={shopped && { paid: shopped.checked ? paidTotal(shopped) : null }}
+              onCheck={() => go("check")}
+              onOpenList={openList}
+              onOpenCalendar={openCalendar}
+              onChange={() => go("dinners")}
+              onNew={startAgain}
+            />
+          ) : null}
+        </div>
+      </div>
 
-          <div className="mt-5 flex flex-col gap-2">
-            <button type="button" disabled={plan.upToDate} onClick={save} className={MAIN_BUTTON}>
-              {plan.upToDate
-                ? "Added to list and calendar"
-                : plan.saved
-                  ? "Update list and calendar"
-                  : "Add to list and calendar"}
-            </button>
-            <button type="button" onClick={startAgain} className={QUIET_BUTTON}>
-              Start a new plan
+      {action ? (
+        <div className="inset-x-0 bottom-0 z-20 border-t border-[var(--line)]/70 bg-[var(--card)]/95 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 backdrop-blur-xl max-lg:fixed lg:sticky [@media(prefers-reduced-transparency:reduce)]:bg-[var(--card)]">
+          <div className="mx-auto max-w-2xl px-4">
+            {notice?.on === view ? (
+              <div
+                role="status"
+                className="mb-3 flex min-h-12 items-center justify-between gap-3 rounded-2xl bg-[var(--ink)] py-1 pl-4 pr-2 text-sm font-semibold text-[var(--paper)]"
+              >
+                <span className="line-clamp-2">{notice.text}</span>
+                {notice.undo ? (
+                  <button
+                    type="button"
+                    onClick={() => change({ dinners: notice.undo! })}
+                    className={`min-h-11 shrink-0 rounded-full px-3 text-[var(--accent-soft)] underline ${FOCUS}`}
+                  >
+                    Undo
+                  </button>
+                ) : null}
+              </div>
+            ) : null}
+            {(view === "dinners" || view === "list") && basket && dinners.length ? (
+              <CostLine basket={basket} budgetPence={rules.budgetPence} />
+            ) : null}
+            {view === "check" && shopped ? (
+              <p aria-live="polite" className="mb-3 flex items-baseline justify-between gap-3">
+                <span className="text-sm text-[var(--muted)]">You paid</span>
+                <strong className="text-xl font-semibold tabular-nums">{pounds(paidTotal(shopped))}</strong>
+              </p>
+            ) : null}
+            <button type="submit" disabled={action.disabled} className={MAIN_BUTTON}>
+              {action.label}
             </button>
           </div>
-        </>
+        </div>
       ) : null}
-    </div>
-  );
-}
-
-function Cost({
-  basket,
-  budgetPence,
-  portions,
-  card,
-}: {
-  basket: ReturnType<typeof planBasket>;
-  budgetPence: number;
-  portions: number;
-  card: string | null;
-}) {
-  const status = budgetStatus(basket.pence, budgetPence);
-  const gap = pounds(Math.abs(budgetPence - basket.pence));
-  const estimated = basket.lines.filter((line) => line.estimate);
-  const estimatedPence = estimated.reduce((sum, line) => sum + line.pence, 0);
-  return (
-    <section aria-label="Cost" aria-live="polite" className={`mt-6 ${CARD}`}>
-      <p className="text-3xl font-semibold tabular-nums">
-        {pounds(basket.pence)}
-        <span className="ml-2 text-base font-medium text-[var(--muted)]">of {pounds(budgetPence)}</span>
-      </p>
-      <p
-        className={`mt-1 text-sm font-semibold ${
-          status === "within"
-            ? "text-[var(--sage)]"
-            : status === "over"
-              ? "text-[var(--danger)]"
-              : "text-[var(--accent-dark)]"
-        }`}
-      >
-        {status === "within" ? `${gap} left` : status === "over" ? `${gap} over budget` : `Slightly over, by ${gap}`}
-      </p>
-      <ul className="mt-2 space-y-1 text-sm text-[var(--muted)]">
-        <li>{pounds(basket.pence / portions)} a portion, paying for whole packs.</li>
-        {card && basket.cardPence < basket.pence ? (
-          <li>
-            {pounds(basket.cardPence)} with {card}.
-          </li>
-        ) : null}
-        {estimated.length ? (
-          <li>
-            {pounds(estimatedPence)} of this is estimated ({estimated.length} item{estimated.length === 1 ? "" : "s"},
-            marked “about”).
-          </li>
-        ) : null}
-        {basket.unpriced.length ? (
-          <li className="font-semibold text-[var(--danger)]">
-            Not counted, no price: {[...new Set(basket.unpriced.map(({ name }) => name))].join(", ")}.
-          </li>
-        ) : null}
-      </ul>
-    </section>
-  );
-}
-
-function BuyList({
-  items,
-  basket,
-  onToggle,
-}: {
-  items: ReturnType<typeof planItems>;
-  basket: ReturnType<typeof planBasket>;
-  onToggle: (key: string, buy: boolean) => void;
-}) {
-  const lines = new Map(basket.lines.map((line) => [line.key, line]));
-  const row = (item: (typeof items)[number]) => {
-    const line = lines.get(item.key);
-    const packs = line?.packs.map(({ pack, count }) => (count > 1 ? `${count} × ${pack.name}` : pack.name)).join(" + ");
-    return (
-      <li key={item.key}>
-        <label className="flex min-h-12 cursor-pointer items-center gap-3 py-2">
-          <input
-            type="checkbox"
-            checked={item.buy}
-            onChange={(e) => onToggle(item.key, e.target.checked)}
-            className="size-5 shrink-0 accent-[var(--accent)]"
-          />
-          <span className="min-w-0 flex-1">
-            <span className={`block font-semibold ${item.buy ? "" : "text-[var(--muted)]"}`}>{item.key}</span>
-            <span className="block truncate text-xs text-[var(--muted)]">
-              {item.buy && packs && packs !== item.key
-                ? packs
-                : item.uses
-                    .map(({ qty }) => qty)
-                    .filter(Boolean)
-                    .join(" + ")}
-            </span>
-          </span>
-          <span className="shrink-0 text-right text-sm font-semibold tabular-nums">
-            {!item.buy ? (
-              <span className="font-medium text-[var(--muted)]">Got it</span>
-            ) : line ? (
-              `${line.estimate ? "about " : ""}${pounds(line.pence)}`
-            ) : (
-              <span className="text-[var(--danger)]">No price</span>
-            )}
-          </span>
-        </label>
-      </li>
-    );
-  };
-  const shopping = items.filter((item) => !item.staple);
-  const cupboard = items.filter((item) => item.staple);
-  return (
-    <section aria-labelledby="plan-buy" className="mt-6">
-      <h2 id="plan-buy" className="text-xl font-medium" style={{ fontFamily: DISPLAY_FONT }}>
-        What do you need to buy?
-      </h2>
-      <p className="mt-1 text-sm text-[var(--muted)]">Untick anything you’ve already got.</p>
-      <ul className={`mt-3 divide-y divide-[var(--line)] py-1! ${CARD}`}>{shopping.map(row)}</ul>
-      {cupboard.length ? (
-        <>
-          <h3 className="mt-5 font-semibold">Store cupboard</h3>
-          <p className="mt-1 text-sm text-[var(--muted)]">
-            Taken as already in. Tick anything you’ve run out of; it goes on the list without a price.
-          </p>
-          <ul className={`mt-3 divide-y divide-[var(--line)] py-1! ${CARD}`}>{cupboard.map(row)}</ul>
-        </>
-      ) : null}
-    </section>
+    </form>
   );
 }

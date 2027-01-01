@@ -1,10 +1,14 @@
 import { isCalendarDate } from "./calendar";
 import type { BuyChoices, PlanRules } from "./planner";
+import type { ShoppedLine } from "./price-checks";
 import { SHOPS, type ShopId } from "./prices";
 import { DIETARY_FILTERS, isProtein } from "./types";
 
 /** The plan being worked on, kept on this device until it is saved. */
 export const PLAN_KEY = "recipe-box-meal-plan";
+
+/** Marks a plan's shopping list items, so saving again replaces them. */
+export const PLAN_LIST_SOURCE = "meal-plan";
 
 export interface SavedPlan {
   shop: ShopId;
@@ -17,6 +21,19 @@ export interface SavedPlan {
   saved: { recipeId: string; cookDate: string }[] | null;
   /** Nothing has changed since the last save. */
   upToDate: boolean;
+  /** The choices the dinners were picked for, to tell when they've changed. */
+  madeFor: string | null;
+  /** The last list made, kept until its prices are checked after the shop. */
+  shopped: Shopped | null;
+}
+
+export interface Shopped {
+  shop: ShopId;
+  lines: ShoppedLine[];
+  /** Line totals changed so far, or null for "didn't buy it", by line. */
+  paid: Record<number, number | null>;
+  usedCard: boolean;
+  checked: boolean;
 }
 
 export const MAX_PEOPLE = 8;
@@ -31,7 +48,40 @@ export const NEW_PLAN: SavedPlan = {
   choices: {},
   saved: null,
   upToDate: false,
+  madeFor: null,
+  shopped: null,
 };
+
+/** Changes whenever the dinners should be picked again. */
+export const choicesKey = ({ shop, rules }: Pick<SavedPlan, "shop" | "rules">) => JSON.stringify([shop, rules]);
+
+/** Once every evening it put on the calendar has passed, a plan makes way for the next. */
+export function dropFinished(plan: SavedPlan, today: string): SavedPlan {
+  if (!plan.upToDate || !plan.saved?.length || plan.saved.some(({ cookDate }) => cookDate >= today)) return plan;
+  return { ...NEW_PLAN, shop: plan.shop, rules: plan.rules, shopped: plan.shopped };
+}
+
+function parseShopped(value: unknown): Shopped | null {
+  const shopped = value as Partial<Shopped> | null | undefined;
+  const shop = SHOPS.find(({ id }) => id === shopped?.shop)?.id;
+  if (!shopped || !shop || !Array.isArray(shopped.lines)) return null;
+  const sound = shopped.lines.every(
+    (line) =>
+      typeof line?.item === "string" &&
+      typeof line.pack === "string" &&
+      [line.size, line.count, line.pence, line.online].every((n) => Number.isFinite(n) && n > 0),
+  );
+  if (!sound || !shopped.lines.length) return null;
+  return {
+    shop,
+    lines: shopped.lines,
+    paid: Object.fromEntries(
+      Object.entries(shopped.paid ?? {}).filter(([, pence]) => pence === null || Number.isInteger(pence)),
+    ),
+    usedCard: shopped.usedCard === true,
+    checked: shopped.checked === true,
+  };
+}
 
 const whole = (value: unknown, min: number, max: number, otherwise: number) =>
   typeof value === "number" && Number.isInteger(value) && value >= min && value <= max ? value : otherwise;
@@ -77,5 +127,7 @@ export function parsePlan(raw: string | null): SavedPlan {
       ? value.saved.filter((night) => typeof night?.recipeId === "string" && isCalendarDate(night.cookDate))
       : null,
     upToDate: value.upToDate === true,
+    madeFor: typeof value.madeFor === "string" ? value.madeFor : null,
+    shopped: parseShopped(value.shopped),
   };
 }

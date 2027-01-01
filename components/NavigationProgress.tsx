@@ -42,9 +42,8 @@ function isInternalNavClick(event: MouseEvent) {
     return false;
   }
   if (url.origin !== window.location.origin) return false;
-  const next = `${url.pathname}${url.search}`;
-  const current = `${window.location.pathname}${window.location.search}`;
-  return next !== current;
+  // The bar finishes when the path changes, so only a new path may start it.
+  return url.pathname !== window.location.pathname;
 }
 
 export function NavigationProgress({ children }: { children: React.ReactNode }) {
@@ -94,7 +93,8 @@ export function NavigationProgress({ children }: { children: React.ReactNode }) 
       if (isInternalNavClick(event)) start();
     }
     function onPopState() {
-      start();
+      // Steps within a page share its path and need no loading bar.
+      if (window.location.pathname !== pathRef.current) start();
     }
     // iOS only applies :active after a touchstart listener exists.
     function enableActive() {}

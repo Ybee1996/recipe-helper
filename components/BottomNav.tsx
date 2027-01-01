@@ -75,6 +75,7 @@ export function BottomNav() {
   return (
     <nav
       aria-label="Main"
+      data-tab-bar
       className="pointer-events-none fixed inset-x-0 bottom-0 z-[36] px-[max(1rem,env(safe-area-inset-left),env(safe-area-inset-right))] pb-[var(--tabbar-gap)] lg:hidden"
     >
       <div className="relative mx-auto h-[var(--tabbar-h)] max-w-md">

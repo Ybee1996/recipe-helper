@@ -20,6 +20,9 @@ import { AisleOrderEditor } from "./AisleOrderEditor";
 import type { AisleCandidate } from "./AisleForm";
 
 export const SHOPPING_LIST_TITLE_ID = "shopping-list-title";
+import { PriceCheckPrompt } from "@/components/PriceCheck";
+import { PLAN_LIST_SOURCE } from "@/lib/saved-plan";
+
 const SUGGEST_LIST_ID = "shopping-suggest-list";
 const TICKED_TITLE_ID = "shopping-ticked-title";
 const UNDO_MS = 5000;
@@ -683,6 +686,10 @@ export function ShoppingListPanel({ onNavigate }: { onNavigate?: () => void }) {
           Add
         </button>
       </div>
+
+      {!arranging && ticked.some((item) => item.recipeId === PLAN_LIST_SOURCE) ? (
+        <PriceCheckPrompt />
+      ) : null}
 
       {suggestions.length > 0 && !arranging ? (
         <div
