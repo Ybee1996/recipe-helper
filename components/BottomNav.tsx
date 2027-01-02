@@ -7,6 +7,7 @@ import { ShoppingListTrigger } from "@/components/ShoppingListOverlay";
 import { useShoppingList } from "@/components/ShoppingListProvider";
 import {
   AddIcon,
+  PlanIcon,
   RecipesIcon,
   TAB_TARGET_CLASS,
   TabBarItemBody,
@@ -22,6 +23,7 @@ type TabHref = (typeof NAV_TABS)[number]["href"];
 
 const TAB_ICONS: Record<TabHref, React.ReactNode> = {
   "/": <RecipesIcon />,
+  "/plan": <PlanIcon />,
   "/add": <AddIcon />,
 };
 
@@ -73,6 +75,7 @@ export function BottomNav() {
   return (
     <nav
       aria-label="Main"
+      data-tab-bar
       className="pointer-events-none fixed inset-x-0 bottom-0 z-[36] px-[max(1rem,env(safe-area-inset-left),env(safe-area-inset-right))] pb-[var(--tabbar-gap)] lg:hidden"
     >
       <div className="relative mx-auto h-[var(--tabbar-h)] max-w-md">

@@ -42,6 +42,8 @@ import {
   StartCookingButton,
 } from "@/components/RecipeGlance";
 import { DESKTOP_QUERY, useMediaQuery } from "@/lib/use-media-query";
+import { todayDate } from "@/lib/calendar";
+import { servesFromHash } from "@/lib/recipe-link";
 
 function listedFrom(recipe: Recipe): ListedIngredient[] {
   return [
@@ -78,11 +80,13 @@ export function RecipeDetail({ recipe }: { recipe: Recipe }) {
     removeByRecipeName,
     updateItemQtys,
   } = useShoppingList();
-  const { isUpcoming } = useCalendar();
+  const { isUpcoming, entries } = useCalendar();
   const planned = isUpcoming(recipe.id);
   const scalable = recipe.source === "web";
   const defaultViewServings = scalable ? recipe.servings || 2 : 4;
   const [servings, setServings] = useState<number>(defaultViewServings);
+  /** Once someone picks a number of portions, leave it alone. */
+  const choseServings = useRef(false);
   const [title, setTitle] = useState(recipe.title);
   const [rating, setRating] = useState<number | null>(recipe.rating ?? null);
   const [note, setNote] = useState<string | null>(recipe.note ?? null);
@@ -158,8 +162,21 @@ export function RecipeDetail({ recipe }: { recipe: Recipe }) {
 
   useEffect(() => {
     resetFromRecipe();
+    choseServings.current = false;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [recipe.id, recipe.servings, scalable]);
+
+  // Open at the portions planned: from the link followed, or else the calendar.
+  const today = todayDate();
+  const calendarServes =
+    entries
+      .filter((entry) => entry.recipeId === recipe.id && entry.cookDate >= today && entry.serves)
+      .sort((a, b) => a.cookDate.localeCompare(b.cookDate))[0]?.serves ?? null;
+  useEffect(() => {
+    const planned = servesFromHash(window.location.hash) ?? calendarServes;
+    if (planned && !choseServings.current && !editing) setServings(planned);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [recipe.id, recipe.servings, scalable, calendarServes]);
 
   // The saved copy shows first and the server's follows, so take on changes to
   // the recipe, but never while someone is in the middle of editing it.
@@ -252,6 +269,8 @@ export function RecipeDetail({ recipe }: { recipe: Recipe }) {
       servings,
     };
     if (scalable) setServings(yieldServings);
+    // Only the printed amounts, for 2, 3 and 4, can be edited.
+    else if (servings < 2 || servings > 4) setServings(4);
     setError(null);
     setNoteOpen(false);
     setNoteEditing(false);
@@ -716,7 +735,10 @@ export function RecipeDetail({ recipe }: { recipe: Recipe }) {
             baseServings={baseServings}
             editing={editing}
             className={editing ? "" : "lg:mt-0"}
-            onServings={setServings}
+            onServings={(next) => {
+              choseServings.current = true;
+              setServings(next);
+            }}
             onChange={setItems}
             onToggleShoppingItem={editing ? undefined : toggleIngredientOnList}
             onToggleAllShopping={editing ? undefined : toggleAllIngredientsOnList}

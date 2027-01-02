@@ -21,6 +21,7 @@ import {
   weekDates,
   weekdayLabels,
 } from "@/lib/calendar";
+import { recipeLink } from "@/lib/recipe-link";
 import type { CalendarEntry } from "@/lib/calendar";
 import { focusPosition } from "@/lib/image-focus";
 
@@ -81,7 +82,7 @@ function CalendarRecipeRow({
       }`}
     >
       <Link
-        href={`/recipe/${entry.recipeId}`}
+        href={recipeLink(entry.recipeId, entry.serves)}
         onClick={onNavigate}
         className="flex min-h-11 min-w-0 flex-1 items-center gap-2.5 px-2.5 py-1.5 outline-none focus-visible:ring-2 focus-visible:ring-[var(--plan)]"
       >
@@ -98,7 +99,14 @@ function CalendarRecipeRow({
             <CalendarIcon size={16} />
           </span>
         )}
-        <span className="min-w-0 truncate text-sm font-semibold">{entry.title}</span>
+        <span className="min-w-0">
+          <span className="block truncate text-sm font-semibold">{entry.title}</span>
+          {entry.leftovers || entry.serves ? (
+            <span className="block text-xs text-[var(--muted)]">
+              {entry.leftovers ? "Leftovers" : `Cook for ${entry.serves}`}
+            </span>
+          ) : null}
+        </span>
       </Link>
       <button
         type="button"

@@ -62,6 +62,20 @@ npm run hf:review -- --apply       # restores steps and ingredients from the car
 
 `--apply` backs up every row it changes to `backups/` first, writes them in one transaction, and prints the command to undo it (`npm run hf:review -- --restore backups/<file>`). The app's edit form saves ingredients, pantry and steps whenever you save a recipe (even just a new title), so unchanged copies are cleared to let the fix show; your title, rating and notes stay. Steps or ingredients you really changed in the app are kept, and the report shows how they differ from the card; add `--replace-edits` to use the card instead. `--files` runs the same review on `data/recipes/*.json`.
 
+## Plan dinners to a budget
+
+The Plan tab is a step-by-step flow (people, budget, food, dinners, list) that picks dinners from your recipes to fit a budget at Sainsbury's, Aldi, Lidl, Tesco or Waitrose, then adds them to the calendar and the shopping list. "Each meal serves" can be more than the people eating: cook for four and two of you eat it over two evenings. Untick anything you already have. Butter, oil, salt, flour, stock, dried herbs and basic spices count as already in.
+
+- **Prices** come from SmartShelf's public pages and are saved in the `price_pages` table (created on first use). Press "Get prices" once, then "Update prices" about once a week. They are online prices, so the till may differ.
+- **Shops**: plans start with Sainsbury's prices. "Compare shops" prices the same basket at every shop (`lib/compare-shops.ts`) and switches with a tap.
+- **It learns from your shops** (`lib/price-checks.ts`). After a shop you can correct a price or say you bought a different product. That is stored in `price_checks` and used from then on, on every phone. Once three estimates at a shop have been checked, its other estimates move by as much as those were out. "Learned from your shops" on the Budget step lists everything and can forget it.
+- **Cooking times** missing from a recipe are estimated from its method (`lib/cook-time.ts`) and shown as "about".
+- **Free range and organic** are choices on the Food step (`lib/standards.ts`). They use products labelled that way. If the shop lists none, another shop's price for the same standard is used and marked "about"; if no shop does, the nearest match is used and the List step says so.
+- **Costs are for whole packs**, shared between recipes. HelloFresh sachets have no printed weight, so typical ones are assumed.
+- **Estimates** are marked "about": another shop's price, or a typical one when no shop lists the item. Lidl doesn't publish its prices, so Aldi's are used.
+- **Checking prices after a shop**: confirm them all in one tap, or change the wrong ones. What you paid is kept in `price_checks` for the whole household. It replaces an estimate for good; a real online price takes over again when it changes, or after 60 days (`lib/price-checks.ts`).
+- Ingredient matching, the store-cupboard list and typical prices are in `lib/price-catalogue.ts`; the planner is `lib/planner.ts`.
+
 ## Deploy
 
 On Vercel, set `DATABASE_URL`, `OPENAI_API_KEY`, `AUTH_SECRET`, and `SITE_PASSWORD` (plus optional `SITE_PASSWORD_2`). Generate `AUTH_SECRET` with `openssl rand -base64 32`. After deploy, the site asks for the household password; the session stays valid for 90 days on that browser or Home Screen app.

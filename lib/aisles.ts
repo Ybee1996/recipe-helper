@@ -327,7 +327,9 @@ export function aisleFor(
   overrides: AisleOverrides,
   custom: readonly CustomAisle[],
 ): AisleId {
-  const chosen = overrides[aisleKey(name)];
+  const key = aisleKey(name);
+  // "Organic carrots" are where the household said carrots are.
+  const chosen = overrides[key] ?? overrides[key.replace(/^(?:organic|free range) /, "")];
   if (chosen && (isBuiltInAisleId(chosen) || custom.some((a) => a.id === chosen))) {
     return chosen;
   }

@@ -74,7 +74,8 @@ function ServingsControl({
 
   return (
     <div className="flex overflow-hidden rounded-full border border-[var(--line)] bg-[var(--card)] text-sm font-semibold">
-      {([2, 3, 4] as const).map((n) => (
+      {/* A plan can ask for more than the card prints. */}
+      {[...new Set([2, 3, 4, servings])].sort((a, b) => a - b).map((n) => (
         <button
           key={n}
           type="button"

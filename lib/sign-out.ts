@@ -1,6 +1,7 @@
 import { CALENDAR_QUEUE_KEY } from "./calendar";
 import { clearLocalDb } from "./local-db";
 import { countQueued } from "./op-queue";
+import { PLAN_KEY } from "./saved-plan";
 import { clearPhotos } from "./photo-cache";
 import { RECIPE_QUEUE_KEY } from "./recipe-queue";
 import { SHOPPING_QUEUE_KEY, clearShoppingList } from "./shopping-list";
@@ -19,5 +20,6 @@ export async function signOut(): Promise<void> {
   clearShoppingList();
   localStorage.removeItem(CALENDAR_QUEUE_KEY);
   localStorage.removeItem(RECIPE_QUEUE_KEY);
+  localStorage.removeItem(PLAN_KEY);
   await Promise.all([clearLocalDb(), clearPhotos()]);
 }

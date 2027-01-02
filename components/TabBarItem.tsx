@@ -84,3 +84,18 @@ export function AddIcon({ size = TAB_ICON_SIZE }: { size?: number }) {
     </svg>
   );
 }
+
+export function PlanIcon({ size = TAB_ICON_SIZE }: { size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 16 16" fill="none" aria-hidden="true">
+      <rect x="2.6" y="2.4" width="10.8" height="11.2" rx="2" stroke="currentColor" strokeWidth="1.3" />
+      <path
+        d="M9.9 5.9a1.7 1.7 0 0 0-3.2.8v2.1c0 .7-.3 1.2-.8 1.6h4.3M5.9 8.1h2.7"
+        stroke="currentColor"
+        strokeWidth="1.2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}

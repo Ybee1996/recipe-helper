@@ -6,7 +6,7 @@
 const DB_NAME = "recipe-box";
 const STORE = "cache";
 
-export type LocalKey = "recipes" | "calendar" | "categories";
+export type LocalKey = "recipes" | "calendar" | "categories" | "prices";
 
 let opening: Promise<IDBDatabase> | null = null;
 

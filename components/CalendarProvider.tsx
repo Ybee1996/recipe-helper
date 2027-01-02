@@ -41,6 +41,8 @@ interface CalendarContextValue {
     title: string;
     imageUrl?: string | null;
     imageFocus?: ImageFocus | null;
+    serves?: number;
+    leftovers?: boolean;
   }) => void;
   removeEntry: (id: string) => void;
   removeUpcomingByRecipe: (recipeId: string) => void;
@@ -146,6 +148,8 @@ export function CalendarProvider({ children }: { children: React.ReactNode }) {
       title: string;
       imageUrl?: string | null;
       imageFocus?: ImageFocus | null;
+      serves?: number;
+      leftovers?: boolean;
     }) => {
       const exists = entriesRef.current.some(
         (entry) =>

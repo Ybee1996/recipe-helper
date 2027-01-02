@@ -19,7 +19,7 @@ function parseFractionToken(token: string): number | null {
   return Number(slash[1]) / denom;
 }
 
-function parseLeadingNumber(qty: string): { value: number; rest: string } | null {
+export function parseLeadingNumber(qty: string): { value: number; rest: string } | null {
   const trimmed = qty.trim();
   if (!trimmed) return null;
 
@@ -30,7 +30,7 @@ function parseLeadingNumber(qty: string): { value: number; rest: string } | null
     return { value: Number(mixedSlash[1]) + frac, rest: mixedSlash[3].trim() };
   }
 
-  const mixedUnicode = trimmed.match(/^(\d+)\s+([½¼¾⅓⅔⅛⅜⅝⅞])\s*(.*)$/);
+  const mixedUnicode = trimmed.match(/^(\d+)\s*([½¼¾⅓⅔⅛⅜⅝⅞])\s*(.*)$/);
   if (mixedUnicode) {
     const frac = UNICODE_FRACTIONS[mixedUnicode[2]];
     if (frac == null) return null;
